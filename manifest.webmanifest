@@ -1,0 +1,15 @@
+{
+  "name": "測速速度盤",
+  "short_name": "速度盤",
+  "description": "用手機的 GPS 顯示車速，接近固定和區間測速點時變色提醒。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b171d",
+  "theme_color": "#1b171d",
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

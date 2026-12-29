@@ -1,5 +1,5 @@
 // 把網頁存在手機裡，沒網路也能打開。測速點由 app.js 自己存，檢查過才換。
-const VERSION = "shell-751b3c3266";
+const VERSION = "shell-62f2791dbc";
 const FILES = ["./", "app.js", "engine.js", "manifest.webmanifest", "icons/180.png", "icons/192.png",
   "fonts/overpass-black.woff2", "fonts/overpass-bold.woff2"];
 

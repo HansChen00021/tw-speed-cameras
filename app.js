@@ -499,4 +499,8 @@ if (Date.now() - store.get("run", 0) < RESUME) enter("gps");
 maybeUpdate(Date.now());
 render();
 setInterval(tick, 500);
+const updating = Boolean(navigator.serviceWorker?.controller);
+navigator.serviceWorker?.addEventListener("controllerchange", () => {
+  if (updating && !mode) location.reload(); // 有新版而且還沒開始行車，就直接換上
+});
 navigator.serviceWorker?.register("sw.js").catch(() => {});

@@ -1,4 +1,4 @@
-import { AHEAD, Engine, dark, demo, dist, pace, parse, south } from "./engine.js";
+import { AHEAD, Engine, dark, demo, dist, join, pace, parse, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { hush, ready, resume, say, unlock, warning } from "./voice.js";
 
@@ -179,6 +179,7 @@ function muted(now) {
 // ---- 測速點 ----
 
 const FILE = "cameras.csv";
+const ROADS = "roads.json"; // 每支測速點前面 2 公里的路線；沒有也能用，只是判斷比較粗
 let loading = false;
 let tried = 0;
 let checked = 0;
@@ -188,6 +189,12 @@ const openStore = () => caches.open("cameras");
 
 async function loadSaved() {
   try {
+    const r = await (await openStore()).match(ROADS);
+    if (r) roads = await r.json();
+  } catch {
+    // 沒有路線資料就用方向和角度判斷。
+  }
+  try {
     const r = await (await openStore()).match(FILE);
     if (r) use(parse(await r.text()), Number(r.headers.get("x-date")));
   } catch {
@@ -195,10 +202,29 @@ async function loadSaved() {
   }
 }
 
+let roads = {};
+
 function use(points, at) {
+  join(points, roads);
   saved = points;
   dataAt = at;
   if (mode !== "demo") engine.points = saved;
+}
+
+/** 路線資料抓不到或壞掉都不算錯，沿用上一份。 */
+async function updateRoads() {
+  try {
+    const r = await fetch(ROADS, { cache: "no-cache", signal: AbortSignal.timeout(30000) });
+    if (!r.ok) return;
+    const text = await r.text();
+    const next = JSON.parse(text);
+    if (Object.keys(next).length < 300) return;
+    join(saved, next);
+    roads = next;
+    await (await openStore()).put(ROADS, new Response(text));
+  } catch {
+    // 下次更新再試。
+  }
 }
 
 function maybeUpdate(now) {
@@ -239,6 +265,7 @@ async function update(byHand) {
     const at = Date.parse(r.headers.get("last-modified")) || Date.now();
     use(points, at);
     checked = Date.now();
+    updateRoads();
     try {
       await (await openStore()).put(FILE, new Response(text, { headers: { "x-date": at } }));
     } catch {
@@ -332,35 +359,31 @@ function render() {
     if (!hit) {
       a = "只顯示車速";
       b = "連上網路後會自動下載測速點。";
-    } else if (!hit.ahead && engine.head >= 0) {
-      // 知道方向、前面卻沒有：過了的和對向的都不要留在畫面上。
-      hit = null;
-      a = "前方 2 公里\u200b沒有測速點"; // 太長時從這裡換行
-      b = "";
+    } else if (!hit.ahead) {
+      hit = null; // 前面沒有就什麼都不寫，錶盤移到正中間
+      a = b = "";
     }
   }
   if (hit) {
     const limit = engine.limitOf(hit.p);
-    if (hit.ahead) {
-      zone = limit;
-      if (hit.d <= store.get("alert", 500)) state = limit > 0 && engine.kmh > limit ? "over" : "near";
-    }
+    zone = limit;
+    if (hit.d <= store.get("alert", 500)) state = limit > 0 && engine.kmh > limit ? "over" : "near";
     const metres = hit.d < 995;
     text("limit", limit > 0 ? String(limit) : "？");
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
-    text("lead", hit.ahead ? (hit.p.section ? "前方區間測速" : "前方固定測速") : "最近的測速點");
-    text("dist", metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(hit.d < 9950 ? 1 : 0));
+    text("lead", hit.p.section ? "前方區間測速" : "前方固定測速");
+    text("dist", metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
     text("unit", metres ? "公尺" : "公里");
-    text("addr", hit.p.dir ? `${hit.p.addr}，${hit.p.dir}` : hit.p.addr);
-    $("bar").firstElementChild.style.transform = `scaleX(${hit.ahead ? Math.max(0, 1 - hit.d / AHEAD) : 0})`;
+    $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / AHEAD)})`;
   }
   $("card").hidden = !hit;
   $("msg").hidden = !!hit;
+  $("drive").classList.toggle("clear", !hit && !a);
   text("m1", a);
   text("m2", b);
   dial.number(engine.has ? String(Math.round(engine.kmh)) : "--");
   dial.limit(zone);
-  dial.ahead(hit?.ahead ? hit.d : -1, $("limit").textContent);
+  dial.ahead(hit ? hit.d : -1, $("limit").textContent);
   signal();
   let sleepy = mode === "gps" && wakeNote(now);
   const mute = muted(now);
@@ -375,11 +398,18 @@ function render() {
   if (root.dataset.state !== state) root.dataset.state = state;
   root.toggleAttribute("data-night", night);
   // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
-  const front = !$("sheet").hidden ? $("sheet") : mode ? $("drive") : $("start");
+  const front = opened ? $("sheet") : mode ? $("drive") : $("start");
   const bg = getComputedStyle(front).getPropertyValue("--bg").trim();
   const theme = document.querySelector("meta[name=theme-color]");
   if (theme.content !== bg) {
     theme.content = root.style.background = bg;
+    if (mode && state === "calm") {
+      try {
+        localStorage.setItem("bg", bg); // 給 early.js
+      } catch {
+        // 無痕模式存不了，沒關係。
+      }
+    }
     $("strip").hidden = light(bg) < 0.3;
   }
   if (hit && state !== "calm") announce(hit, state, now);
@@ -412,6 +442,11 @@ function turn(t) {
 
 /** 依畫面大小決定直式或橫式，並把右側（下方）的字放到最大。 */
 function layout() {
+  // 舊的主畫面圖示：iPhone 少算時間列的高度，網頁停在螢幕底部上方，就不用再避開底部橫條。
+  const inset = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
+  const short = standalone && inset("--top") ? Math.max(screen.width, screen.height) - innerHeight : 0;
+  if (innerHeight > innerWidth && short > 0 && short <= 100) root.style.setProperty("--below", `${Math.max(0, inset("--bottom") - short)}px`);
+  else root.style.removeProperty("--below");
   const css = getComputedStyle($("drive"));
   const w = innerWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   const h = innerHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
@@ -474,6 +509,8 @@ function enter(next, tapped = true) {
   $("start").hidden = true;
   $("drive").hidden = false;
   $("sheet").hidden = true;
+  opened = false;
+  if (!store.get("swiped", 0)) toast("往右滑，打開設定");
   warn("");
   layout();
   keepAwake();
@@ -511,6 +548,7 @@ function leave() {
   hush();
   engine.points = saved;
   $("drive").hidden = $("sheet").hidden = true;
+  opened = false;
   $("start").hidden = false;
   render();
 }
@@ -554,22 +592,95 @@ function mark() {
   row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
 }
 
-function openSheet() {
+// ---- 設定頁：往右滑出來，往左滑回去 ----
+
+let opened = false;
+let drag = null;
+
+function peek() {
+  if (!$("sheet").hidden) return;
   mark();
   text("demo", mode === "demo" ? "回到 GPS" : "看示範行車");
   $("sheet").hidden = false;
   $("body").scrollTop = 0;
   where();
+}
+
+/** 把設定頁移到定位：x 是離完全打開還差多少，0 是全開。 */
+function slide(x, glide) {
+  $("sheet").classList.toggle("glide", glide && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  $("sheet").style.transform = x ? `translateX(${x}px)` : "";
+}
+
+function openSheet() {
+  $("toast").hidden = true;
+  if ($("sheet").hidden) {
+    peek();
+    slide(-innerWidth, false);
+    $("sheet").offsetWidth; // 先排好位置，下一步才有滑動效果
+  }
+  opened = true;
+  store.set("swiped", 1);
+  slide(0, true);
   render();
+}
+
+function closeSheet() {
+  opened = false;
+  slide(-innerWidth, true);
+  setTimeout(() => {
+    if (!opened && !drag) $("sheet").hidden = true;
+  }, 260);
+  render();
+}
+
+for (const page of [$("drive"), $("sheet")]) {
+  page.addEventListener("pointerdown", (e) => {
+    if (e.isPrimary && e.button === 0) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, on: false };
+  });
+  page.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.hypot(dx, dy) < 12) return;
+      // 只認橫向，而且要往有頁面的那一邊；直的留給捲動。
+      if (Math.abs(dx) < Math.abs(dy) * 1.3 || (opened ? dx > 0 : dx < 0)) {
+        drag = null;
+        return;
+      }
+      drag.on = true;
+      page.setPointerCapture(e.pointerId);
+      peek();
+    }
+    slide(opened ? Math.min(0, dx) : Math.min(0, dx - innerWidth), false);
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { on, x, at } = drag;
+    drag = null;
+    if (!on) return;
+    const far = Math.abs(e.clientX - x);
+    const quick = far > 40 && far / Math.max(1, e.timeStamp - at) > 0.4;
+    const flip = e.type === "pointerup" && (far > innerWidth * 0.3 || quick);
+    if (flip !== opened) openSheet();
+    else closeSheet();
+    addEventListener("click", stopClick, { capture: true, once: true }); // 滑完不要順便按到按鈕
+    setTimeout(() => removeEventListener("click", stopClick, { capture: true }), 50);
+  };
+  page.addEventListener("pointerup", end);
+  page.addEventListener("pointercancel", end);
+}
+
+function stopClick(e) {
+  e.stopPropagation();
+  e.preventDefault();
 }
 
 $("go").onclick = () => enter("gps");
 $("try").onclick = () => enter("demo");
 $("menu").onclick = openSheet;
-$("close").onclick = () => {
-  $("sheet").hidden = true;
-  render();
-};
+$("close").onclick = closeSheet;
 $("demo").onclick = () => enter(mode === "demo" ? "gps" : "demo");
 $("stop").onclick = leave;
 $("update").onclick = () => (navigator.onLine ? update(true) : toast("沒有網路"));

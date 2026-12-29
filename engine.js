@@ -1,4 +1,5 @@
-// 測速點比對：讀 CSV、判斷方向、找前方最近的測速點。規則跟安卓版相同，不碰畫面。
+// 測速點比對：讀 CSV、判斷方向、找前方最近的測速點。不碰畫面。
+// 有道路資料的測速點，看車是不是開在通往它的那條路上；沒有的用方向和角度判斷（跟安卓版相同）。
 
 const D = "(東北|東南|西北|西南|[東西南北])";
 // 方向字後面要是結尾、非中文字，或這些字，才不會把地名（例如「往東勢」）當成方向。
@@ -18,6 +19,7 @@ const COMPASS = ["北", "東北", "東", "東南", "南", "西南", "西", "西�
 /** 往前看多遠（公尺）。 */
 export const AHEAD = 2000;
 const EARTH = 6371000;
+const ROAD = 18; // 離道路中線多少公尺內算在路上，GPS 誤差另外加
 const RAD = Math.PI / 180;
 
 export function dist(lat1, lon1, lat2, lon2) {
@@ -92,7 +94,15 @@ export class Engine {
         nearest = d;
         near = p;
       }
-      if (this.head < 0 || d > AHEAD || d >= nearestAhead) continue;
+      if (this.head < 0 || d > AHEAD || (d >= nearestAhead && !p.roads)) continue;
+      if (p.roads) {
+        const left = this.along(p); // 沿著路還要開多遠
+        if (left >= 0 && left <= AHEAD && left < nearestAhead) {
+          nearestAhead = left;
+          front = p;
+        }
+        continue;
+      }
       // 拍的是對向車道就跳過。
       if (p.heads && !p.heads.some((h) => diff(h, this.head) <= 110)) continue;
       // 越近，容許的夾角越大。
@@ -104,6 +114,30 @@ export class Engine {
     }
     if (!near) return null;
     return front ? { p: front, d: nearestAhead, ahead: true } : { p: near, d: nearest, ahead: false };
+  }
+
+  /** 車在通往這支測速點的路上時，回傳還要開幾公尺；不在就回傳 -1。 */
+  along(p) {
+    const k = Math.cos(p.lat * RAD) * RAD * EARTH;
+    const x = (this.lon - p.lon) * k;
+    const y = (this.lat - p.lat) * RAD * EARTH;
+    let best = Math.min(ROAD + this.acc, 45); // 路有寬度，GPS 也有誤差
+    let left = -1;
+    for (const { xs, ys, sum, dir } of p.roads) {
+      for (let i = 1; i < xs.length; i++) {
+        if (diff(dir[i], this.head) > 50) continue;
+        const dx = xs[i] - xs[i - 1];
+        const dy = ys[i] - ys[i - 1];
+        const len = sum[i] - sum[i - 1];
+        const t = Math.min(1, Math.max(0, ((x - xs[i - 1]) * dx + (y - ys[i - 1]) * dy) / (len * len || 1)));
+        const off = Math.hypot(xs[i - 1] + t * dx - x, ys[i - 1] + t * dy - y);
+        if (off < best) {
+          best = off;
+          left = sum[i - 1] + t * len;
+        }
+      }
+    }
+    return left;
   }
 
   limitOf(p) {
@@ -197,6 +231,32 @@ export function parse(text) {
 
 export function point(lat, lon, lim, dir, addr) {
   return { lat, lon, lim, dir, addr, heads: heads(dir), per: perDirection(dir), section: (dir + addr).includes("區間") };
+}
+
+/** 把 roads.json 接到測速點上。每條路從測速點往回走，數字是起點和每一步的差，單位 0.00001 度。 */
+export function join(points, roads) {
+  for (const p of points) {
+    const list = roads[`${p.lat},${p.lon},${p.dir}`];
+    if (!Array.isArray(list)) {
+      p.roads = null;
+      continue;
+    }
+    p.roads = list.map((q) => {
+      const k = Math.cos(p.lat * RAD) * RAD * EARTH;
+      const road = { xs: [], ys: [], sum: [], dir: [] };
+      for (let i = 0, lat = 0, lon = 0; i < q.length; i += 2) {
+        lat += q[i];
+        lon += q[i + 1];
+        const n = road.xs.push((lon / 1e5 - p.lon) * k) - 1;
+        road.ys.push((lat / 1e5 - p.lat) * RAD * EARTH);
+        const dx = n ? road.xs[n - 1] - road.xs[n] : 0;
+        const dy = n ? road.ys[n - 1] - road.ys[n] : 0;
+        road.sum.push(n ? road.sum[n - 1] + Math.hypot(dx, dy) : 0);
+        road.dir.push((Math.atan2(dx, dy) / RAD + 360) % 360);
+      }
+      return road;
+    });
+  }
 }
 
 /** 用太陽高度判斷天黑了沒。 */

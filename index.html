@@ -122,19 +122,24 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #drive { background: var(--bg); color: var(--ink); display: grid; gap: var(--m); grid-template: "head" 40px "dial" minmax(0, 1fr) "panel" auto / minmax(0, 1fr); }
 #drive.wide { column-gap: calc(var(--m) * 2); grid-template: "dial head" 40px "dial panel" minmax(0, 1fr) / minmax(0, 1.05fr) minmax(0, 1fr); }
 #head { grid-area: head; display: flex; gap: 12px; align-items: center; }
-#head div { flex: 1; min-width: 0; }
-#head p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+#head p { white-space: nowrap; font-size: 18px; }
+/* 狀態圖示：平常淡一點，要處理的才全亮並閃動 */
+.icon { flex: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.icon .fill { fill: currentColor; }
+#head .icon { opacity: .7; }
+#head .icon .bad, #head .todo .ok { display: none; }
+#head .todo { opacity: 1; animation: ask 1.6s ease-in-out infinite; }
+#head .todo .bad { display: inline; }
+#busy { animation: radar-turn 1.2s linear infinite; }
+@keyframes ask { 50% { opacity: .35; } }
+@keyframes radar-turn { to { transform: rotate(1turn); } }
 #drive.wide #head { justify-content: flex-end; }
-#drive.wide #head div { flex: 0 1 auto; }
-#top { font-size: 18px; }
 #top:empty { display: none; }
-#top:empty + #sub { white-space: normal; }
 /* GPS 訊號：誤差越小格數越多，沒訊號時畫一條斜線 */
 #gps { flex: none; width: 50px; height: 28px; fill: var(--ink); }
 #gps .bar { opacity: .25; }
 #gps .on { opacity: 1; }
 #gps .none { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
-#sub { font-size: 15px; color: var(--soft); }
 /* 設定用滑的；按鈕只留給「旁白」和鍵盤用，畫面上看不到 */
 #menu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #drive { touch-action: none; }
@@ -253,7 +258,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 @media (prefers-reduced-motion: reduce) { /* iPhone 開了「減少動態效果」：只留漸層 */
   #drive, #gauge, #fx { transition: none; }
   #fx :is(.pat, .ring, .burst, .edge) { display: none !important; }
-  #fx .glow, #card, #sign, #dial, #dist, #bar::after { animation: none !important; }
+  #fx .glow, #card, #sign, #dial, #dist, #bar::after, #head .todo { animation: none !important; }
 }
 /* 直式：錶盤往兩邊多撐一點 */
 #drive:not(.wide) #gauge { margin: 0 -8px; }
@@ -349,6 +354,10 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 :root { --page: #f1f1ef; }
 [data-night] { --page: #131416; }
 #sheet .small p + p { margin-top: 12px; }
+#data, #awake { margin-bottom: 12px; }
+#awake:empty { display: none; }
+.legend { list-style: none; padding: 0; margin: 12px 0; }
+.legend li { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 a { color: inherit; }
 #toast {
   position: fixed; z-index: 3; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -379,7 +388,11 @@ a { color: inherit; }
   <div id="fx" aria-hidden="true"><i class="base"></i><i class="o pat"></i><i class="edge"></i><i class="o glow"></i><i class="o ring"></i><i class="o ring"></i><i class="o burst"></i></div>
   <div id="head">
     <svg id="gps" viewBox="0 0 50 28" role="img"><path d="M1 15L21 4L13 25L10.500 17Z"/><path class="bar" d="M26 20h4v5h-4z"/><path class="bar" d="M32 15h4v10h-4z"/><path class="bar" d="M38 10h4v15h-4z"/><path class="bar" d="M44 5h4v20h-4z"/><path class="none" d="M28 6L48 26"/></svg>
-    <div><p id="top"></p><p id="sub"></p></div><button id="menu">設定</button></div>
+    <svg id="net" class="icon" role="img" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/><path class="bad" d="M14 11.800v4.400M14 19v.01"/></svg>
+    <svg id="busy" class="icon" role="img" aria-label="正在更新測速點" viewBox="0 0 28 28"><path d="M22.800 12A9 9 0 1 0 23 15.500M23.500 5.500V12H17"/></svg>
+    <svg id="sound" class="icon" role="img" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="ok" d="M18 10.500a5 5 0 0 1 0 7M21 7.500a9.500 9.500 0 0 1 0 13"/><path class="bad" d="M18.500 11l6 6M24.500 11l-6 6"/></svg>
+    <svg id="lock" class="icon" role="img" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>
+    <p id="top"></p><button id="menu">設定</button></div>
   <div id="gauge"><svg id="dial" class="gauge" role="img" aria-label="車速"></svg></div>
   <section id="panel">
     <div id="card" hidden>
@@ -409,11 +422,18 @@ a { color: inherit; }
     <section data-name="日夜配色"><h3>日夜配色</h3>
       <div class="pick" data-key="night"><button value="0">自動</button><button value="1">白天</button><button value="2">夜晚</button></div>
     </section>
-    <section data-name="測速點"><h3 id="data"></h3><button id="update" class="plain">立即更新測速點</button></section>
-    <section data-name="行車"><h3>行車</h3><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
+    <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><button id="update" class="plain">立即更新測速點</button></section>
+    <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
     <section data-name="說明" class="small soft">
     <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。</p>
-    <p>距離是直線距離，平行道路上的點也可能出現。車速來自 GPS，通常比儀表板低一點。沒有移動式測速。速限以現場標誌為準，請停車時再操作。</p>
+    <ul class="legend">
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/></svg>測速點是最新的</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="bad" d="M14 11.800v4.400M14 19v.01"/></svg>沒更新成功或太舊，看上面的「測速點」</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="ok" d="M18 10.500a5 5 0 0 1 0 7M21 7.500a9.500 9.500 0 0 1 0 13"/></svg>語音已開啟</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="bad" d="M18.500 11l6 6M24.500 11l-6 6"/></svg>還沒有聲音，點一下畫面就會開</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>螢幕會自動鎖定，點一下畫面保持常亮</li>
+    </ul>
+    <p>距離大多沿著道路計算。高架和正下方的平面道路分不清楚，可能會多提醒。車速來自 GPS，通常比儀表板低一點。沒有移動式測速。速限以現場標誌為準，請停車時再操作。</p>
     <p>聽不到語音時，先把 iPhone 的靜音模式關掉，再調高音量。語音由微軟的「曉臻」合成，存在手機裡，沒網路也會播。</p>
     <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。道路路線整理自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © 貢獻者，採 ODbL 授權。數字字型 <a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a> 和 <a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>，採 SIL Open Font License 1.1。</p>
     </section>

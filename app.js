@@ -288,6 +288,8 @@ function day(ms) {
   return d.getFullYear() === new Date().getFullYear() ? s : `${d.getFullYear()}/${s}`;
 }
 
+const when = (ms) => `${day(ms)} ${new Date(ms).toTimeString().slice(0, 5)}`;
+
 function dataLabel() {
   if (!saved.length) return loading ? "正在下載測速點" : "尚無測速點，請連上網路";
   return Date.now() - dataAt > OLD ? `測速點是 ${day(dataAt)} 的，可能過期` : `測速點 ${day(dataAt)} 更新`;
@@ -385,15 +387,18 @@ function render() {
   dial.limit(zone);
   dial.ahead(hit ? hit.d : -1, $("limit").textContent);
   signal();
-  let sleepy = mode === "gps" && wakeNote(now);
+  const sleepy = mode === "gps" ? wakeNote(now) : "";
   const mute = muted(now);
-  const both = mute && sleepy === TAP; // 點一下就兩個都好，不用寫兩行
-  if (both) sleepy = "";
-  text("top", mode === "demo" ? "示範行車" : both ? "點一下開啟語音和常亮" : mute ? "點一下畫面開啟語音" : "");
-  text("sub", mode === "demo" ? "模擬資料，不是真的測速點"
-    : sleepy || (loading ? "正在更新測速點" : note || dataLabel()));
+  const stale = !saved.length || note || now - dataAt > OLD;
+  icon("busy", loading);
+  icon("net", !loading, stale, note || dataLabel());
+  icon("sound", store.get("voice", 1), mute, mute ? "還沒有聲音，點一下畫面開啟" : "語音已開啟");
+  icon("lock", !!sleepy, true, sleepy);
+  text("top", mode === "demo" ? "示範行車" : "");
   text("ready", saved.length ? `${saved.length.toLocaleString("en-US")} 個測速點，${day(dataAt)} 更新` : dataLabel());
-  text("data", dataLabel());
+  text("data", loading ? "正在更新" : [saved.length ? `共 ${saved.length.toLocaleString("en-US")} 個，${when(dataAt)} 更新` : dataLabel(),
+    note, saved.length && now - dataAt > OLD ? "可能過期" : ""].filter(Boolean).join("。"));
+  text("awake", sleepy && `螢幕會自動鎖定：${sleepy}`);
 
   if (root.dataset.state !== state) root.dataset.state = state;
   if (state !== "calm") tempo(1 - hit.d / store.get("alert", 500));
@@ -418,6 +423,14 @@ function render() {
 }
 
 /** 左上角的 GPS 訊號格：誤差 10 公尺內滿格。 */
+/** 左上角的狀態圖示。todo：要使用者處理的，會閃。示範行車時都不顯示。 */
+function icon(id, show, todo = false, label = "") {
+  const svg = $(id);
+  svg.style.display = show && mode !== "demo" ? "" : "none";
+  svg.classList.toggle("todo", !!todo);
+  if (label) svg.setAttribute("aria-label", label);
+}
+
 function signal() {
   const svg = $("gps");
   svg.style.display = mode === "demo" ? "none" : "";

@@ -230,7 +230,7 @@ const PALM = (() => {
 const gta = {
   name: "GTA6",
   view: "0 0 400 336",
-  scene: `<i class="palm left">${PALM}</i><i class="palm right">${PALM}</i>`,
+  scene: `<i class="beam"></i><i class="blue"></i><i class="cover"></i><i class="palm left">${PALM}</i><i class="palm right">${PALM}</i>`,
   draw() {
     const stars = [0, 1, 2, 3, 4, 5].map((i) => star(100 + i * 40, 26, 16)).join("");
     return `<g class="stars">${stars}</g><text class="num" x="200" y="236" font-size="196"></text>

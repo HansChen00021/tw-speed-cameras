@@ -459,7 +459,7 @@ function turn(t) {
 /** 越接近測速點，警示動畫越快：從 1 倍到 1.6 倍，每秒最多閃不到 2 次。 */
 function tempo(close) {
   const rate = Math.round((1 + 0.6 * Math.max(0, close)) * 10) / 10;
-  for (const a of $("fx").getAnimations?.({ subtree: true }) ?? []) {
+  for (const a of ["fx", "scene"].flatMap((id) => $(id).getAnimations?.({ subtree: true }) ?? [])) {
     if (a.effect.getComputedTiming().iterations === Infinity && a.playbackRate !== rate) a.updatePlaybackRate(rate);
   }
 }

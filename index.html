@@ -140,7 +140,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=tesla] .cjk { font-weight: 500; }
 [data-style=tesla] #dial { overflow: visible; } /* 路面延伸到畫面邊緣 */
 [data-style=tesla] #panel {
-  position: relative; display: grid; align-content: center;
+  position: relative;
   padding: calc(12 * var(--w)) calc(18 * var(--w)); border-radius: calc(20 * var(--w)); background: var(--face);
   box-shadow: 0 1px 3px rgb(0 0 0 / .1), 0 8px 24px rgb(0 0 0 / .1);
 }
@@ -177,7 +177,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=f1] .led3.on { fill: var(--led3); }
 [data-style=f1] .cell.on.past { fill: var(--zone); }
 
-#panel { grid-area: panel; align-self: center; height: calc(222 * var(--u)); }
+#panel { grid-area: panel; align-self: center; height: calc(222 * var(--u)); display: grid; align-content: center; }
+#drive:not(.wide) #msg { text-align: center; }
+/* 直式：錶盤往兩邊多撐一點 */
+#drive:not(.wide) #gauge { margin: 0 -8px; }
 #card { display: grid; grid-template-columns: calc(124 * var(--u)) minmax(0, 1fr); column-gap: calc(16 * var(--u)); }
 #sign { width: 100%; display: block; }
 #sign text { font: 900 47px Overpass, sans-serif; text-anchor: middle; fill: #1b171d; }
@@ -196,8 +199,17 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 }
 #bar { grid-column: 1 / -1; height: calc(10 * var(--u)); margin-top: calc(8 * var(--u)); border-radius: 99px; background: var(--line); overflow: hidden; }
 #bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: 0 50%; }
-#m1 { font-size: calc(29 * var(--u)); line-height: 1.35; }
+#m1 { font-size: calc(44 * var(--u)); line-height: 1.3; word-break: keep-all; }
 #m2 { font-size: calc(20 * var(--u)); line-height: 1.5; color: var(--soft); margin-top: calc(6 * var(--u)); }
+
+/* 從主畫面打開時畫面很長，錶盤受寬度限制不能再大，多出來的高度給下面的字 */
+#drive.tall #panel { height: calc(272 * var(--w)); }
+#drive.tall #card { grid-template-columns: calc(132 * var(--u)) minmax(0, 1fr); column-gap: calc(14 * var(--u)); }
+#drive.tall #lead { font-size: calc(29 * var(--u)); padding-top: calc(6 * var(--u)); }
+#drive.tall #addr { font-size: calc(25 * var(--u)); line-height: calc(35 * var(--u)); height: calc(105 * var(--u)); margin-top: calc(8 * var(--u)); -webkit-line-clamp: 3; }
+#drive.tall #bar { height: calc(14 * var(--u)); }
+#drive.tall #m1 { font-size: calc(50 * var(--u)); }
+#drive.tall #m2 { font-size: calc(23 * var(--u)); }
 
 /* 開始畫面和設定 */
 #start { display: grid; overflow-y: auto; background: var(--bg); color: var(--ink); }

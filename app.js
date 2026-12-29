@@ -335,7 +335,7 @@ function render() {
     } else if (!hit.ahead && engine.head >= 0) {
       // 知道方向、前面卻沒有：過了的和對向的都不要留在畫面上。
       hit = null;
-      a = "前方 2 公里沒有測速點";
+      a = "前方 2 公里\u200b沒有測速點"; // 太長時從這裡換行
       b = "";
     }
   }
@@ -417,6 +417,7 @@ function layout() {
   const h = innerHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
   const wide = w > h * 1.15;
   $("drive").classList.toggle("wide", wide);
+  $("drive").classList.toggle("tall", h > w * 1.9);
   const width = wide ? ((w - 24) * 1) / 2.05 : w;
   const height = wide ? h - 64 : h * 0.35;
   const unit = `${Math.min(width / 360, height / 222, 2)}px`;

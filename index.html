@@ -74,21 +74,25 @@
 
 /* 接近變黃、超速變紅：每種風格都一樣 */
 [data-state=near] #drive {
+  --g0: #fff3a0; --g1: #ffe14a; --g2: #ffb300; --g3: #ff7a00; --gl: #fff3a0; --gp: rgb(255 255 255 / .34);
   --bg: #ffc60b; --ink: #1b1708; --soft: #4a3c00; --line: #c99700; --needle: #c00d29; --zone: #c00d29;
   --face: #ffd95c; --rim: #1b1708; --rim2: #7a6200; --off: rgb(27 23 8 / .13);
   --path: #1b1708; --road: #f2b600; --lane: #8a6a00; --car: #fff; --car2: #d2cbb8; --glass: #3c3724; --glass2: #17140a; --tyre: #1b1708; --tail: #c00d29; --plate: #d9d3c0;
 }
 [data-state=over] #drive {
+  --g0: #ff5c70; --g1: #e0183a; --g2: #b00a28; --g3: #6d0016; --gl: #f02a48; --gp: rgb(255 120 135 / .3);
   --bg: #c8102e; --ink: #fff; --soft: #ffe3e6; --line: #ea6f80; --needle: #fff; --zone: #fff;
   --face: #a90c25; --rim: #5a0614; --rim2: #ff9aa8; --off: rgb(255 255 255 / .2);
   --path: #fff; --road: #ad0c26; --lane: #f3a3ae; --car: #fff; --car2: #d9c2c6; --glass: #40242a; --glass2: #1b0a0e; --tyre: #2b0208; --tail: #c8102e; --plate: #e0d2d5;
 }
 [data-night][data-state=near] #drive {
-  --bg: #4a3500; --ink: #ffe07a; --soft: #e3c46a; --line: #80610f; --needle: #fff; --zone: #fff;
+  --g0: #b98a1c; --g1: #6b4c00; --g2: #573a00; --g3: #8a3d00; --gl: #8a6512; --gp: rgb(255 200 80 / .16);
+  --bg: #4a3500; --ink: #ffe07a; --soft: #f3d98f; --line: #80610f; --needle: #fff; --zone: #fff;
   --face: #5c4300; --rim: #221800; --rim2: #b89232; --off: rgb(255 224 122 / .14);
   --path: #ffe07a; --road: #5a4200; --lane: #b89232; --car: #ece4cd; --car2: #a3966f; --glass: #33280e; --glass2: #120d02; --tyre: #150f00; --tail: #ff3b4e; --plate: #b8aa80;
 }
 [data-night][data-state=over] #drive {
+  --g0: #ff4a62; --g1: #b5122c; --g2: #7c071a; --g3: #43000d; --gl: #d01f3a; --gp: rgb(255 90 110 / .2);
   --bg: #8f0b20; --ink: #fff; --soft: #ffe3e6; --line: #c24a5b; --needle: #fff; --zone: #fff;
   --face: #750717; --rim: #3a020b; --rim2: #e07a89; --off: rgb(255 255 255 / .18);
   --path: #fff; --road: #740819; --lane: #d9808d; --car: #f1e6e8; --car2: #a98b90; --glass: #361a20; --glass2: #14060a; --tyre: #1c0106; --tail: #ff3b4e; --plate: #c9b3b7;
@@ -182,6 +186,75 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #drive { --ph: calc(222 * var(--u)); }
 #panel { grid-area: panel; align-self: center; height: var(--ph); display: grid; align-content: center; }
 #drive:not(.wide) #msg { text-align: center; }
+
+/* 警示的漸層和動畫：從錶盤中心（--cx、--cy，由 app.js 量）往外散開。
+   只動 transform 和 opacity，手機才不會發燙；閃動每秒不超過 2 次。
+   最上和最下一定要回到 --bg，才接得上 iPhone 畫不到的那一段。 */
+#drive { transition: background-color .45s ease-out; }
+#fx { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .35s; }
+:is([data-state=near], [data-state=over]) #fx { opacity: 1; }
+#fx i { position: absolute; display: none; }
+:is([data-state=near], [data-state=over]) #fx i { display: block; }
+#fx .base { inset: 0; background: radial-gradient(circle at var(--cx) var(--cy), var(--g1), var(--g2) 45vmin, var(--g3) 105vmin); }
+/* 以錶盤為中心的圓，大小都是螢幕短邊，再用 transform 放大 */
+#fx .o { left: calc(var(--cx) - 50vmin); top: calc(var(--cy) - 50vmin); width: 100vmin; height: 100vmin; border-radius: 50%; }
+#fx .glow { background: radial-gradient(closest-side, var(--gl), transparent); animation: breathe 1.7s ease-in-out infinite; }
+#fx .ring { border: 1.2vmin solid var(--g0); opacity: 0; animation: ripple 2.4s cubic-bezier(.2, .6, .4, 1) infinite; }
+#fx .ring + .ring { animation-delay: 1.2s; }
+#fx .burst { background: radial-gradient(closest-side, transparent 55%, var(--g0) 82%, transparent); animation: burst-near .8s cubic-bezier(.1, .7, .3, 1) both; }
+#fx .edge { inset: 0; background: linear-gradient(90deg, var(--g0), transparent 16% 84%, var(--g0)); opacity: .3; animation: edge 1.7s ease-in-out infinite; }
+#fx::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--bg), transparent 16% 80%, var(--bg)); }
+[data-state=over] #fx .burst { animation-name: burst-over; }
+[data-state=over] #fx :is(.glow, .edge) { animation-duration: 1.1s; }
+[data-state=over] #fx .ring { animation-duration: 1.5s; }
+[data-state=over] #fx .ring + .ring { animation-delay: .75s; }
+@keyframes breathe { 0%, 100% { transform: scale(1); opacity: .5; } 50% { transform: scale(1.3); opacity: 1; } }
+@keyframes ripple { 0% { transform: scale(.7); opacity: 0; } 15% { opacity: .75; } 100% { transform: scale(2.3); opacity: 0; } }
+@keyframes burst-near { from { transform: scale(.2); opacity: 1; } to { transform: scale(4.5); opacity: 0; } }
+@keyframes burst-over { from { transform: scale(.2); opacity: 1; } to { transform: scale(4.5); opacity: 0; } }
+@keyframes edge { 0%, 100% { opacity: .1; } 50% { opacity: .6; } }
+
+/* 每種風格自己的圖案。競技：放射光芒慢慢轉 */
+[data-style=race] #fx .pat { background: repeating-conic-gradient(var(--gp) 0 7.5deg, transparent 8.5deg 21.5deg, var(--gp) 22.5deg); -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); animation: rays 14s linear infinite; }
+/* 數位：掃描線往下掃 */
+[data-style=lcd] #fx .pat { left: 0; right: 0; top: -30%; width: auto; height: 160%; border-radius: 0; background: linear-gradient(transparent 40%, var(--gp) 50%, transparent 51%), repeating-linear-gradient(var(--gp) 0 2px, transparent 2px 8px); animation: scan 2.4s linear infinite; }
+/* 路牌：施工警示的斜紋往前跑 */
+[data-style=sign] #fx .pat { left: -170px; top: 0; width: calc(100% + 340px); height: 100%; border-radius: 0; background: repeating-linear-gradient(-45deg, var(--gp) 0 30px, transparent 30px 60px); animation: stripes 1.6s linear infinite; }
+/* 簡潔：只有光暈和漣漪 */
+[data-style=simple] #fx .pat { display: none; }
+/* 特斯拉：像盲點警示，左右兩側往內推的光 */
+[data-style=tesla] #fx .pat { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; background: radial-gradient(ellipse 42% 46% at 0 55%, var(--g0), transparent), radial-gradient(ellipse 42% 46% at 100% 55%, var(--g0), transparent); animation: edge 1.7s ease-in-out infinite; }
+[data-style=tesla] #fx .ring { display: none; }
+:is([data-state=near], [data-state=over]) [data-style=tesla] #panel { box-shadow: none; }
+[data-state=near] #drive[data-style=tesla] { --face: rgb(255 255 255 / .38); --road: rgb(110 60 0 / .2); }
+[data-state=over] #drive[data-style=tesla] { --face: rgb(50 0 10 / .34); --road: rgb(50 0 10 / .42); }
+[data-night][data-state=near] #drive[data-style=tesla] { --face: rgb(20 12 0 / .4); --road: rgb(20 12 0 / .42); }
+/* F1：速度線往後飛 */
+[data-style=f1] #fx .pat { left: 0; top: 0; width: calc(100% + 480px); height: 100%; border-radius: 0; background: repeating-linear-gradient(105deg, transparent 0 40px, var(--gp) 40px 46px, transparent 46px 120px, var(--gp) 120px 150px, transparent 150px 232px); animation: rush .9s linear infinite; }
+/* 科幻：雷達掃描 */
+[data-style=scifi] #fx .pat { background: conic-gradient(transparent 55%, var(--g0)); opacity: .55; animation: radar 2.6s linear infinite; }
+@keyframes rays { from { transform: scale(4.4); } to { transform: scale(4.4) rotate(1turn); } }
+@keyframes scan { from { transform: translateY(-34%); } to { transform: translateY(34%); } }
+@keyframes stripes { to { transform: translateX(84.85px); } }
+@keyframes rush { from { transform: none; } to { transform: translateX(-240.18px); } }
+@keyframes radar { from { transform: scale(2.6); } to { transform: scale(2.6) rotate(1turn); } }
+
+/* 測速點出現時從下面滑上來，進入警示時速限牌彈一下，超速時跟著錶盤一起跳 */
+#card { animation: rise .45s cubic-bezier(.2, .9, .3, 1.15); }
+[data-state=near] #sign { animation: pop-near .6s cubic-bezier(.2, .9, .3, 1.3); }
+[data-state=over] #sign { animation: beat .9s ease-in-out infinite; }
+[data-state=over] #dial { animation: throb .9s ease-in-out infinite; }
+[data-state=near] #dist { animation: grow .5s cubic-bezier(.2, .8, .2, 1); transform-origin: 0 50%; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+@keyframes pop-near { 0% { transform: scale(.6); } 55% { transform: scale(1.08); } }
+@keyframes grow { from { transform: scale(.5); } }
+@keyframes beat { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.07); } }
+@keyframes throb { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.018); } }
+@media (prefers-reduced-motion: reduce) { /* iPhone 開了「減少動態效果」：只留漸層 */
+  #drive, #gauge, #fx { transition: none; }
+  #fx :is(.pat, .ring, .burst, .edge) { display: none !important; }
+  #fx .glow, #card, #sign, #dial, #dist, #bar::after { animation: none !important; }
+}
 /* 直式：錶盤往兩邊多撐一點 */
 #drive:not(.wide) #gauge { margin: 0 -8px; }
 /* 前方沒有測速點：下面不寫字，錶盤移到正中間 */
@@ -201,7 +274,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=lcd] #dist { position: relative; width: 1.86em; text-align: right; font-size: calc(90 * var(--u)); }
 [data-style=lcd] #dist::before { content: "888"; position: absolute; inset: 0 0 auto auto; color: var(--off); }
 #bar { grid-column: 1 / -1; height: calc(12 * var(--u)); margin-top: calc(14 * var(--u)); border-radius: 99px; background: var(--line); overflow: hidden; }
-#bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: 0 50%; }
+#bar { position: relative; }
+#bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: 0 50%; transition: transform 1s linear; }
+:is([data-state=near], [data-state=over]) #bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--g0), transparent); opacity: .85; animation: shine 1.3s linear infinite; }
+@keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 #m1 { font-size: calc(44 * var(--u)); line-height: 1.3; word-break: keep-all; }
 #m2 { font-size: calc(20 * var(--u)); line-height: 1.5; color: var(--soft); margin-top: calc(6 * var(--u)); }
 
@@ -300,6 +376,7 @@ a { color: inherit; }
 </main>
 
 <main id="drive" class="page" hidden>
+  <div id="fx" aria-hidden="true"><i class="base"></i><i class="o pat"></i><i class="edge"></i><i class="o glow"></i><i class="o ring"></i><i class="o ring"></i><i class="o burst"></i></div>
   <div id="head">
     <svg id="gps" viewBox="0 0 50 28" role="img"><path d="M1 15L21 4L13 25L10.500 17Z"/><path class="bar" d="M26 20h4v5h-4z"/><path class="bar" d="M32 15h4v10h-4z"/><path class="bar" d="M38 10h4v15h-4z"/><path class="bar" d="M44 5h4v20h-4z"/><path class="none" d="M28 6L48 26"/></svg>
     <div><p id="top"></p><p id="sub"></p></div><button id="menu">設定</button></div>

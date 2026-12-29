@@ -381,7 +381,7 @@ function render() {
   $("drive").classList.toggle("clear", !hit && !a);
   text("m1", a);
   text("m2", b);
-  dial.number(engine.has ? String(Math.round(engine.kmh)) : "--");
+  dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
   dial.limit(zone);
   dial.ahead(hit ? hit.d : -1, $("limit").textContent);
   signal();
@@ -396,6 +396,7 @@ function render() {
   text("data", dataLabel());
 
   if (root.dataset.state !== state) root.dataset.state = state;
+  if (state !== "calm") tempo(1 - hit.d / store.get("alert", 500));
   root.toggleAttribute("data-night", night);
   // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
   const front = opened ? $("sheet") : mode ? $("drive") : $("start");
@@ -441,6 +442,14 @@ function turn(t) {
 }
 
 /** 依畫面大小決定直式或橫式，並把右側（下方）的字放到最大。 */
+/** 越接近測速點，警示動畫越快：從 1 倍到 1.6 倍，每秒最多閃不到 2 次。 */
+function tempo(close) {
+  const rate = Math.round((1 + 0.6 * Math.max(0, close)) * 10) / 10;
+  for (const a of $("fx").getAnimations?.({ subtree: true }) ?? []) {
+    if (a.effect.getComputedTiming().iterations === Infinity && a.playbackRate !== rate) a.updatePlaybackRate(rate);
+  }
+}
+
 function layout() {
   // 舊的主畫面圖示：iPhone 少算時間列的高度，網頁停在螢幕底部上方，就不用再避開底部橫條。
   const inset = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
@@ -458,6 +467,11 @@ function layout() {
   const unit = `${Math.min(width / 360, height / 222, 2)}px`;
   root.style.setProperty("--u", unit);
   root.style.setProperty("--w", unit); // 特斯拉的卡片要內縮，另外算 --u
+  const g = $("gauge"); // 警示動畫從錶盤中心散開
+  if (g.offsetWidth) {
+    root.style.setProperty("--cx", `${g.offsetLeft + g.offsetWidth / 2}px`);
+    root.style.setProperty("--cy", `${g.offsetTop + g.offsetHeight / 2}px`);
+  }
 }
 
 // ---- 語音 ----

@@ -158,11 +158,13 @@ function letSleep() {
   wake = null;
 }
 
+const TAP = "點一下畫面，保持常亮";
+
 function wakeNote(now) {
-  if (!canWake) return "請把 iPhone 的自動鎖定設成「永不」";
+  if (!canWake) return "自動鎖定請設成「永不」";
   if (wake) darkSince = 0;
   else darkSince ||= now;
-  return darkSince && now - darkSince > 3000 ? "點一下畫面，螢幕才會保持常亮" : "";
+  return darkSince && now - darkSince > 3000 ? TAP : "";
 }
 
 // 自動開始時還沒點過畫面，iPhone 不准出聲；提示點一下。
@@ -359,10 +361,14 @@ function render() {
   dial.number(engine.has ? String(Math.round(engine.kmh)) : "--");
   dial.limit(zone);
   dial.ahead(hit?.ahead ? hit.d : -1, $("limit").textContent);
-  text("top", mode === "demo" ? "示範行車" : muted(now) ? "點一下畫面開啟語音" : !engine.has ? "等待 GPS"
-    : engine.acc > 80 ? "GPS 訊號弱" : `GPS 誤差 ${Math.round(engine.acc)} 公尺`);
+  signal();
+  let sleepy = mode === "gps" && wakeNote(now);
+  const mute = muted(now);
+  const both = mute && sleepy === TAP; // 點一下就兩個都好，不用寫兩行
+  if (both) sleepy = "";
+  text("top", mode === "demo" ? "示範行車" : both ? "點一下開啟語音和常亮" : mute ? "點一下畫面開啟語音" : "");
   text("sub", mode === "demo" ? "模擬資料，不是真的測速點"
-    : (mode && wakeNote(now)) || (loading ? "正在更新測速點" : note || dataLabel()));
+    : sleepy || (loading ? "正在更新測速點" : note || dataLabel()));
   text("ready", saved.length ? `${saved.length.toLocaleString("en-US")} 個測速點，${day(dataAt)} 更新` : dataLabel());
   text("data", dataLabel());
 
@@ -378,6 +384,16 @@ function render() {
   }
   if (hit && state !== "calm") announce(hit, state, now);
   frame ||= requestAnimationFrame(turn);
+}
+
+/** 左上角的 GPS 訊號格：誤差 10 公尺內滿格。 */
+function signal() {
+  const svg = $("gps");
+  svg.style.display = mode === "demo" ? "none" : "";
+  const n = !engine.has ? 0 : engine.acc <= 10 ? 4 : engine.acc <= 25 ? 3 : engine.acc <= 80 ? 2 : 1;
+  svg.querySelectorAll(".bar").forEach((b, i) => b.classList.toggle("on", i < n));
+  svg.querySelector(".none").style.display = n ? "none" : "";
+  svg.setAttribute("aria-label", n ? `GPS 誤差 ${Math.round(engine.acc)} 公尺` : "等待 GPS");
 }
 
 /** #rrggbb 有多亮，0–1。 */

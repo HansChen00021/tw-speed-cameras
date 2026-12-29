@@ -123,6 +123,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #head div { flex: 1; min-width: 0; }
 #head p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
 #top { font-size: 18px; }
+#top:empty { display: none; }
+#top:empty + #sub { white-space: normal; }
+/* GPS 訊號：誤差越小格數越多，沒訊號時畫一條斜線 */
+#gps { flex: none; width: 50px; height: 28px; fill: var(--ink); }
+#gps .bar { opacity: .25; }
+#gps .on { opacity: 1; }
+#gps .none { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 #sub { font-size: 15px; color: var(--soft); }
 #menu { flex: none; height: 52px; padding: 0 20px; border-radius: 26px; font-weight: 500; background: var(--btn); color: var(--btn-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
 /* Safari 會把格子裡 svg 的 100% 高度算成整個畫面，所以外面包一層、用絕對定位。 */
@@ -278,7 +285,9 @@ a { color: inherit; }
 </main>
 
 <main id="drive" class="page" hidden>
-  <div id="head"><div><p id="top"></p><p id="sub"></p></div><button id="menu">設定</button></div>
+  <div id="head">
+    <svg id="gps" viewBox="0 0 50 28" role="img"><path d="M1 15L21 4L13 25L10.500 17Z"/><path class="bar" d="M26 20h4v5h-4z"/><path class="bar" d="M32 15h4v10h-4z"/><path class="bar" d="M38 10h4v15h-4z"/><path class="bar" d="M44 5h4v20h-4z"/><path class="none" d="M28 6L48 26"/></svg>
+    <div><p id="top"></p><p id="sub"></p></div><button id="menu">設定</button></div>
   <div id="gauge"><svg id="dial" class="gauge" role="img" aria-label="車速"></svg></div>
   <section id="panel">
     <div id="card" hidden>

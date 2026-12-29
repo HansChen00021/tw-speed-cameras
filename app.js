@@ -1,11 +1,11 @@
-import { AHEAD, Engine, dark, demo, pace, parse, south } from "./engine.js";
+import { AHEAD, Engine, dark, demo, dist, pace, parse, south } from "./engine.js";
+import { MAX, STYLES, gauge } from "./styles.js";
+import { hush, ready, resume, say, unlock, warning } from "./voice.js";
 
 const LOST = 6000; // GPS 超過這麼久沒有新位置，就清掉車速和距離
-const RESUME = 15 * 60 * 1000; // Safari 在背景把網頁收掉，這段時間內回來會自動接著跑
 const FRESH = 60 * 60 * 1000; // 多久檢查一次有沒有新的測速點
 const RETRY = 15 * 60 * 1000;
 const OLD = 7 * 24 * 60 * 60 * 1000;
-const MAX = 140;
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -43,17 +43,18 @@ let polled = 0;
 let answered = false; // 使用者回答過定位詢問了沒
 let problem = "";
 let hint = "";
+let lostAt = 0;
 
 const GPS = { enableHighAccuracy: true, maximumAge: 0 };
 
-function say(a, b) {
+function tell(a, b) {
   problem = a;
   hint = b;
 }
 
 function startGps() {
   stopGps();
-  say("正在定位", "跳出詢問時請按「允許」。到天空開闊的地方會比較快。");
+  tell("正在定位", "跳出詢問時請按「允許」。到天空開闊的地方會比較快。");
   listen();
   render();
 }
@@ -81,11 +82,12 @@ function fix({ coords: c, timestamp }) {
   if (timestamp === stamp || now - time > LOST) return;
   stamp = timestamp;
   if (!(c.accuracy <= 500)) {
-    if (!got) say("定位不夠準", "請到「設定 › 隱私權與安全性 › 定位服務 › Safari 網站」打開「精確位置」。");
+    if (!got) tell("定位不夠準", "請到「設定 › 隱私權與安全性 › 定位服務 › Safari 網站」打開「精確位置」。");
     render();
     return;
   }
   got = now;
+  lostAt = 0;
   const known = (v) => (typeof v === "number" && v >= 0 ? v : -1);
   engine.take(c.latitude, c.longitude, known(c.speed), known(c.heading), c.accuracy, time);
   render();
@@ -95,10 +97,11 @@ function failed(e) {
   if (mode !== "gps") return;
   answered = e.code !== 1;
   if (e.code === 1) {
+    store.set("used", 0); // 下次打開先停在開始畫面
     leave();
     warn("沒有定位權限。請到 iPhone「設定 › 隱私權與安全性 › 定位服務」，確認已經打開，再把「Safari 網站」設成「使用 App 期間」，並打開「精確位置」。回來再按「開始」。");
   } else if (!got) {
-    say("收不到 GPS", "確認「定位服務」有打開。到天空開闊的地方會自動恢復。");
+    tell("收不到 GPS", "確認「定位服務」有打開。到天空開闊的地方會自動恢復。");
     render();
   }
 }
@@ -106,8 +109,14 @@ function failed(e) {
 function checkGps(now) {
   if (got && now - got > LOST) {
     got = 0;
+    lostAt = now;
     engine.reset();
-    say("GPS 中斷", "隧道或地下道裡常見，訊號回來會自動恢復。");
+    tell("GPS 中斷", "隧道或地下道裡常見，訊號回來會自動恢復。");
+  }
+  // 等紅燈時 iPhone 偶爾也會停一下，久一點才出聲。
+  if (lostAt && now - lostAt > 9000) {
+    lostAt = 0;
+    speak("lost");
   }
   const quiet = now - Math.max(got, watchAt);
   if (!answered && quiet < 60000) return; // 還在等使用者按「允許」，別再跳一次詢問
@@ -154,6 +163,15 @@ function wakeNote(now) {
   if (wake) darkSince = 0;
   else darkSince ||= now;
   return darkSince && now - darkSince > 3000 ? "點一下畫面，螢幕才會保持常亮" : "";
+}
+
+// 自動開始時還沒點過畫面，iPhone 不准出聲；提示點一下。
+let muteSince = 0;
+
+function muted(now) {
+  if (mode !== "gps" || !store.get("voice", 1) || ready()) muteSince = 0;
+  else muteSince ||= now;
+  return muteSince > 0 && now - muteSince > 800;
 }
 
 // ---- 測速點 ----
@@ -248,18 +266,37 @@ function dataLabel() {
 
 // ---- 畫面 ----
 
-const spin = (kmh) => -135 + (Math.min(Math.max(kmh, 0), MAX) / MAX) * 270;
-const at = (deg, r) => [Math.sin((deg * Math.PI) / 180) * r + 200, -Math.cos((deg * Math.PI) / 180) * r + 200];
+let dial;
+let style;
 
-for (let v = 0; v <= MAX; v += 5) {
-  const major = v % 20 === 0;
-  const mid = v % 10 === 0;
-  const [x1, y1] = at(spin(v), 184);
-  const [x2, y2] = at(spin(v), major ? 160 : mid ? 168 : 175);
-  const [x, y] = at(spin(v), 138);
-  $("ticks").insertAdjacentHTML("beforeend",
-    `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="var(--${mid ? "ink" : "soft"})" stroke-width="${major ? 5 : mid ? 3 : 2}"/>` +
-    (major ? `<text x="${x}" y="${y + 7.5}" font-size="22">${v}</text>` : ""));
+function dress(index) {
+  style = STYLES[index] ?? STYLES[0];
+  $("drive").dataset.style = style.key;
+  dial = gauge($("dial"), style);
+  dial.point(shown);
+  layout();
+}
+
+// 風格按鈕：直接畫出那種風格的小錶盤。
+for (const box of document.querySelectorAll(".looks")) {
+  STYLES.forEach((look, i) => {
+    const b = document.createElement("button");
+    b.dataset.style = look.key;
+    b.innerHTML = '<svg class="gauge" aria-hidden="true"></svg>';
+    b.append(look.name);
+    const mini = gauge(b.firstChild, look);
+    mini.number("72");
+    mini.point(72);
+    mini.limit(90);
+    mini.ahead(160, "90");
+    b.onclick = () => {
+      store.set("style", i);
+      dress(i);
+      mark();
+      render();
+    };
+    box.append(b);
+  });
 }
 
 let night = false;
@@ -267,6 +304,7 @@ let nightAt = 0;
 let shown = 0;
 let frame = 0;
 let last = 0;
+let sweepUntil = 0;
 
 function text(id, s) {
   if ($(id).textContent !== s) $(id).textContent = s;
@@ -318,36 +356,41 @@ function render() {
   $("msg").hidden = !!hit;
   text("m1", a);
   text("m2", b);
-  text("num", engine.has ? String(Math.round(engine.kmh)) : "--");
-  text("top", mode === "demo" ? "示範行車" : !engine.has ? "等待 GPS"
+  dial.number(engine.has ? String(Math.round(engine.kmh)) : "--");
+  dial.limit(zone);
+  dial.ahead(hit?.ahead ? hit.d : -1, $("limit").textContent);
+  text("top", mode === "demo" ? "示範行車" : muted(now) ? "點一下畫面開啟語音" : !engine.has ? "等待 GPS"
     : engine.acc > 80 ? "GPS 訊號弱" : `GPS 誤差 ${Math.round(engine.acc)} 公尺`);
   text("sub", mode === "demo" ? "模擬資料，不是真的測速點"
     : (mode && wakeNote(now)) || (loading ? "正在更新測速點" : note || dataLabel()));
   text("ready", saved.length ? `${saved.length.toLocaleString("en-US")} 個測速點，${day(dataAt)} 更新` : dataLabel());
   text("data", dataLabel());
 
-  if (zone > 0 && zone < MAX) {
-    const [x1, y1] = at(spin(zone), 191);
-    const [x2, y2] = at(spin(MAX), 191);
-    $("zone").setAttribute("d", `M${x1} ${y1}A191 191 0 ${spin(MAX) - spin(zone) > 180 ? 1 : 0} 1 ${x2} ${y2}`);
-  } else {
-    $("zone").removeAttribute("d");
-  }
   if (root.dataset.state !== state) root.dataset.state = state;
   root.toggleAttribute("data-night", night);
-  const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+  // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
+  const front = !$("sheet").hidden ? $("sheet") : mode ? $("drive") : $("start");
+  const bg = getComputedStyle(front).getPropertyValue("--bg").trim();
   const theme = document.querySelector("meta[name=theme-color]");
-  if (theme.content !== bg) theme.content = bg;
+  if (theme.content !== bg) {
+    theme.content = root.style.background = bg;
+    $("strip").hidden = light(bg) < 0.3;
+  }
+  if (hit && state !== "calm") announce(hit, state, now);
   frame ||= requestAnimationFrame(turn);
 }
 
+/** #rrggbb 有多亮，0–1。 */
+const light = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + (parseInt(hex.slice(i, i + 2), 16) / 255) * [0.3, 0.59, 0.11][n], 0);
+
 function turn(t) {
-  const goal = engine.has ? engine.kmh : 0;
+  // 按「開始」時指針掃一圈，跟車子發動一樣；一有真的車速就停。
+  const goal = engine.has ? engine.kmh : t < sweepUntil ? MAX : 0;
   shown += (goal - shown) * (1 - 0.86 ** (Math.min(t - last, 100) / 16.7));
   last = t;
-  const moving = Math.abs(goal - shown) > 0.05;
+  const moving = Math.abs(goal - shown) > 0.05 || t < sweepUntil;
   if (!moving) shown = goal;
-  $("needle").setAttribute("transform", `rotate(${spin(shown)} 200 200)`);
+  dial.point(shown);
   frame = moving ? requestAnimationFrame(turn) : 0;
 }
 
@@ -360,7 +403,34 @@ function layout() {
   $("drive").classList.toggle("wide", wide);
   const width = wide ? ((w - 24) * 1) / 2.05 : w;
   const height = wide ? h - 64 : h * 0.35;
-  root.style.setProperty("--u", `${Math.min(width / 360, height / 222, 2)}px`);
+  const unit = `${Math.min(width / 360, height / 222, 2)}px`;
+  root.style.setProperty("--u", unit);
+  root.style.setProperty("--w", unit); // 特斯拉的卡片要內縮，另外算 --u
+}
+
+// ---- 語音 ----
+
+const AGAIN = 3 * 60 * 1000; // 同一個地方多久之內不重講
+const NAG = 10000; // 一直超速，多久再講一次
+let told = [];
+let overAt = 0;
+
+const speak = (...clips) => store.get("voice", 1) && say(...clips);
+
+/** 進入提醒距離講一次；超速時馬上講，還沒降下來就每 10 秒再講。 */
+function announce({ p, d }, state, now) {
+  const limit = engine.limitOf(p);
+  told = told.filter((t) => now - t.at < AGAIN);
+  // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
+  const known = told.some((t) => t.section === p.section && t.limit === limit && dist(t.lat, t.lon, p.lat, p.lon) < 150);
+  const over = state === "over" && (!known || now - overAt > NAG);
+  if (over) overAt = now;
+  if (!known) {
+    told.push({ lat: p.lat, lon: p.lon, section: p.section, limit, at: now });
+    speak(...warning(d, p.section, limit), ...(over ? ["over"] : []));
+  } else if (over) {
+    speak("over", `l${limit}`);
+  }
 }
 
 let toasting;
@@ -381,17 +451,20 @@ function warn(s) {
 let demoAt = 0;
 let driving;
 
-function enter(next) {
+function enter(next, tapped = true) {
   mode = next;
+  store.set("used", 1);
   $("start").hidden = true;
   $("drive").hidden = false;
   $("sheet").hidden = true;
   warn("");
   layout();
   keepAwake();
+  unlock();
+  told = [];
+  overAt = 0;
   clearInterval(driving);
   if (mode === "demo") {
-    store.set("run", 0);
     stopGps();
     engine.points = demo();
     demoAt = 60;
@@ -399,9 +472,10 @@ function enter(next) {
     drive();
   } else {
     engine.points = saved;
-    store.set("run", Date.now());
     navigator.storage?.persist?.().catch(() => {});
     startGps();
+    if (tapped) speak("start");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) sweepUntil = performance.now() + 700;
   }
 }
 
@@ -415,9 +489,9 @@ function drive() {
 function leave() {
   mode = "";
   clearInterval(driving);
-  store.set("run", 0);
   stopGps();
   letSleep();
+  hush();
   engine.points = saved;
   $("drive").hidden = $("sheet").hidden = true;
   $("start").hidden = false;
@@ -427,44 +501,58 @@ function leave() {
 /** 切到別的 App 就停；回來重新定位、重新常亮，不沿用離開前的數字。 */
 function visible() {
   if (document.hidden) {
+    hush();
     if (mode === "gps") {
-      store.set("run", Date.now());
       stopGps();
-      say("正在定位", "回到這個畫面後會自動恢復。");
+      tell("正在定位", "回到這個畫面後會自動恢復。");
       render();
     }
   } else if (mode) {
     if (mode === "gps") startGps();
     keepAwake();
+    resume();
   }
 }
 
 function tick() {
   if (document.hidden) return;
   const now = Date.now();
-  if (mode === "gps") {
-    checkGps(now);
-    if (now - store.get("run", 0) > 5000) store.set("run", now);
-  }
+  if (mode === "gps") checkGps(now);
   keepAwake();
   maybeUpdate(now);
   render();
 }
 
-function openSheet() {
+const USUAL = { alert: 500, night: 0 };
+
+function mark() {
   for (const box of document.querySelectorAll(".pick")) {
-    const value = store.get(box.dataset.key, box.dataset.key === "alert" ? 500 : 0);
+    const value = store.get(box.dataset.key, USUAL[box.dataset.key]);
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
+  $("voice").setAttribute("aria-checked", store.get("voice", 1) === 1);
+  for (const b of document.querySelectorAll(".looks button")) b.setAttribute("aria-pressed", b.dataset.style === style.key);
+  const row = document.querySelector("#start .looks"); // 選到的風格捲到中間
+  const on = row.querySelector("[aria-pressed=true]");
+  row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+}
+
+function openSheet() {
+  mark();
   text("demo", mode === "demo" ? "回到 GPS" : "看示範行車");
   $("sheet").hidden = false;
-  $("sheet").scrollTop = 0;
+  $("body").scrollTop = 0;
+  where();
+  render();
 }
 
 $("go").onclick = () => enter("gps");
 $("try").onclick = () => enter("demo");
 $("menu").onclick = openSheet;
-$("close").onclick = () => ($("sheet").hidden = true);
+$("close").onclick = () => {
+  $("sheet").hidden = true;
+  render();
+};
 $("demo").onclick = () => enter(mode === "demo" ? "gps" : "demo");
 $("stop").onclick = leave;
 $("update").onclick = () => (navigator.onLine ? update(true) : toast("沒有網路"));
@@ -473,14 +561,46 @@ for (const box of document.querySelectorAll(".pick")) {
     if (!e.target.value) return;
     store.set(box.dataset.key, e.target.value);
     nightAt = 0;
+    mark();
     render();
-    openSheet();
   };
 }
 
+$("voice").onclick = () => {
+  store.set("voice", 1 - store.get("voice", 1));
+  hush();
+  speak("start");
+  mark();
+};
+
+// 橫式的左邊分類：點了捲到那一段，捲動時標出現在看的是哪一段。
+const parts = [...$("body").children];
+for (const part of parts) {
+  const b = document.createElement("button");
+  b.append(part.dataset.name);
+  b.onclick = () => {
+    $("body").scrollTop = part.offsetTop;
+    where(part);
+  };
+  $("side").append(b);
+}
+
+function where(part) {
+  const top = $("body").scrollTop + 40;
+  const now = part ?? parts.findLast((x) => x.offsetTop <= top) ?? parts[0];
+  parts.forEach((x, i) => $("side").children[i].setAttribute("aria-current", x === now));
+}
+$("body").addEventListener("scroll", () => where(), { passive: true });
+
 document.addEventListener("visibilitychange", visible);
 addEventListener("pageshow", (e) => e.persisted && visible());
-document.addEventListener("pointerup", keepAwake);
+document.addEventListener("pointerup", () => {
+  keepAwake();
+  if (!mode) return;
+  resume();
+  if (muteSince) speak("start"); // 剛打開聲音，說一句讓人知道有聲音了
+  muteSince = 0;
+});
 addEventListener("online", () => {
   tried = 0;
   maybeUpdate(Date.now());
@@ -491,16 +611,18 @@ new ResizeObserver(layout).observe(document.body);
 $("install").hidden = standalone;
 if (!("geolocation" in navigator)) warn("這個瀏覽器不支援定位，請改用 Safari 打開。");
 else if (!canWake) warn("這支 iPhone 的系統版本不能自動保持常亮。行車前請到「設定 › 螢幕顯示與亮度 › 自動鎖定」選「永不」。");
-layout();
+dress(store.get("style", 0));
+mark();
+// 用過一次以後，打開就用上次的設定直接開始；第一次才停在開始畫面說明定位。
+if (store.get("used", 0)) enter("gps", false);
+else $("start").hidden = false;
 render();
 await loadSaved();
-// 行車中 Safari 把背景的網頁收掉重開時，直接接著跑，不用再按一次「開始」。
-if (Date.now() - store.get("run", 0) < RESUME) enter("gps");
 maybeUpdate(Date.now());
 render();
 setInterval(tick, 500);
 const updating = Boolean(navigator.serviceWorker?.controller);
 navigator.serviceWorker?.addEventListener("controllerchange", () => {
-  if (updating && !mode) location.reload(); // 有新版而且還沒開始行車，就直接換上
+  if (updating && !store.get("used", 0)) location.reload(); // 還在第一次的開始畫面就直接換上，其他時候下次打開再換
 });
 navigator.serviceWorker?.register("sw.js").catch(() => {});

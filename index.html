@@ -7,7 +7,7 @@
 <!-- 只准連自己的網站：位置沒有任何管道可以傳出去。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="用 iPhone 的 GPS 顯示車速，接近固定和區間測速點時變色提醒。">
+<meta name="description" content="用 iPhone 的 GPS 顯示車速，接近固定和區間測速點時變色並用語音提醒。">
 <meta name="theme-color" content="#1b171d">
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,13 +21,80 @@
 <style>
 @font-face { font-family: Overpass; font-weight: 700; src: url(fonts/overpass-bold.woff2) format("woff2"); }
 @font-face { font-family: Overpass; font-weight: 900; src: url(fonts/overpass-black.woff2) format("woff2"); }
+@font-face { font-family: Saira; font-weight: 600; src: url(fonts/saira.woff2) format("woff2"); }
+@font-face { font-family: "Saira Wide"; font-weight: 800; src: url(fonts/saira-wide.woff2) format("woff2"); }
+@font-face { font-family: Montserrat; font-weight: 500; src: url(fonts/montserrat.woff2) format("woff2"); }
+@font-face { font-family: Oxanium; font-weight: 600; src: url(fonts/oxanium.woff2) format("woff2"); }
+@font-face { font-family: Segment; font-weight: 400; src: url(fonts/segment.woff2) format("woff2"); }
 
-:root { --bg: #fff; --ink: #1b171d; --soft: #625a66; --line: #d9d3dc; --needle: #c8102e; --u: 1px; --m: 12px; }
-[data-state=near] { --bg: #ffc60b; --soft: #4a3c00; --line: #c99700; --needle: #c00d29; }
-[data-state=over] { --bg: #c8102e; --ink: #fff; --soft: #ffe3e6; --line: #ea6f80; --needle: #fff; }
-[data-night] { --bg: #1b171d; --ink: #f7f3f8; --soft: #b3a9b8; --line: #453d49; --needle: #ff4d5e; }
-[data-night][data-state=near] { --bg: #4a3500; --ink: #ffe07a; --soft: #e3c46a; --line: #80610f; --needle: #fff; }
-[data-night][data-state=over] { --bg: #8f0b20; --ink: #fff; --soft: #ffe3e6; --line: #c24a5b; --needle: #fff; }
+/* 開始畫面和設定用的顏色，不跟著風格變 */
+:root { --bg: #f1f1ef; --ink: #17181a; --soft: #55585c; --card: #fff; --u: 1px; --m: 12px; }
+[data-night] { --bg: #131416; --ink: #f0f0ed; --soft: #a5a8ab; --card: #222427; }
+/* 設定頁和設定按鈕固定用特斯拉車機的樣子，不跟著風格變 */
+:root { --btn: #fff; --btn-ink: #171a20; }
+[data-night] { --btn: #212327; --btn-ink: #f2f3f5; }
+:is([data-state=near], [data-state=over]) #drive { --btn: var(--face); --btn-ink: var(--ink); }
+#sheet { --bg: #ffffff; --ink: #171a20; --soft: #5c5e62; --ctl: #edeef1; --rule: #e2e3e7; --blue: #3e6ae1; --page: #ffffff; }
+[data-night] #sheet { --bg: #17181b; --ink: #f2f3f5; --soft: #a2a5ab; --ctl: #2a2c31; --rule: #2e3035; --page: #17181b; }
+
+/* 每種風格的白天和夜間 */
+[data-style] { --fig: 900 1em Overpass; }
+[data-style=race] {
+  --bg: #d6d9da; --ink: #16181a; --soft: #474d52; --line: #aeb4b7; --needle: #d0210b; --zone: #d0210b;
+  --face: #faf9f4; --rim: #2b2f33; --rim2: #8b9298; --fig: 600 1em Saira;
+}
+[data-night] [data-style=race] {
+  --bg: #0b0c0e; --ink: #f3eee0; --soft: #a8a79f; --line: #34373b; --needle: #ff4a1c; --zone: #ff4a1c;
+  --face: #17191c; --rim: #3a3e43; --rim2: #7b8187;
+}
+[data-style=lcd] {
+  --bg: #c5cfbb; --ink: #141911; --soft: #3a4535; --line: #a0ac95; --zone: #a31220; --off: rgb(20 25 17 / .1);
+  --fig: 400 1em Segment;
+}
+[data-night] [data-style=lcd] {
+  --bg: #060a0a; --ink: #74f2dc; --soft: #56bcaa; --line: #17332f; --zone: #ff6a4d; --off: rgb(116 242 220 / .11);
+}
+[data-style=sign] { --bg: #00673d; --ink: #fff; --soft: #d6ece1; --line: #2c875f; --zone: #ffd23f; --off: rgb(255 255 255 / .2); }
+[data-night] [data-style=sign] { --bg: #053b25; --ink: #e8f3ec; --soft: #a9cdb9; --line: #1d6144; --off: rgb(232 243 236 / .16); }
+[data-style=simple] { --bg: #fff; --ink: #1b171d; --soft: #625a66; --line: #d9d3dc; --needle: #c8102e; --zone: #c8102e; }
+[data-night] [data-style=simple] { --bg: #1b171d; --ink: #f7f3f8; --soft: #b3a9b8; --line: #453d49; --needle: #ff4d5e; --zone: #ff4d5e; }
+[data-style=tesla] {
+  --bg: #f1f2f4; --ink: #171a20; --soft: #5c5e62; --line: #d5d7db; --zone: #d3122a; --path: #3e6ae1; --face: #fff; --fig: 500 1em Montserrat;
+  --road: #e4e6ea; --lane: #a9adb4; --car: #fff; --car2: #c3c7ce; --glass: #3c4048; --glass2: #14161a; --tyre: #1c1e22; --tail: #d3122a; --plate: #d9dbdf;
+}
+[data-night] [data-style=tesla] {
+  --bg: #121315; --ink: #f2f3f5; --soft: #a2a5ab; --line: #34373c; --zone: #ff4d5e; --path: #5f8bff; --face: #212327;
+  --road: #1e2024; --lane: #5d6169; --car: #e4e6ea; --car2: #8d929b; --glass: #2b2e34; --glass2: #0a0b0d; --tyre: #08090a; --tail: #ff3b4e; --plate: #a2a5ab;
+}
+[data-style=f1] {
+  --bg: #eceded; --ink: #15151e; --soft: #55555f; --line: #c6c7cb; --zone: #ff3b30; --rim: #15151e; --off: rgb(255 255 255 / .17);
+  --led1: #1fe06a; --led2: #38a1ff; --led3: #cf5bff; --fig: 800 1em "Saira Wide";
+}
+[data-night] [data-style=f1] { --bg: #101016; --ink: #fff; --soft: #a9a9b6; --line: #34343f; --rim: #24242e; }
+[data-style=scifi] { --bg: #e3ebf2; --ink: #0a3f7a; --soft: #3f6285; --line: #a9bed1; --zone: #c22f0a; --off: rgb(10 63 122 / .12); --fig: 600 1em Oxanium; }
+[data-night] [data-style=scifi] { --bg: #040a18; --ink: #7cc8ff; --soft: #5c93c4; --line: #1b3a5e; --zone: #ff7a3d; --off: rgb(124 200 255 / .13); }
+
+/* 接近變黃、超速變紅：每種風格都一樣 */
+[data-state=near] #drive {
+  --bg: #ffc60b; --ink: #1b1708; --soft: #4a3c00; --line: #c99700; --needle: #c00d29; --zone: #c00d29;
+  --face: #ffd95c; --rim: #1b1708; --rim2: #7a6200; --off: rgb(27 23 8 / .13);
+  --path: #1b1708; --road: #f2b600; --lane: #8a6a00; --car: #fff; --car2: #d2cbb8; --glass: #3c3724; --glass2: #17140a; --tyre: #1b1708; --tail: #c00d29; --plate: #d9d3c0;
+}
+[data-state=over] #drive {
+  --bg: #c8102e; --ink: #fff; --soft: #ffe3e6; --line: #ea6f80; --needle: #fff; --zone: #fff;
+  --face: #a90c25; --rim: #5a0614; --rim2: #ff9aa8; --off: rgb(255 255 255 / .2);
+  --path: #fff; --road: #ad0c26; --lane: #f3a3ae; --car: #fff; --car2: #d9c2c6; --glass: #40242a; --glass2: #1b0a0e; --tyre: #2b0208; --tail: #c8102e; --plate: #e0d2d5;
+}
+[data-night][data-state=near] #drive {
+  --bg: #4a3500; --ink: #ffe07a; --soft: #e3c46a; --line: #80610f; --needle: #fff; --zone: #fff;
+  --face: #5c4300; --rim: #221800; --rim2: #b89232; --off: rgb(255 224 122 / .14);
+  --path: #ffe07a; --road: #5a4200; --lane: #b89232; --car: #ece4cd; --car2: #a3966f; --glass: #33280e; --glass2: #120d02; --tyre: #150f00; --tail: #ff3b4e; --plate: #b8aa80;
+}
+[data-night][data-state=over] #drive {
+  --bg: #8f0b20; --ink: #fff; --soft: #ffe3e6; --line: #c24a5b; --needle: #fff; --zone: #fff;
+  --face: #750717; --rim: #3a020b; --rim2: #e07a89; --off: rgb(255 255 255 / .18);
+  --path: #fff; --road: #740819; --lane: #d9808d; --car: #f1e6e8; --car2: #a98b90; --glass: #361a20; --glass2: #14060a; --tyre: #1c0106; --tail: #ff3b4e; --plate: #c9b3b7;
+}
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -46,25 +113,62 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
   padding: max(var(--m), env(safe-area-inset-top)) max(var(--m), env(safe-area-inset-right))
            max(var(--m), env(safe-area-inset-bottom)) max(var(--m), env(safe-area-inset-left));
 }
-/* 從主畫面打開時，iPhone 的時間和電量固定是白字，淺色底要墊黑。 */
-#strip { position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: #000; z-index: 1; }
-[data-night] #strip, [data-state=over] #strip { display: none; }
+/* 從主畫面打開時，iPhone 的時間和電量固定是白字，淺色底要墊黑（由 app.js 決定）。 */
+#strip { position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: #000; z-index: 3; }
 
 /* 行車畫面 */
-#drive { display: grid; gap: var(--m); grid-template: "head" 52px "dial" minmax(0, 1fr) "panel" auto / minmax(0, 1fr); }
+#drive { background: var(--bg); color: var(--ink); display: grid; gap: var(--m); grid-template: "head" 52px "dial" minmax(0, 1fr) "panel" auto / minmax(0, 1fr); }
 #drive.wide { column-gap: calc(var(--m) * 2); grid-template: "dial head" 52px "dial panel" minmax(0, 1fr) / minmax(0, 1.05fr) minmax(0, 1fr); }
 #head { grid-area: head; display: flex; gap: 12px; align-items: center; }
 #head div { flex: 1; min-width: 0; }
 #head p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
 #top { font-size: 18px; }
 #sub { font-size: 15px; color: var(--soft); }
-#menu { flex: none; height: 52px; padding: 0 20px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+#menu { flex: none; height: 52px; padding: 0 20px; border-radius: 26px; font-weight: 500; background: var(--btn); color: var(--btn-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
 /* Safari 會把格子裡 svg 的 100% 高度算成整個畫面，所以外面包一層、用絕對定位。 */
 #gauge { grid-area: dial; position: relative; min-width: 0; min-height: 0; }
 #dial { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#dial text { font-family: Overpass, sans-serif; font-weight: 700; text-anchor: middle; fill: var(--ink); }
-#num { font-weight: 900 !important; font-size: 122px; }
-#dial .cjk { font-family: inherit; font-size: 19px; fill: var(--soft); }
+/* 特斯拉：下面的資訊是浮在畫面上的圓角卡片，字比較細 */
+#drive[data-style=tesla] { font-weight: 500; }
+[data-style=tesla] .cjk { font-weight: 500; }
+[data-style=tesla] #dial { overflow: visible; } /* 路面延伸到畫面邊緣 */
+[data-style=tesla] #panel {
+  position: relative; display: grid; align-content: center;
+  padding: calc(12 * var(--w)) calc(18 * var(--w)); border-radius: calc(20 * var(--w)); background: var(--face);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .1), 0 8px 24px rgb(0 0 0 / .1);
+}
+[data-style=tesla] :is(#card, #msg) { --u: calc(var(--w) * .9); }
+/* 路牌：一圈白邊 */
+#drive[data-style=sign] { --m: 24px; }
+#drive[data-style=sign]::before {
+  content: ""; position: absolute; border: 4px solid var(--ink); border-radius: 24px; pointer-events: none;
+  inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right) - 16px) max(8px, env(safe-area-inset-bottom) - 16px) max(8px, env(safe-area-inset-left) - 16px);
+}
+
+.gauge text { font-family: Overpass, sans-serif; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.gauge .cjk { font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; fill: var(--soft); }
+.gauge .num { font-weight: 900; }
+.gauge .cell { fill: var(--off); }
+.gauge .cell.past { fill: var(--zone); fill-opacity: .4; }
+.gauge .cell.on { fill: var(--ink); }
+.gauge .cell.on.past { fill: var(--zone); fill-opacity: 1; }
+[data-style=sign] .cell { fill: none; stroke: var(--off); }
+[data-style=sign] .cell.past { stroke: var(--zone); stroke-opacity: .45; }
+[data-style=sign] .cell.on { stroke: var(--ink); }
+[data-style=sign] .cell.on.past { stroke: var(--zone); stroke-opacity: 1; }
+[data-style=race] text:not(.cjk) { font-family: Saira, sans-serif; font-weight: 600; }
+[data-style=lcd] .num, [data-style=lcd] .ghost { font-family: Segment, sans-serif; font-weight: 400; text-anchor: end; }
+[data-style=lcd] .ghost { fill: var(--off); }
+[data-style=tesla] text:not(.cjk) { font-family: Montserrat, sans-serif; font-weight: 500; }
+[data-style=f1] text:not(.cjk) { font-family: "Saira Wide", sans-serif; font-weight: 800; }
+[data-style=scifi] text:not(.cjk) { font-family: Oxanium, sans-serif; font-weight: 600; }
+/* 換檔燈有自己的顏色，超過速限的那幾顆一樣是警示色；燈座永遠是深色，燈才看得清楚。 */
+#drive[data-style=f1] { --off: rgb(255 255 255 / .17); }
+[data-state=near] #drive[data-style=f1] { --zone: #ff3b30; }
+[data-style=f1] .led1.on { fill: var(--led1); }
+[data-style=f1] .led2.on { fill: var(--led2); }
+[data-style=f1] .led3.on { fill: var(--led3); }
+[data-style=f1] .cell.on.past { fill: var(--zone); }
 
 #panel { grid-area: panel; align-self: center; height: calc(222 * var(--u)); }
 #card { display: grid; grid-template-columns: calc(124 * var(--u)) minmax(0, 1fr); column-gap: calc(16 * var(--u)); }
@@ -72,7 +176,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #sign text { font: 900 47px Overpass, sans-serif; text-anchor: middle; fill: #1b171d; }
 #lead { font-size: calc(21 * var(--u)); line-height: 1.3; color: var(--soft); padding-top: calc(8 * var(--u)); }
 #far { font-size: calc(28 * var(--u)); line-height: 1; white-space: nowrap; padding-top: calc(10 * var(--u)); }
-#dist { font: 900 calc(77 * var(--u))/1 Overpass, sans-serif; letter-spacing: -.01em; margin-right: calc(6 * var(--u)); }
+#dist { display: inline-block; font: var(--fig), sans-serif; font-size: calc(77 * var(--u)); line-height: 1; margin-right: calc(6 * var(--u)); }
+[data-style=sign] #dist { font-size: calc(70 * var(--u)); line-height: calc(77 * var(--u)); }
+[data-style=f1] #dist { font-size: calc(60 * var(--u)); line-height: calc(77 * var(--u)); }
+[data-style=tesla] #dist { font-size: calc(73 * var(--u)); line-height: calc(77 * var(--u)); }
+[data-style=lcd] #dist { position: relative; width: 1.86em; text-align: right; font-size: calc(74 * var(--u)); margin-right: calc(10 * var(--u)); }
+[data-style=lcd] #dist::before { content: "888"; position: absolute; inset: 0 0 auto auto; color: var(--off); }
 #addr {
   grid-column: 1 / -1; height: calc(60 * var(--u)); margin-top: calc(10 * var(--u)); overflow: hidden;
   font-size: calc(21 * var(--u)); line-height: calc(30 * var(--u));
@@ -84,26 +193,63 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #m2 { font-size: calc(20 * var(--u)); line-height: 1.5; color: var(--soft); margin-top: calc(6 * var(--u)); }
 
 /* 開始畫面和設定 */
-#start, #sheet { overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); }
-#start { display: grid; }
-#start > div, #sheet > div { width: 100%; max-width: 460px; margin: auto; padding: 12px 8px; }
+#start { display: grid; overflow-y: auto; background: var(--bg); color: var(--ink); }
+#start > div { width: 100%; max-width: 460px; margin: auto; padding: 12px 8px; }
 h1 { font-size: 32px; line-height: 1.25; }
 h2 { font-size: 24px; }
+h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 .soft { color: var(--soft); }
 .small { font-size: 16px; line-height: 1.55; font-weight: 500; }
-.big { display: block; width: 100%; min-height: 68px; margin-top: 24px; border-radius: 14px; font-size: 26px; background: #c8102e; color: #fff; }
-.plain { display: block; width: 100%; min-height: 54px; margin-top: 12px; border-radius: 14px; font-size: 19px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.big { display: block; width: 100%; min-height: 68px; margin-top: 20px; border-radius: 14px; font-size: 26px; background: #c8102e; color: #fff; }
+.plain { display: block; width: 100%; min-height: 54px; margin-top: 12px; border-radius: 14px; font-size: 19px; background: var(--card); }
 #start .small { margin-top: 20px; }
 #warn { margin-top: 20px; padding: 14px 16px; border-radius: 14px; background: #ffc60b; color: #1b171d; }
-#sheet { z-index: 2; }
-#sheet header { display: flex; justify-content: space-between; align-items: center; min-height: 52px; }
-#sheet header button { min-height: 52px; padding: 0 20px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
-fieldset { border: 0; padding: 0; margin-top: 20px; }
-legend { padding: 0 0 8px; color: var(--soft); }
-.pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.pick button { min-height: 54px; border-radius: 12px; font-size: 18px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
-.pick [aria-pressed=true] { background: var(--ink); color: var(--bg); }
-#sheet .small { margin-top: 24px; }
+#sheet {
+  z-index: 2; background: var(--bg); color: var(--ink); font-weight: 500; padding-bottom: 0;
+  display: grid; grid-template: "head" 60px "body" minmax(0, 1fr) / minmax(0, 1fr);
+}
+#sheet header { grid-area: head; display: flex; justify-content: space-between; align-items: center; padding-left: 8px; }
+#sheet h2 { font-weight: 500; }
+#sheet h3 { font-size: 18px; font-weight: 500; color: var(--ink); margin: 0 0 12px; }
+#close { width: 52px; height: 52px; border-radius: 26px; background: var(--ctl); display: grid; place-items: center; }
+#body { grid-area: body; position: relative; overflow-y: auto; padding: 0 8px max(24px, env(safe-area-inset-bottom)); }
+#body section { padding: 20px 0; }
+#body section:first-child { padding-top: 8px; }
+#body section + section { border-top: 1px solid var(--rule); }
+#sheet .line { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: 20px; }
+#sheet .line h3 { margin: 0; }
+#voice { width: 76px; height: 44px; padding: 4px; border-radius: 22px; background: var(--ctl); box-shadow: inset 0 0 0 2px var(--rule); transition: background-color .15s; }
+#voice::before { content: ""; display: block; width: 36px; height: 36px; border-radius: 18px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35); transition: transform .15s; }
+#voice[aria-checked=true] { background: var(--blue); box-shadow: none; }
+#voice[aria-checked=true]::before { transform: translateX(32px); }
+.pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--ctl); }
+.pick button { min-height: 48px; border-radius: 10px; font-size: 18px; }
+.pick [aria-pressed=true] { background: var(--blue); color: #fff; }
+#sheet .plain { margin-top: 0; font-size: 18px; background: var(--ctl); }
+#sheet .plain + .plain { margin-top: 12px; }
+#sheet .looks button { font-weight: 500; box-shadow: 0 0 0 1px var(--rule); }
+#sheet .looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px var(--blue); }
+#side { display: none; }
+/* 橫式：左邊分類、右邊內容，跟特斯拉的控制選單一樣 */
+@media (min-width: 640px) {
+  #sheet { grid-template: "head head" 60px "side body" minmax(0, 1fr) / 168px minmax(0, 1fr); column-gap: 24px; }
+  #side { grid-area: side; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; padding-bottom: 16px; }
+  #side button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 18px; text-align: left; color: var(--soft); }
+  #side [aria-current=true] { background: var(--ctl); color: var(--ink); }
+  #body > * { max-width: 620px; }
+}
+/* 風格：每個按鈕就是那種風格的小錶盤 */
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 16px 12px; }
+.looks button { padding: 8px 8px 4px; border-radius: 16px; background: var(--bg); color: var(--ink); font-size: 17px; line-height: 28px; }
+.looks svg { display: block; width: 100%; height: 88px; margin-bottom: 4px; }
+/* 開始畫面排成一列左右滑，「開始」才不會被擠到畫面外 */
+#start .looks { display: flex; margin: 0 -8px; padding: 8px; overflow-x: auto; scrollbar-width: none; }
+#start .looks button { flex: 0 0 136px; }
+#start .looks svg { height: 112px; }
+@media (max-height: 440px) { #start .looks svg { height: 64px; } #start h3 { margin-top: 8px; } } /* 橫式也看得到「開始」 */
+.looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px #c8102e; }
+:root { --page: #f1f1ef; }
+[data-night] { --page: #131416; }
 #sheet .small p + p { margin-top: 12px; }
 a { color: inherit; }
 #toast {
@@ -116,28 +262,24 @@ a { color: inherit; }
 <body>
 <div id="strip"></div>
 
-<main id="start" class="page">
+<main id="start" class="page" hidden>
   <div>
     <h1>測速速度盤</h1>
     <p id="ready" class="soft">正在讀取測速點</p>
     <p id="warn" class="small" hidden></p>
+    <h3>風格</h3>
+    <div class="looks"></div>
     <button id="go" class="big">開始</button>
     <button id="try" class="plain">看示範行車</button>
-    <p class="small soft">按「開始」後請允許定位。位置只在這支手機裡計算，不會上傳。</p>
+    <p class="small soft">按「開始」後請允許定位。位置只在這支手機裡計算，不會上傳。之後打開會用上次的設定直接開始。</p>
     <p id="install" class="small soft">按 Safari 的「分享」，再選「加入主畫面」。加好後趁有網路打開一次，之後沒網路也能用。</p>
-    <p class="small soft">行車前先架好手機，畫面要一直開在最前面。速限以現場標誌為準。</p>
+    <p class="small soft">行車前先架好手機，畫面要一直開在最前面，有語音播報。速限以現場標誌為準。</p>
   </div>
 </main>
 
 <main id="drive" class="page" hidden>
   <div id="head"><div><p id="top"></p><p id="sub"></p></div><button id="menu">設定</button></div>
-  <div id="gauge"><svg id="dial" viewBox="0 -3 400 366" role="img" aria-label="車速">
-    <g id="ticks"></g>
-    <path id="zone" fill="none" stroke="var(--needle)" stroke-width="12"/>
-    <path id="needle" d="M200 11L210 47H190Z" fill="var(--needle)" stroke="var(--bg)" stroke-width="7" paint-order="stroke"/>
-    <text id="num" x="200" y="238">--</text>
-    <text class="cjk" x="200" y="274">公里 / 小時</text>
-  </svg></div>
+  <div id="gauge"><svg id="dial" class="gauge" role="img" aria-label="車速"></svg></div>
   <section id="panel">
     <div id="card" hidden>
       <svg id="sign" viewBox="0 0 118 118" role="img" aria-label="速限">
@@ -153,22 +295,28 @@ a { color: inherit; }
 </main>
 
 <div id="sheet" class="page" role="dialog" aria-modal="true" aria-label="設定" hidden>
-  <div>
-    <header><h2>設定</h2><button id="close">關閉</button></header>
-    <fieldset><legend>提前多遠變色</legend>
+  <header><h2>設定</h2>
+    <button id="close" aria-label="關閉"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav id="side"></nav>
+  <div id="body">
+    <section data-name="風格"><h3>風格</h3><div class="looks"></div></section>
+    <section data-name="提醒">
+      <div class="line"><h3 id="voice-name">語音播報</h3><button id="voice" role="switch" aria-labelledby="voice-name"></button></div>
+      <h3>提前多遠提醒</h3>
       <div class="pick" data-key="alert"><button value="300">300 公尺</button><button value="500">500 公尺</button><button value="1000">1 公里</button></div>
-    </fieldset>
-    <fieldset><legend>日夜配色</legend>
+    </section>
+    <section data-name="日夜配色"><h3>日夜配色</h3>
       <div class="pick" data-key="night"><button value="0">自動</button><button value="1">白天</button><button value="2">夜晚</button></div>
-    </fieldset>
-    <fieldset><legend id="data"></legend><button id="update" class="plain" style="margin-top:0">立即更新測速點</button></fieldset>
-    <button id="demo" class="plain">看示範行車</button>
-    <button id="stop" class="plain">結束，停止定位</button>
-    <div class="small soft">
-      <p>底色平常是白色（夜間黑色），接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。</p>
-      <p>距離是直線距離，平行道路上的點也可能出現。車速來自 GPS，通常比儀表板低一點。沒有移動式測速，也沒有聲音。速限以現場標誌為準，請停車時再操作。</p>
-      <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。數字字型 Overpass，<a href="fonts/OFL.txt" target="_blank">SIL Open Font License 1.1</a>。</p>
-    </div>
+    </section>
+    <section data-name="測速點"><h3 id="data"></h3><button id="update" class="plain">立即更新測速點</button></section>
+    <section data-name="行車"><h3>行車</h3><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
+    <section data-name="說明" class="small soft">
+    <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。</p>
+    <p>距離是直線距離，平行道路上的點也可能出現。車速來自 GPS，通常比儀表板低一點。沒有移動式測速。速限以現場標誌為準，請停車時再操作。</p>
+    <p>聽不到語音時，先把 iPhone 的靜音模式關掉，再調高音量。語音由微軟的「曉臻」合成，存在手機裡，沒網路也會播。</p>
+    <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。數字字型 <a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a> 和 <a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>，採 SIL Open Font License 1.1。</p>
+    </section>
   </div>
 </div>
 

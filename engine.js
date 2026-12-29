@@ -39,6 +39,8 @@ export function diff(a, b) {
 
 export class Engine {
   points = [];
+  alert = 500; // 提前幾公尺提醒
+  mobile = true; // 要不要提醒移動式
 
   constructor() {
     this.reset();
@@ -88,19 +90,24 @@ export class Engine {
     let nearestAhead = 1e12;
     let near = null;
     let front = null;
+    let maybe = null; // 移動式另外記，固定的優先
+    let maybeAhead = 1e12;
+    const keep = (p, d) => {
+      if (p.mobile) {
+        if (d < maybeAhead) [maybe, maybeAhead] = [p, d];
+      } else if (d < nearestAhead) [front, nearestAhead] = [p, d];
+    };
     for (const p of this.points) {
+      if (p.mobile && !this.mobile) continue;
       const d = dist(this.lat, this.lon, p.lat, p.lon);
       if (d < nearest) {
         nearest = d;
         near = p;
       }
-      if (this.head < 0 || d > AHEAD || (d >= nearestAhead && !p.roads)) continue;
+      if (this.head < 0 || d > AHEAD || (d >= (p.mobile ? maybeAhead : nearestAhead) && !p.roads)) continue;
       if (p.roads) {
         const left = this.along(p); // 沿著路還要開多遠
-        if (left >= 0 && left <= AHEAD && left < nearestAhead) {
-          nearestAhead = left;
-          front = p;
-        }
+        if (left >= 0 && left <= AHEAD) keep(p, left);
         continue;
       }
       // 拍的是對向車道就跳過。
@@ -108,9 +115,13 @@ export class Engine {
       // 越近，容許的夾角越大。
       const cone = d < 60 ? 100 : d < 200 ? 70 : d < 600 ? 45 : 30;
       if (diff(bearing(this.lat, this.lon, p.lat, p.lon), this.head) <= cone) {
-        nearestAhead = d;
-        front = p;
+        keep(p, d);
       }
+    }
+    // 移動式後面 300 公尺內就有固定的，只提醒固定的那支。
+    if (maybe && !(front && nearestAhead <= Math.max(this.alert, maybeAhead + 300))) {
+      front = maybe;
+      nearestAhead = maybeAhead;
     }
     if (!near) return null;
     return front ? { p: front, d: nearestAhead, ahead: true } : { p: near, d: nearest, ahead: false };
@@ -224,6 +235,7 @@ export function parse(text) {
     const p = point(lat, lon, Number(/\d{2,3}/.exec(get("limit"))?.[0] ?? 0), get("direct"),
       addr.startsWith(city) ? addr : city + addr);
     p.section ||= get("type").includes("區間");
+    p.mobile = get("type").includes("移動"); // 警察常架設的地點，不一定有人在
     out.push(p);
   }
   return out;

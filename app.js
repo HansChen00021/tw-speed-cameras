@@ -358,6 +358,8 @@ function render() {
   let a = problem;
   let b = hint;
   if (engine.has) {
+    engine.alert = store.get("alert", 500);
+    engine.mobile = store.get("mobile", 1) === 1;
     hit = engine.find();
     if (!hit) {
       a = "只顯示車速";
@@ -374,7 +376,7 @@ function render() {
     const metres = hit.d < 995;
     text("limit", limit > 0 ? String(limit) : "？");
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
-    text("lead", hit.p.section ? "前方區間測速" : "前方固定測速");
+    text("lead", { fixed: "前方固定測速", section: "前方區間測速", mobile: "常有移動測速" }[kindOf(hit.p)]);
     text("dist", metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
     text("unit", metres ? "公尺" : "公里");
     $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / AHEAD)})`;
@@ -498,7 +500,8 @@ let overAt = 0;
 
 const speak = (...clips) => store.get("voice", 1) && say(...clips);
 
-const same = (p, q) => p === q || (p.section === q.section && dist(p.lat, p.lon, q.lat, q.lon) < 150);
+const kindOf = (p) => (p.mobile ? "mobile" : p.section ? "section" : "fixed");
+const same = (p, q) => p === q || (kindOf(p) === kindOf(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
 
 let alerted = null; // 正在提醒的測速點，和最後看到時還有多遠
 
@@ -521,7 +524,8 @@ function pass(hit, now) {
   }
   if (!behind) return []; // 只是 GPS 飄了一下，等下一筆
   if (!hit) alerted = null;
-  const known = told.find((t) => t.section === p.section && dist(t.lat, t.lon, p.lat, p.lon) < 150);
+  if (p.mobile) return []; // 移動式不一定有人在，過了不用講
+  const known = told.find((t) => t.kind === kindOf(p) && dist(t.lat, t.lon, p.lat, p.lon) < 150);
   if (known?.passed) return [];
   if (known) known.passed = true;
   return [p.section ? "passzone" : "passed"];
@@ -532,12 +536,12 @@ function announce({ p, d }, state, now) {
   const limit = engine.limitOf(p);
   told = told.filter((t) => now - t.at < AGAIN);
   // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
-  const known = told.some((t) => t.section === p.section && t.limit === limit && dist(t.lat, t.lon, p.lat, p.lon) < 150);
+  const known = told.some((t) => t.kind === kindOf(p) && t.limit === limit && dist(t.lat, t.lon, p.lat, p.lon) < 150);
   const over = state === "over" && (!known || now - overAt > NAG);
   if (over) overAt = now;
   if (!known) {
-    told.push({ lat: p.lat, lon: p.lon, section: p.section, limit, at: now });
-    return [...warning(d, p.section, limit), ...(over ? ["over"] : [])];
+    told.push({ lat: p.lat, lon: p.lon, kind: kindOf(p), limit, at: now });
+    return [...warning(d, kindOf(p), limit), ...(over ? ["over"] : [])];
   }
   return over ? ["over", `l${limit}`] : [];
 }
@@ -642,7 +646,7 @@ function mark() {
     const value = store.get(box.dataset.key, USUAL[box.dataset.key]);
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
-  $("voice").setAttribute("aria-checked", store.get("voice", 1) === 1);
+  for (const id of ["voice", "mobile"]) $(id).setAttribute("aria-checked", store.get(id, 1) === 1);
   for (const b of document.querySelectorAll(".looks button")) b.setAttribute("aria-pressed", b.dataset.style === style.key);
   const row = document.querySelector("#start .looks"); // 選到的風格捲到中間
   const on = row.querySelector("[aria-pressed=true]");
@@ -750,6 +754,12 @@ for (const box of document.querySelectorAll(".pick")) {
     render();
   };
 }
+
+$("mobile").onclick = () => {
+  store.set("mobile", 1 - store.get("mobile", 1));
+  mark();
+  render();
+};
 
 $("voice").onclick = () => {
   store.set("voice", 1 - store.get("voice", 1));

@@ -255,8 +255,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 @keyframes rush { from { transform: none; } to { transform: translateX(-240.18px); } }
 @keyframes radar { from { transform: scale(2.6); } to { transform: scale(2.6) rotate(1turn); } }
 
-/* GTA6：夕陽和兩棵不動的棕櫚樹一直都在，警示時只換顏色。地平線後面有一盞旋轉警示燈，光束掃過天空：
-   接近是金黃色慢慢掃，超速是紅色，像警車；藍光只在地平線上淡淡亮一小點。 */
+/* GTA6：夕陽和兩棵不動的棕櫚樹一直都在，警示時只換顏色。車速後面有一盞旋轉警示燈，光束掃過整個畫面：
+   接近是金黃色慢慢掃，超速是紅色，像警車；對面那道藍光很淡，只是點綴。 */
 [data-style=gta] #fx :is(.base, .pat, .edge, .glow, .ring), [data-style=gta] #fx::after { display: none; }
 [data-state=near] #drive[data-style=gta] { --beam: rgb(255 250 205 / .8); --s1: #ffcf2e; --s2: #ffa51f; --s3: #ff7a1a; --sil: #6b2c00; }
 [data-state=over] #drive[data-style=gta] { --beam: rgb(255 82 80 / .95); --bg: #8f0a22; --s1: #a00b27; --s2: #c4182f; --s3: #ff5a45; --sil: #2c0310; }
@@ -265,13 +265,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(var(--bg) 6%, var(--s1) 30%, var(--s2) 50%, var(--s3) 62%, var(--s2) 70%, var(--bg) 92%); }
 #scene:empty { display: none; }
 #scene i { position: absolute; }
-#scene .beam { display: none; left: calc(50% - 26vmax); top: calc(62% - 26vmax); width: 52vmax; height: 52vmax; background: conic-gradient(transparent, var(--beam) 21%, transparent 25% 50%, var(--beam) 71%, transparent 75%); animation: radar 4.4s linear infinite; }
-[data-state=over] #scene .beam { animation-duration: 2.6s; }
-#scene .cover { inset: 0; background: linear-gradient(var(--bg) 3%, transparent 34% 62%, var(--s3) 62.2%, var(--s2) 70%, var(--bg) 92%); }
-#scene .blue { display: none; left: calc(50% + 2vmin); top: calc(62% - 8vmin); width: 34vmin; height: 16vmin; background: radial-gradient(closest-side, #4a7dff, transparent); opacity: 0; animation: blue 1.3s ease-in-out infinite; }
-:is([data-state=near], [data-state=over]) #scene .beam, [data-state=over] #scene .blue { display: block; }
-.wide #scene .blue { left: calc(50% - 21vmin); }
-@keyframes blue { 0%, 45% { opacity: 0; } 70% { opacity: .5; } 100% { opacity: 0; } }
+#scene .beam { display: none; left: calc(var(--cx) - 31vmax); top: calc(var(--cy) - 31vmax); width: 62vmax; height: 62vmax; background: conic-gradient(transparent, var(--beam) 25%, transparent 30% var(--b2, 50%), var(--beam2, var(--beam)) 75%, transparent 80%); animation: radar 4.4s linear infinite; }
+[data-state=over] #scene .beam { --beam2: rgb(70 110 255 / .24); --b2: 63%; animation-duration: 2.2s; }
+:is([data-state=near], [data-state=over]) #scene .beam { display: block; }
+#scene .cover { inset: 0; background: linear-gradient(var(--bg) 1%, transparent 16% 84%, var(--bg) 99%); }
 #scene .palm { inset: 0; }
 #scene .palm svg { position: absolute; bottom: 30%; width: 46vmin; height: 65vmin; fill: var(--sil); opacity: .55; }
 [data-state=over] #scene .palm svg { opacity: .85; }
@@ -303,7 +300,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 @media (prefers-reduced-motion: reduce) { /* iPhone 開了「減少動態效果」：只留漸層 */
   #drive, #gauge, #fx { transition: none; }
   #fx :is(.pat, .ring, .burst, .edge) { display: none !important; }
-  #scene :is(.beam, .blue) { display: none !important; }
+  #scene .beam { display: none !important; }
   .star.on { animation: none !important; }
   #fx .glow, #card, #sign, #dial, #dist, #bar::after, #head .todo { animation: none !important; }
 }

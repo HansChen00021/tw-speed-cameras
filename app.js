@@ -54,7 +54,7 @@ function tell(a, b) {
 
 function startGps() {
   stopGps();
-  tell("正在定位", "跳出詢問時請按「允許」。到天空開闊的地方會比較快。");
+  tell("", ""); // 沒訊號只看左上角的圖示
   listen();
   render();
 }
@@ -100,9 +100,6 @@ function failed(e) {
     store.set("used", 0); // 下次打開先停在開始畫面
     leave();
     warn("沒有定位權限。請到 iPhone「設定 › 隱私權與安全性 › 定位服務」，確認已經打開，再把「Safari 網站」設成「使用 App 期間」，並打開「精確位置」。回來再按「開始」。");
-  } else if (!got) {
-    tell("收不到 GPS", "確認「定位服務」有打開。到天空開闊的地方會自動恢復。");
-    render();
   }
 }
 
@@ -111,7 +108,7 @@ function checkGps(now) {
     got = 0;
     lostAt = now;
     engine.reset();
-    tell("GPS 中斷", "隧道或地下道裡常見，訊號回來會自動恢復。");
+    tell("", "");
   }
   // 等紅燈時 iPhone 偶爾也會停一下，久一點才出聲。
   if (lostAt && now - lostAt > 9000) {
@@ -441,6 +438,7 @@ function signal() {
   const n = !engine.has ? 0 : engine.acc <= 10 ? 4 : engine.acc <= 25 ? 3 : engine.acc <= 80 ? 2 : 1;
   svg.querySelectorAll(".bar").forEach((b, i) => b.classList.toggle("on", i < n));
   svg.querySelector(".none").style.display = n ? "none" : "";
+  svg.classList.toggle("todo", !n); // 閃爍：現在的 0 是沒訊號，不是停車
   svg.setAttribute("aria-label", n ? `GPS 誤差 ${Math.round(engine.acc)} 公尺` : "等待 GPS");
 }
 
@@ -620,7 +618,7 @@ function visible() {
     hush();
     if (mode === "gps") {
       stopGps();
-      tell("正在定位", "回到這個畫面後會自動恢復。");
+      tell("", "");
       render();
     }
   } else if (mode) {

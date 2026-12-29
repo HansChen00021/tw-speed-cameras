@@ -1,4 +1,4 @@
-import { AHEAD, Engine, dark, demo, dist, join, pace, parse, south } from "./engine.js";
+import { AHEAD, Engine, bearing, dark, demo, diff, dist, join, pace, parse, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { hush, ready, resume, say, unlock, warning } from "./voice.js";
 
@@ -304,6 +304,7 @@ function dress(index) {
   style = STYLES[index] ?? STYLES[0];
   $("drive").dataset.style = style.key;
   dial = gauge($("dial"), style);
+  $("scene").innerHTML = style.scene ?? "";
   dial.point(shown);
   layout();
 }
@@ -418,7 +419,8 @@ function render() {
     }
     $("strip").hidden = light(bg) < 0.3;
   }
-  if (hit && state !== "calm") announce(hit, state, now);
+  const clips = [...pass(state === "calm" ? null : hit, now), ...(hit && state !== "calm" ? announce(hit, state, now) : [])];
+  if (clips.length) speak(...clips);
   frame ||= requestAnimationFrame(turn);
 }
 
@@ -454,7 +456,6 @@ function turn(t) {
   frame = moving ? requestAnimationFrame(turn) : 0;
 }
 
-/** 依畫面大小決定直式或橫式，並把右側（下方）的字放到最大。 */
 /** 越接近測速點，警示動畫越快：從 1 倍到 1.6 倍，每秒最多閃不到 2 次。 */
 function tempo(close) {
   const rate = Math.round((1 + 0.6 * Math.max(0, close)) * 10) / 10;
@@ -463,6 +464,7 @@ function tempo(close) {
   }
 }
 
+/** 依畫面大小決定直式或橫式，並把右側（下方）的字放到最大。 */
 function layout() {
   // 舊的主畫面圖示：iPhone 少算時間列的高度，網頁停在螢幕底部上方，就不用再避開底部橫條。
   const inset = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
@@ -496,7 +498,36 @@ let overAt = 0;
 
 const speak = (...clips) => store.get("voice", 1) && say(...clips);
 
-/** 進入提醒距離講一次；超速時馬上講，還沒降下來就每 10 秒再講。 */
+const same = (p, q) => p === q || (p.section === q.section && dist(p.lat, p.lon, q.lat, q.lon) < 150);
+
+let alerted = null; // 正在提醒的測速點，和最後看到時還有多遠
+
+/** 開過測速點講一聲。中途轉走、GPS 中斷，或同一處還有另一筆沒過，都不講。 */
+function pass(hit, now) {
+  const was = alerted;
+  if (hit) alerted = { p: hit.p, d: hit.d, at: now };
+  if (!was || (hit && same(hit.p, was.p))) return [];
+  if (!engine.has || now - was.at > 5000) {
+    if (!hit) alerted = null;
+    return [];
+  }
+  const p = was.p;
+  const reach = Math.max(60, (engine.kmh / 3.6) * 3); // 3 秒內開得到，才算是開過去的
+  const away = dist(engine.lat, engine.lon, p.lat, p.lon);
+  const behind = away < 30 || diff(bearing(engine.lat, engine.lon, p.lat, p.lon), engine.head) > 60;
+  if (was.d > reach || away > reach + 60) {
+    if (!hit) alerted = null;
+    return [];
+  }
+  if (!behind) return []; // 只是 GPS 飄了一下，等下一筆
+  if (!hit) alerted = null;
+  const known = told.find((t) => t.section === p.section && dist(t.lat, t.lon, p.lat, p.lon) < 150);
+  if (known?.passed) return [];
+  if (known) known.passed = true;
+  return [p.section ? "passzone" : "passed"];
+}
+
+/** 進入提醒距離講一次；超速時馬上講，還沒降下來就每 10 秒再講。回傳要播的句子。 */
 function announce({ p, d }, state, now) {
   const limit = engine.limitOf(p);
   told = told.filter((t) => now - t.at < AGAIN);
@@ -506,10 +537,9 @@ function announce({ p, d }, state, now) {
   if (over) overAt = now;
   if (!known) {
     told.push({ lat: p.lat, lon: p.lon, section: p.section, limit, at: now });
-    speak(...warning(d, p.section, limit), ...(over ? ["over"] : []));
-  } else if (over) {
-    speak("over", `l${limit}`);
+    return [...warning(d, p.section, limit), ...(over ? ["over"] : [])];
   }
+  return over ? ["over", `l${limit}`] : [];
 }
 
 let toasting;

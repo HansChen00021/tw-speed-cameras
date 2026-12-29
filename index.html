@@ -15,8 +15,9 @@
 <meta name="apple-mobile-web-app-title" content="速度盤">
 <script src="early.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/180.png">
-<link rel="icon" href="icons/192.png">
+<!-- 換圖示時把 v 加一（manifest 也要），不然瀏覽器會一直用舊的 -->
+<link rel="apple-touch-icon" href="icons/180.png?v=2">
+<link rel="icon" href="icons/192.png?v=2">
 <link rel="preload" href="fonts/overpass-black.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root { --top: env(safe-area-inset-top); --bottom: env(safe-area-inset-bottom); }
@@ -26,6 +27,7 @@
 @font-face { font-family: "Saira Wide"; font-weight: 800; src: url(fonts/saira-wide.woff2) format("woff2"); }
 @font-face { font-family: Montserrat; font-weight: 500; src: url(fonts/montserrat.woff2) format("woff2"); }
 @font-face { font-family: Oxanium; font-weight: 600; src: url(fonts/oxanium.woff2) format("woff2"); }
+@font-face { font-family: Anton; font-weight: 400; src: url(fonts/anton.woff2) format("woff2"); }
 @font-face { font-family: Segment; font-weight: 400; src: url(fonts/segment.woff2) format("woff2"); }
 
 /* 開始畫面和設定用的顏色，不跟著風格變 */
@@ -71,6 +73,15 @@
 [data-night] [data-style=f1] { --bg: #101016; --ink: #fff; --soft: #a9a9b6; --line: #34343f; --rim: #24242e; }
 [data-style=scifi] { --bg: #e3ebf2; --ink: #0a3f7a; --soft: #3f6285; --line: #a9bed1; --zone: #c22f0a; --off: rgb(10 63 122 / .12); --fig: 600 1em Oxanium; }
 [data-night] [data-style=scifi] { --bg: #040a18; --ink: #7cc8ff; --soft: #5c93c4; --line: #1b3a5e; --zone: #ff7a3d; --off: rgb(124 200 255 / .13); }
+
+[data-style=gta] {
+  --bg: #24123f; --ink: #fff; --soft: #f3cfe0; --line: #7d4a86; --zone: #ffc46b; --path: #fff; --off: rgb(255 255 255 / .24);
+  --face: rgb(24 10 46 / .45); --fig: 400 1em Anton; --s1: #55276e; --s2: #a13d72; --s3: #c4605f; --sil: #24123f;
+}
+[data-night] [data-style=gta] {
+  --bg: #0b0716; --ink: #f6ecf5; --soft: #b7a3c9; --line: #3c2c56; --zone: #ff8fb8; --path: #f6ecf5; --off: rgb(255 255 255 / .16);
+  --face: rgb(8 4 18 / .5); --s1: #1d1135; --s2: #43204f; --s3: #6b2f55; --sil: #0b0716;
+}
 
 /* 接近變黃、超速變紅：每種風格都一樣 */
 [data-state=near] #drive {
@@ -244,6 +255,24 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 @keyframes rush { from { transform: none; } to { transform: translateX(-240.18px); } }
 @keyframes radar { from { transform: scale(2.6); } to { transform: scale(2.6) rotate(1turn); } }
 
+/* GTA6：背景只有夕陽漸層和兩棵不動的棕櫚樹；警示時換成跟「簡潔」一樣的光暈和漣漪。 */
+[data-style=gta] #fx .pat { display: none; }
+#scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; transition: opacity .35s; background: linear-gradient(var(--bg) 6%, var(--s1) 30%, var(--s2) 50%, var(--s3) 62%, var(--s2) 70%, var(--bg) 92%); }
+#scene:empty { display: none; }
+:is([data-state=near], [data-state=over]) #scene { opacity: 0; }
+#scene .palm svg { position: absolute; bottom: 30%; width: 46vmin; height: 65vmin; fill: var(--sil); opacity: .55; }
+#scene .left svg { left: -17vmin; }
+#scene .right svg { right: -15vmin; width: 36vmin; height: 51vmin; transform: scaleX(-1); }
+[data-style=gta] .num { font-family: Anton, sans-serif; font-weight: 400; }
+#drive[data-style=gta] .cjk { fill: var(--soft); }
+[data-style=gta] .star { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; opacity: .5; }
+[data-style=gta] .star.on { fill: #fff; stroke: #fff; opacity: 1; }
+.clear[data-style=gta] .stars { visibility: hidden; }
+#drive[data-style=gta] #panel { padding: calc(12 * var(--w)) calc(18 * var(--w)); border-radius: calc(20 * var(--w)); background: var(--face); }
+:is([data-state=near], [data-state=over]) #drive[data-style=gta] #panel { background: none; }
+[data-style=gta] :is(#card, #msg) { --u: calc(var(--w) * .9); }
+.looks button[data-style=gta] { background: linear-gradient(var(--bg), var(--s1) 30%, var(--s2) 58%, var(--s3) 74%, var(--bg)); }
+
 /* 測速點出現時從下面滑上來，進入警示時速限牌彈一下，超速時跟著錶盤一起跳 */
 #card { animation: rise .45s cubic-bezier(.2, .9, .3, 1.15); }
 [data-state=near] #sign { animation: pop-near .6s cubic-bezier(.2, .9, .3, 1.3); }
@@ -386,6 +415,7 @@ a { color: inherit; }
 
 <main id="drive" class="page" hidden>
   <div id="fx" aria-hidden="true"><i class="base"></i><i class="o pat"></i><i class="edge"></i><i class="o glow"></i><i class="o ring"></i><i class="o ring"></i><i class="o burst"></i></div>
+  <div id="scene" aria-hidden="true"></div>
   <div id="head">
     <svg id="gps" viewBox="0 0 50 28" role="img"><path d="M1 15L21 4L13 25L10.500 17Z"/><path class="bar" d="M26 20h4v5h-4z"/><path class="bar" d="M32 15h4v10h-4z"/><path class="bar" d="M38 10h4v15h-4z"/><path class="bar" d="M44 5h4v20h-4z"/><path class="none" d="M28 6L48 26"/></svg>
     <svg id="net" class="icon" role="img" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/><path class="bad" d="M14 11.800v4.400M14 19v.01"/></svg>
@@ -434,8 +464,9 @@ a { color: inherit; }
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>螢幕會自動鎖定，點一下畫面保持常亮</li>
     </ul>
     <p>距離大多沿著道路計算。高架和正下方的平面道路分不清楚，可能會多提醒。車速來自 GPS，通常比儀表板低一點。沒有移動式測速。速限以現場標誌為準，請停車時再操作。</p>
+    <p>接近測速點、超速，還有開過測速點時都會播報。開過區間測速的測速點，會提醒你留意平均車速。</p>
     <p>聽不到語音時，先把 iPhone 的靜音模式關掉，再調高音量。語音由微軟的「曉臻」合成，存在手機裡，沒網路也會播。</p>
-    <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。道路路線整理自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © 貢獻者，採 ODbL 授權。數字字型 <a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a> 和 <a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>，採 SIL Open Font License 1.1。</p>
+    <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。道路路線整理自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © 貢獻者，採 ODbL 授權。數字字型 <a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a> 和 <a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>，採 SIL Open Font License 1.1。</p>
     </section>
   </div>
 </div>

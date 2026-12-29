@@ -202,8 +202,55 @@ const scifi = {
   pivot: 200,
 };
 
+// GTA6：夕陽漸層、白色大數字，上面六顆白色通緝星。前方有測速點時才有星星，超過速限每 10 公里亮一顆。
+// 背景（scene）的顏色和棕櫚樹在 index.html，都不會動。
+const star = (x, y, r) => `<path class="star" d="M${Array.from({ length: 10 }, (_, i) => {
+  const a = (i * Math.PI) / 5, k = i % 2 ? r * 0.46 : r;
+  return `${round(x + Math.sin(a) * k)} ${round(y - Math.cos(a) * k)}`;
+}).join("L")}Z"/>`;
+
+// 棕櫚樹：每片葉子是一條往下垂的弧線，兩側排滿細葉
+const PALM = (() => {
+  const top = [60, 60];
+  const leaves = [[-178, 52], [-158, 60], [-132, 54], [-108, 44], [-74, 46], [-48, 56], [-22, 60], [-2, 50], [160, 40], [20, 38]].map(([deg, len]) => {
+    const a = (deg * Math.PI) / 180;
+    const spine = (t) => [top[0] + Math.cos(a) * len * t, top[1] + Math.sin(a) * len * t * (1 - t * 0.35) + 34 * t * t];
+    let d = "";
+    for (let k = 1; k <= 9; k++) {
+      const t = k / 9, [x, y] = spine(t), [x0, y0] = spine(t - 0.13), size = 17 * Math.sin(Math.PI * (0.16 + t * 0.72));
+      const out = Math.cos(a) * size * 0.55;
+      d += `M${round(x0)} ${round(y0)}L${round(x)} ${round(y)}L${round(x + out)} ${round(y + size)}Z`; // 下側
+      d += `M${round(x0)} ${round(y0)}L${round(x)} ${round(y)}L${round(x + out * 1.5)} ${round(y - size * 0.3)}Z`; // 上側
+    }
+    return d;
+  }).join("");
+  return `<svg viewBox="0 0 120 170"><path d="M55 170C61 132 62 98 57 60H63C70 98 71 132 66 170Z"/><path d="${leaves}"/><circle cx="57" cy="64" r="3.5"/><circle cx="64" cy="65" r="3.5"/></svg>`;
+})();
+
+const gta = {
+  name: "GTA6",
+  view: "0 0 400 336",
+  scene: `<i class="palm left">${PALM}</i><i class="palm right">${PALM}</i>`,
+  draw() {
+    const stars = [0, 1, 2, 3, 4, 5].map((i) => star(100 + i * 40, 26, 16)).join("");
+    return `<g class="stars">${stars}</g><text class="num" x="200" y="236" font-size="196"></text>
+      <text class="cjk" x="200" y="274" font-size="21">公里 / 小時</text>
+      <path d="M56 306H344" stroke="var(--off)" stroke-width="8" stroke-linecap="round"/>
+      <path class="zone" fill="none" stroke="var(--zone)" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+      <path class="run" pathLength="1" d="M56 306H344" stroke="var(--path)" stroke-width="8" stroke-linecap="round"/>
+      <path class="bug" d="M0 296V316" stroke="var(--zone)" stroke-width="5" stroke-linecap="round"/>`;
+  },
+  zone(limit) {
+    return `M${this.x(limit)} 306H344`;
+  },
+  bug(limit) {
+    return `translate(${this.x(limit)} 0)`;
+  },
+  x: (kmh) => round(56 + (clamp(kmh) / MAX) * 288),
+};
+
 /** 順序就是設定裡存的編號，要加新風格請接在後面。 */
-export const STYLES = Object.entries({ race, lcd, sign, simple, tesla, f1, scifi }).map(([key, s]) => Object.assign(s, { key }));
+export const STYLES = Object.entries({ race, lcd, sign, simple, tesla, f1, scifi, gta }).map(([key, s]) => Object.assign(s, { key }));
 
 let drawn = 0;
 
@@ -214,6 +261,7 @@ export function gauge(svg, style) {
   const find = (c) => svg.querySelector(c);
   const [num, zone, needle, bug, run, spin, back, post] = [".num", ".zone", ".needle", ".bug", ".run", ".spin", ".back", ".post"].map(find);
   const cells = [...svg.querySelectorAll(".cell")];
+  const stars = [...svg.querySelectorAll(".star")];
   const step = style.step ?? STEP;
   let lit = 0;
   let limit = -1;
@@ -243,6 +291,8 @@ export function gauge(svg, style) {
       post.lastElementChild.textContent = sign;
     },
     point(kmh) {
+      const over = limit > 0 ? Math.ceil((kmh - limit) / 10) : 0;
+      stars.forEach((s, i) => s.classList.toggle("on", i < over));
       if (run) run.style.strokeDasharray = `${round((clamp(kmh) / MAX) * 100) / 100} 2`;
       spin?.setAttribute("transform", `rotate(${round(kmh * 1.5)} 200 200)`);
       back?.setAttribute("transform", `rotate(${round(-kmh)} 200 200)`);

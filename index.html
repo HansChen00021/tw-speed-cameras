@@ -159,6 +159,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #head { grid-area: head; display: flex; gap: 12px; align-items: center; }
 #head p { white-space: nowrap; font-size: 18px; }
 /* 狀態圖示：平常淡一點，要處理的才全亮並閃動 */
+/* 右上角：在哪一層、存點或「這裡沒有」 */
+#tools { display: flex; gap: 8px; margin-left: auto; pointer-events: auto; }
+#drive.wide #tools { margin-left: 0; }
+#tools button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 8px; border-radius: 22px; color: inherit; font-size: 17px; font-weight: 700; white-space: nowrap; }
+#tools button[hidden] { display: none; }
+#tools button > * { pointer-events: none; }
+#level { box-shadow: inset 0 0 0 2px currentColor; padding: 0 14px 0 10px !important; }
+#level[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+#keep .cut, #keep[data-gone] .add { display: none; }
+#keep[data-gone] .cut { display: inline; }
+#head #keep[data-gone] .icon, #head #level .icon { opacity: 1; }
+#level .icon { width: 24px; height: 24px; }
 .icon { flex: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .icon .fill { fill: currentColor; }
 #head .icon { opacity: .7; }
@@ -184,6 +196,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 /* 特斯拉：下面的資訊是浮在畫面上的圓角卡片，字比較細 */
 #drive[data-style=tesla] { font-weight: 500; }
 [data-style=tesla] .cjk { font-weight: 500; }
+#drive:not(.wide):not(.tall)[data-style=tesla] #dial { top: 16px; height: calc(100% - 16px); } /* 小螢幕：車速往下讓開右上角的按鈕 */
 [data-style=tesla] #dial { overflow: visible; } /* 路面延伸到畫面邊緣 */
 [data-style=tesla] #panel {
   position: relative;
@@ -380,6 +393,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #sign { width: 100%; display: block; }
 #sign g { display: none; fill: #1b171d; }
 #sign[data-kind=tech] .tech, #sign[data-kind=light] .light, #sign[data-kind=noise] .noise, #sign[data-kind=air] .air, #sign[data-kind=weigh] .weigh, #sign[data-kind=park] .park, #sign[data-kind=litter] .litter, #sign[data-kind=bike] .bike, #sign[data-kind=rail] .rail, #sign[data-kind=hov] .hov, #sign[data-kind=truck] .truck, #sign[data-kind=tax] .tax { display: block; }
+[data-hush] #sign .hush { display: block; }
 #sign:not([data-kind=speed]) text { display: none; }
 #sign:not([data-kind=speed]) > circle:nth-of-type(2) { fill: #1b4f9c; }
 #sign text { font: 900 47px Overpass, sans-serif; text-anchor: middle; fill: #1b171d; }
@@ -492,6 +506,29 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 .legend { list-style: none; padding: 0; margin: 12px 0; }
 .legend li { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 a { color: inherit; }
+#toast button { margin: -6px -8px -6px 14px; padding: 6px 8px; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+/* 自己設的車速上限：數字閃 */
+[data-fast] #dial .num { animation: ask 1s ease-in-out infinite; }
+/* 區間平均：右邊放還剩多遠 */
+#card[data-trip] #unit { font-size: calc(24 * var(--u)); }
+/* 抬頭顯示：全黑才不會照亮擋風玻璃；上下顛倒，反射出來是正的 */
+#hud { --bg: #000; position: fixed; inset: 0; z-index: 2; background: #000; color: #fff; display: grid; align-content: center; justify-items: center; gap: 4vmin; transform: scaleY(-1); font-family: Overpass, sans-serif; font-weight: 900; }
+#hud[hidden], #hud-row[hidden], #hud-limit[hidden] { display: none; }
+#hud > *, #hud-row > * { pointer-events: none; }
+#hud-kmh { font-size: min(48vw, 62vh); line-height: .86; }
+#hud-row { display: flex; align-items: center; gap: 4vmin; font: 700 min(11vw, 15vh)/1.1 Overpass, system-ui, sans-serif; }
+#hud-limit { display: grid; place-items: center; width: 1.7em; height: 1.7em; border: .16em solid #ff3b30; border-radius: 50%; font: 900 .8em Overpass, sans-serif; }
+#hud[data-state=near] { color: #ffc400; }
+#hud[data-state=over] { color: #ff4a3d; }
+#hud[data-state=over] #hud-kmh { animation: ask .9s ease-in-out infinite; }
+.step { display: flex; align-items: center; }
+.step button { width: 48px; height: 44px; border-radius: 12px; background: var(--ctl); font-size: 26px; line-height: 1; }
+.step b { min-width: 64px; text-align: center; font-size: 20px; }
+#book:empty { display: none; }
+#sheet #backup { margin-top: 16px; }
+#fragile { margin-top: 12px; }
+.tiny, #book select { flex: none; min-height: 44px; margin-left: 8px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--ctl); color: inherit; font: 600 17px system-ui, sans-serif; -webkit-appearance: none; appearance: none; }
+#book h3 { min-width: 0; margin-right: auto !important; }
 #toast {
   position: fixed; z-index: 3; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   width: max-content; max-width: calc(100% - 48px); padding: 12px 20px; border-radius: 14px; background: #1b171d; color: #fff;
@@ -526,7 +563,11 @@ a { color: inherit; }
     <svg id="busy" class="icon" role="img" aria-label="正在更新測速點" viewBox="0 0 28 28"><path d="M22.800 12A9 9 0 1 0 23 15.500M23.500 5.500V12H17"/></svg>
     <svg id="sound" class="icon" role="img" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="ok" d="M18 10.500a5 5 0 0 1 0 7M21 7.500a9.500 9.500 0 0 1 0 13"/><path class="bad" d="M18.500 11l6 6M24.500 11l-6 6"/></svg>
     <svg id="lock" class="icon" role="img" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>
-    <p id="top"></p><button id="menu">設定</button></div>
+    <p id="top"></p><button id="menu">設定</button>
+    <div id="tools">
+      <button id="level" hidden><svg class="icon" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 10h22M8 10v12M20 10v12M3 22h22"/></svg><span id="level-name"></span></button>
+      <button id="keep"><svg class="icon" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 25s-8.500-7.600-8.500-13.500a8.500 8.500 0 0 1 17 0C22.500 17.400 14 25 14 25Z"/><path class="add" d="M14 7.800v7.400M10.300 11.500h7.400"/><path class="cut" d="M11.300 8.800l5.400 5.400M16.700 8.800l-5.400 5.400"/></svg></button>
+    </div></div>
   <div id="gauge"><svg id="dial" class="gauge" role="img" aria-label="車速"></svg><button id="whole" aria-label="看全台"><svg viewBox="0 0 30 30" aria-hidden="true"><path class="all" d="M4 11V4h7M19 4h7v7M26 19v7h-7M11 26H4v-7M4.500 4.500l7 7M25.500 4.500l-7 7M25.500 25.500l-7-7M4.500 25.500l7-7"/><path class="back" fill="currentColor" d="M4 14.500L25 5L15.500 26L13.500 16.500Z"/></svg></button></div>
   <section id="panel">
     <div id="card" hidden>
@@ -545,6 +586,7 @@ a { color: inherit; }
         <g class="hov"><circle cx="59" cy="42" r="8"/><path d="M46 78V64a13 13 0 0 1 26 0v14z"/><circle cx="38" cy="48" r="6"/><path d="M28 78V66a10 10 0 0 1 14-9q-2 4-2 8v13z"/><circle cx="80" cy="48" r="6"/><path d="M90 78V66a10 10 0 0 0-14-9q2 4 2 8v13z"/></g>
         <g class="truck"><path d="M29 43h35v27H29zM67 51h11l11 11v8H67z"/><circle cx="42" cy="74" r="7" stroke="#fff" stroke-width="3"/><circle cx="77" cy="74" r="7" stroke="#fff" stroke-width="3"/><path d="M30 86L88 32" stroke="#fff" stroke-width="11"/><path d="M30 86L88 32" stroke="#c8102e" stroke-width="6"/></g>
         <g class="tax"><path fill-rule="evenodd" d="M34 41h50a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V47a6 6 0 0 1 6-6zM35 48v22h48V48z"/><path d="M66 54q-6-4-11-1t0 6 8 3-1 6-11-2M59 49v21" fill="none" stroke="#1b171d" stroke-width="3.500" stroke-linecap="round"/></g>
+        <g class="hush"><circle cx="96" cy="96" r="21" fill="#1b171d" stroke="#fff" stroke-width="3"/><path d="M84 92v8h5l7 6V86l-7 6z" fill="#fff"/><path d="M101 91l9 10M110 91l-9 10" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/></g>
       </svg>
       <div><p id="lead"></p><p id="far"><span id="dist"></span><span id="unit"></span></p></div>
       <div id="bar"><i></i></div>
@@ -552,6 +594,8 @@ a { color: inherit; }
     <div id="msg"><p id="m1"></p><p id="m2"></p></div>
   </section>
 </main>
+
+<button id="hud" aria-label="離開抬頭顯示" hidden><span id="hud-kmh"></span><span id="hud-row"><b id="hud-limit"></b><span id="hud-text"></span></span></button>
 
 <div id="sheet" class="page" role="dialog" aria-modal="true" aria-label="設定" hidden>
   <header><h2>設定</h2>
@@ -566,6 +610,7 @@ a { color: inherit; }
     <section data-name="提醒"><h3>提前多遠提醒</h3>
       <div class="pick" data-key="alert"><button value="300">300 公尺</button><button value="500">500 公尺</button><button value="1000">1 公里</button></div>
       <div class="line"><h3 id="voice-name">語音播報</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
+      <div class="line"><h3 id="beep-name">接近提示音<small>越近嗶得越快</small></h3><button id="beep" class="switch" role="switch" aria-labelledby="beep-name"></button></div>
       <button id="more" class="line" aria-expanded="false" aria-controls="rest"><span><b>更多提醒</b><small id="more-on"></small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div id="rest" hidden>
       <div class="line"><h3 id="mobile-name">移動測速</h3><button id="mobile" class="switch" role="switch" aria-labelledby="mobile-name"></button></div>
@@ -578,13 +623,16 @@ a { color: inherit; }
       <div class="line"><h3 id="noise-name">聲音照相</h3><button id="noise" class="switch" role="switch" aria-labelledby="noise-name"></button></div>
       <div class="line"><h3 id="other-name">其他照相<small>停車格、欠稅、亂丟垃圾</small></h3><button id="other" class="switch" role="switch" aria-labelledby="other-name"></button></div>
       <div class="line"><h3 id="weak-name">未確認的點<small>舊名單和民眾回報，可能已拆除</small></h3><button id="weak" class="switch" role="switch" aria-labelledby="weak-name"></button></div>
+      <div class="line"><h3 id="quiet-name">沒超速就不出聲<small>測速點照樣變黃，超速才講</small></h3><button id="quiet" class="switch" role="switch" aria-labelledby="quiet-name"></button></div>
+      <div class="line"><h3 id="fast-name">車速提醒<small>開超過就講一聲</small></h3><div class="step" role="group" aria-labelledby="fast-name"><button value="-10" aria-label="降低">−</button><b id="fast" aria-live="polite"></b><button value="10" aria-label="提高">+</button></div></div>
       </div>
     </section>
     <section data-name="日夜配色"><h3>日夜配色</h3>
       <div class="pick" data-key="night"><button value="0">自動</button><button value="1">白天</button><button value="2">夜晚</button></div>
     </section>
     <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><button id="update" class="plain">立即更新測速點</button><button id="show" class="plain">在地圖上看全部</button><button id="import" class="plain">匯入自己的檔案</button><input id="file" type="file" accept=".csv,text/csv,text/plain" hidden><p id="mine" class="small soft"></p><button id="forget" class="plain" hidden>移除自己匯入的</button></section>
-    <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
+    <section data-name="我的點"><h3>我的點</h3><p class="small soft">看到新的測速，按行車畫面右上角的圖釘存下。提醒時按同一個按鈕，以後不再提醒那一支。都只存在這支手機。</p><div id="book"></div><button id="backup" class="plain">備份</button><button id="restore" class="plain">還原</button><input id="saved" type="file" accept=".json,application/json" hidden><p id="fragile" class="small soft">在 Safari 裡超過 7 天沒打開這個網頁，存的點可能會被清掉。先備份，加入主畫面後再還原。</p></section>
+    <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><button id="project" class="plain">HUD 抬頭顯示</button><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
     <section data-name="說明" class="small soft">
     <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。科技執法和闖紅燈照相 200 公尺內才提醒，只變黃，不看車速。選了車種，就不會提醒只抓別種車的點：機車不提醒國道和快速道路，重機（250 cc 以上）不提醒國道，全車種都提醒。嫌吵可以在「更多提醒」關掉，每種車分開記。「未確認的點」打開後，接近時變藍色，超速一樣變紅。</p>
     <ul class="legend">
@@ -593,10 +641,11 @@ a { color: inherit; }
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="bad" d="M14 11.800v4.400M14 19v.01"/></svg>沒更新成功或太舊，看上面的「測速點」</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="ok" d="M18 10.500a5 5 0 0 1 0 7M21 7.500a9.500 9.500 0 0 1 0 13"/></svg>語音已開啟</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="bad" d="M18.500 11l6 6M24.500 11l-6 6"/></svg>還沒有聲音，點一下畫面就會開</li>
-      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>螢幕會自動鎖定，點一下畫面保持常亮</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>螢幕會自動鎖定，點一下畫面保持常亮。停 15 分鐘以上也會這樣，開車前點一下</li>
     </ul>
-    <p>距離大多沿著道路計算。高架和正下方的平面道路分不清楚，可能會多提醒。車速來自 GPS，通常比儀表板低一點。「常有移動測速」是警方公告過的取締地點，位置由地址推算，不一定有人在。速限以現場標誌為準，請停車時再操作。</p>
-    <p>接近測速點、超速，還有開過測速點時都會播報，移動測速開過去不會講。開過區間測速的測速點，會提醒你留意平均車速。</p>
+    <p>距離大多沿著道路計算。上下兩層都有路的地方，GPS 分不出你在哪一層，兩邊都會提醒；按右上角的「我在平面」或「我在高架」，就只提醒那一層，離開那段路會自動恢復。只拍慢車道的測速點，開車時照樣提醒，但不會變紅。車速來自 GPS，通常比儀表板低一點。「常有移動測速」是警方公告過的取締地點，位置由地址推算，不一定有人在。速限以現場標誌為準，請停車時再操作。</p>
+    <p>接近測速點、超速，還有開過測速點時都會播報，移動測速開過去不會講。開過區間測速的起點，會顯示平均車速和剩下的距離，平均超過速限變紅。平均是用 GPS 算的，只能參考，隧道裡沒有訊號時不會顯示。</p>
+    <p>嫌吵時點一下提醒的卡片，那一支就先不出聲，再點一下恢復；下一支照常。每天走同一條路，可以在「更多提醒」打開「沒超速就不出聲」。開車時如果正在看設定，前方有新的提醒會自動回到車速。</p>
     <p>聽不到語音時，先把 iPhone 的靜音模式關掉，再調高音量。語音由微軟的「曉臻」合成，存在手機裡，沒網路也會播。</p>
     <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），以及機關公告、新聞和取得授權的民間資料，<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。道路路線和一部分未確認的點來自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>，採 ODbL 授權。數字字型 <a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a> 和 <a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>，採 SIL Open Font License 1.1。</p>
     </section>

@@ -1,8 +1,8 @@
-import { AHEAD, Engine, SPOTS, bearing, carpool, dark, demo, diff, dist, join, nextCarpool, pace, parse, reachOf, south } from "./engine.js";
+import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, dark, demo, diff, dist, heads, join, nextCarpool, pace, parse, reachOf, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
-import { hush, ready, resume, say, unlock, warning } from "./voice.js";
+import { approach, hush, ready, resume, say, unlock, warning } from "./voice.js";
 
 const LOST = 6000; // GPS 超過這麼久沒有新位置，就清掉車速和距離
 const FRESH = 60 * 60 * 1000; // 多久檢查一次有沒有新的測速點
@@ -27,6 +27,31 @@ const store = {
       localStorage.setItem(key, value);
     } catch {
       // 無痕模式存不了設定，照樣能用。
+    }
+  },
+  drop(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // 同上。
+    }
+  },
+};
+
+/** 存在這支手機裡的清單：自己存的測速點、按過「這裡沒有」的。 */
+const list = {
+  get(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? [];
+    } catch {
+      return [];
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // 無痕模式存不了，這次照樣有效。
     }
   },
 };
@@ -136,7 +161,13 @@ let wake = null;
 let asking = false;
 let darkSince = 0;
 
+const REST = 15 * 60 * 1000; // 停這麼久就不再強制亮著
+const DARK = 30 * 60 * 1000; // 沒有 GPS 要更久：可能只是塞在隧道裡，也可能停進地下室了
+let movedAt = 0; // 最後一次在動，或有人碰畫面
+const resting = (now) => mode === "gps" && now - movedAt > (engine.has ? REST : DARK);
+
 async function keepAwake() {
+  if (resting(Date.now())) return letSleep();
   if (!mode || wake || asking || document.hidden || !("wakeLock" in navigator)) return;
   asking = true;
   try {
@@ -163,6 +194,7 @@ function wakeNote(now) {
   if (!canWake) return "自動鎖定請設成「永不」";
   if (wake) darkSince = 0;
   else darkSince ||= now;
+  if (resting(now)) return "停很久了，開車前點一下畫面";
   return darkSince && now - darkSince > 3000 ? TAP : "";
 }
 
@@ -207,7 +239,9 @@ async function loadSaved() {
   for (const name of Object.keys(more)) {
     try {
       const r = await (await openStore()).match(name);
-      if (r) more[name] = parse(await r.text());
+      const s = r && (await r.text());
+      if (s) more[name] = parse(s);
+      if (s && name === OWN) ownText = s;
     } catch {
       // 沒有就只提醒測速點。
     }
@@ -223,6 +257,9 @@ async function loadSaved() {
 let roads = {};
 let hov = { windows: [], ramps: [] };
 const more = { [OTHERS]: [], [OSM]: [], [CROSS]: [], [OWN]: [] };
+let ownText = ""; // 自己匯入的原文，備份時一起帶走
+let fresh = null; // 剛存的先不提醒，開遠了才算
+let pinned = [];
 let count = { sure: 0, spots: 0, rest: 0, rail: 0, weak: 0 };
 
 function use(points, at) {
@@ -232,10 +269,15 @@ function use(points, at) {
 }
 
 function mount() {
-  const all = [...saved, ...Object.values(more).flat(), ...carpool(hov)];
+  const all = [...saved, ...Object.values(more).flat(), ...carpool(hov), ...mine.map(mineAt)];
   join(all, roads);
+  for (const p of all) {
+    p.gone = gone.some((g) => sameSpot(g, p));
+    p.hold = !!p.mine && p.mine === fresh;
+  }
+  pinned = all.filter((p) => p.mine);
   const many = (test) => all.filter(test).length - more[OWN].filter(test).length;
-  count = { sure: many((p) => !p.weak && !p.spot), spots: many((p) => !p.weak && COMMON.includes(p.spot)), rest: many((p) => !p.weak && EXTRAS.includes(p.spot)), rail: more[CROSS].length, weak: many((p) => p.weak) };
+  count = { sure: many((p) => !p.weak && !p.spot && !p.mine), spots: many((p) => !p.weak && COMMON.includes(p.spot)), rest: many((p) => !p.weak && EXTRAS.includes(p.spot)), rail: more[CROSS].length, weak: many((p) => p.weak) };
   if (mode !== "demo") engine.points = all;
 }
 
@@ -358,6 +400,7 @@ async function bring(file) {
   const points = parse(s);
   if (!points.length) return toast("讀不到測速點，要有 Longitude 和 Latitude 欄位的 CSV");
   more[OWN] = points;
+  ownText = s;
   mount();
   render();
   try {
@@ -370,6 +413,7 @@ async function bring(file) {
 
 async function forget() {
   more[OWN] = [];
+  ownText = "";
   mount();
   render();
   await (await openStore()).delete(OWN);
@@ -390,6 +434,179 @@ const when = (ms) => `${day(ms)} ${new Date(ms).toTimeString().slice(0, 5)}`;
 function dataLabel() {
   if (!saved.length) return loading ? "正在下載測速點" : "尚無測速點，請連上網路";
   return Date.now() - dataAt > OLD ? `測速點是 ${day(dataAt)} 的，可能過期` : `測速點 ${day(dataAt)} 更新`;
+}
+
+// ---- 自己存的點、隱藏誤報：都只留在這支手機 ----
+
+let mine = list.get("mine"); // { lat, lon, head, lim, at, near }
+let gone = list.get("gone"); // { lat, lon, kind, dir, name, at }
+
+const mineAt = (m) => ({ lat: m.lat, lon: m.lon, lim: m.lim, dir: `往${way(m.head)}`, addr: m.near, heads: [m.head], per: null, section: false, mobile: false, weak: false, spot: "", lane: "", road: "", only: "", mine: m });
+const way = (h) => COMPASS[Math.round(h / 45) % 8];
+
+/** 同一種、同方向、80 公尺內的算同一支：每天更新的資料，位置可能差一點。 */
+function sameSpot(g, p) {
+  if (g.kind !== kindOf(p) || dist(g.lat, g.lon, p.lat, p.lon) > 80) return false;
+  const [a, b] = [heads(g.dir), p.heads];
+  return g.dir === p.dir || !a || !b || a.some((x) => b.some((y) => diff(x, y) < 90));
+}
+
+function changed() {
+  list.set("mine", mine);
+  list.set("gone", gone);
+  mount();
+  book();
+  render();
+}
+
+/** 看到新的測速，存下現在的位置和方向。 */
+function keepHere() {
+  if (!engine.has || engine.head < 0) return toast("車子開動後才能存");
+  if (mode === "demo") return toast("示範行車不會真的存下");
+  let near = null;
+  let best = 1e9;
+  for (const p of saved) {
+    const d = dist(engine.lat, engine.lon, p.lat, p.lon);
+    if (d < best) [near, best] = [p, d];
+  }
+  const m = { lat: engine.lat, lon: engine.lon, head: Math.round(engine.head), lim: 0, at: Date.now(), near: best < 3000 ? `${near.addr.slice(0, 18)}附近` : "" };
+  mine = [...mine, m];
+  fresh = m;
+  changed();
+  toast("已存下這裡", () => {
+    mine = mine.filter((x) => x !== m);
+    changed();
+  });
+}
+
+/** 按「這裡沒有」：以後不再提醒這一支；自己存的就刪掉。 */
+function dismiss(p) {
+  if (mode === "demo") return toast("示範行車不會真的隱藏");
+  const before = [mine, gone];
+  if (p.mine) mine = mine.filter((m) => m !== p.mine);
+  else gone = [...gone, { lat: p.lat, lon: p.lon, kind: kindOf(p), dir: p.dir, name: `${p.spot ? SPOTS[p.spot] : p.section ? "區間測速" : p.mobile ? "移動測速" : "固定測速"}${p.lim ? `，限 ${p.lim}` : ""}`, addr: p.addr, at: Date.now() }];
+  lately = null;
+  alerted = null;
+  changed();
+  toast("不再提醒這一支", () => {
+    [mine, gone] = before;
+    changed();
+  });
+}
+
+// ---- 備份與還原：自己存的點、不提醒的、匯入的檔案和設定，放進一個檔案，由人決定存到哪裡 ----
+
+const APP = "tw-speed-cameras";
+const bit = (v) => v === 0 || v === 1;
+const between = (a, b) => (v) => Number.isFinite(v) && v >= a && v <= b;
+const words = (v, most = 120) => (typeof v === "string" ? v.slice(0, most) : "");
+
+/** 每個設定和它合理的值。 */
+const settings = () => ({
+  style: (v) => Number.isInteger(v) && v >= 0 && v < STYLES.length, alert: (v) => [300, 500, 1000].includes(v), night: (v) => [0, 1, 2].includes(v), car: (v) => [0, 1, 2, 3].includes(v),
+  voice: bit, beep: bit, quiet: bit, fast: (v) => v === 0 || between(40, 150)(v),
+  ...Object.fromEntries(RIDES.flatMap((ride, i) => Object.keys(CARS[i]).map((id) => [i ? `${ride}-${id}` : id, bit]))),
+});
+
+async function backup() {
+  const set = {};
+  for (const [key, fits] of Object.entries(settings())) {
+    const v = store.get(key, NaN);
+    if (fits(v)) set[key] = v;
+  }
+  const name = `測速速度盤備份-${new Date().toLocaleDateString("sv")}.json`;
+  const file = new File([JSON.stringify({ app: APP, at: Date.now(), mine, gone, own: ownText, set })], name, { type: "application/json" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      return await navigator.share({ files: [file] }); // iPhone 會跳出分享選單，選「儲存到檔案」
+    } catch (e) {
+      if (e.name === "AbortError") return; // 自己按了取消
+    }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast("已存成備份檔");
+}
+
+/** 跟現在的合在一起，不會蓋掉手機裡已經有的點。每一筆都檢查過才收。 */
+async function restore(file) {
+  const data = JSON.parse(file.size < 2e7 ? await file.text() : "");
+  if (data?.app !== APP) throw new Error("不是備份檔");
+  const rows = (v) => (Array.isArray(v) ? v.slice(0, 5000) : []).filter((x) => x && between(20, 27)(x.lat) && between(116, 123)(x.lon));
+  const near = (a, b) => Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6;
+  const kinds = ["fixed", "section", "mobile", ...Object.keys(SPOTS)];
+  const at = (x) => (between(0, 8e15)(x.at) ? x.at : Date.now());
+  const add = rows(data.mine).filter((x) => between(0, 360)(x.head) && !mine.some((m) => near(m, x) && diff(m.head, x.head) < 1))
+    .map((x) => ({ lat: x.lat, lon: x.lon, head: x.head, lim: between(0, 150)(x.lim) ? x.lim : 0, at: at(x), near: words(x.near) }));
+  const hide = rows(data.gone).filter((x) => kinds.includes(x.kind) && !gone.some((g) => near(g, x) && g.kind === x.kind && g.dir === x.dir))
+    .map((x) => ({ lat: x.lat, lon: x.lon, kind: x.kind, dir: words(x.dir), name: words(x.name), addr: words(x.addr), at: at(x) }));
+  const own = !ownText && typeof data.own === "string" && parse(data.own).length ? data.own : "";
+  const before = [mine, gone, {}];
+  for (const [key, fits] of Object.entries(settings())) {
+    const v = data.set?.[key];
+    if (!fits(v)) continue;
+    before[2][key] = store.get(key, NaN);
+    store.set(key, v);
+  }
+  if (own) await bring(new File([own], OWN));
+  const apply = () => {
+    dress(store.get("style", 0));
+    nightAt = 0;
+    changed();
+    mark();
+  };
+  mine = [...mine, ...add];
+  gone = [...gone, ...hide];
+  apply();
+  toast(`已還原設定${add.length ? `、自存 ${add.length} 個` : ""}${hide.length ? `、不提醒 ${hide.length} 個` : ""}${own ? "、匯入的檔案" : ""}`, () => {
+    [mine, gone] = before;
+    for (const [key, v] of Object.entries(before[2])) Number.isNaN(v) ? store.drop(key) : store.set(key, v);
+    if (own) forget();
+    apply();
+  });
+}
+
+/** 設定頁的清單。 */
+function book() {
+  const row = (name, small, ...buttons) => {
+    const line = document.createElement("div");
+    line.className = "line";
+    const words = document.createElement("h3");
+    const note = document.createElement("small");
+    note.append(small);
+    words.append(name, note);
+    line.append(words, ...buttons);
+    return line;
+  };
+  const button = (name, run) => {
+    const b = document.createElement("button");
+    b.className = "tiny";
+    b.append(name);
+    b.onclick = run;
+    return b;
+  };
+  $("book").replaceChildren(
+    ...mine.map((m) => {
+      const pick = document.createElement("select");
+      pick.setAttribute("aria-label", "速限");
+      for (const v of [0, 30, 40, 50, 60, 70, 80, 90, 100, 110]) pick.append(new Option(v ? `限 ${v}` : "速限？", v, false, v === m.lim));
+      pick.onchange = () => {
+        mine = mine.map((x) => (x === m ? { ...m, lim: Number(pick.value) } : x));
+        changed();
+      };
+      return row(`往${way(m.head)}`, `${when(m.at)}${m.near && `，${m.near}`}`, pick, button("刪除", () => {
+        mine = mine.filter((x) => x !== m);
+        changed();
+      }));
+    }),
+    ...gone.map((g) => row(`不提醒：${g.name}`, g.addr, button("恢復", () => {
+      gone = gone.filter((x) => x !== g);
+      changed();
+    }))));
+  $("book").previousElementSibling.hidden = mine.length + gone.length > 0;
 }
 
 // ---- 車種：決定「更多提醒」有哪些開關、預設開不開 ----
@@ -522,6 +739,8 @@ function render() {
   let weak = false;
   let a = problem;
   let b = hint;
+  let trip = null;
+  let aside = false;
   if (engine.has) {
     engine.alert = store.get("alert", 500);
     engine.ride = RIDES[car()];
@@ -536,34 +755,59 @@ function render() {
       hit = null; // 前面沒有就什麼都不寫，錶盤移到正中間
       a = b = "";
     }
+    layers(now);
+    trip = engine.trip();
+    if (trip && hit && hit.d > reach(hit.p)) hit = null; // 還沒到下一支，先看平均
+    if (hit) trip = null;
+  }
+  if (trip) {
+    a = b = "";
+    zone = trip.lim;
+    state = trip.over ? "over" : engine.kmh > trip.lim ? "near" : "calm";
+    text("limit", String(trip.lim));
+    $("limit").setAttribute("font-size", trip.lim > 99 ? 40 : 47);
+    $("sign").dataset.kind = "speed";
+    text("lead", trip.need ? `平均，降到 ${trip.need}` : trip.over ? "平均太快" : "區間平均");
+    $("lead").classList.toggle("long", trip.need > 0);
+    text("dist", String(trip.kmh));
+    text("unit", trip.left < 995 ? `剩 ${Math.round(trip.left / 10) * 10} 公尺` : `剩 ${(trip.left / 1000).toFixed(1)} 公里`);
+    $("bar").firstElementChild.style.transform = `scaleX(${trip.done})`;
   }
   if (hit) {
     const limit = engine.limitOf(hit.p);
     const { spot } = hit.p;
     weak = hit.p.weak;
-    zone = limit;
-    if (hit.d <= reach(hit.p)) state = limit > 0 && engine.kmh > limit ? "over" : "near";
+    aside = engine.aside(hit.p); // 拍的是別的車道：提醒，但不變紅
+    zone = aside ? 0 : limit;
+    if (hit.d <= reach(hit.p)) state = !aside && limit > 0 && engine.kmh > limit ? "over" : "near";
     const metres = hit.d < 995;
     text("limit", limit > 0 ? String(limit) : "？");
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
-    const [lead, name] = { fixed: ["前方", "固定測速"], section: ["前方", "區間測速"], mobile: ["常有", "移動測速"], }[kindOf(hit.p)]
-      ?? ["前方", SPOTS[spot].replace("亂丟", "")];
+    const [lead, name] = hit.p.mine ? ["前方", "自存測速"]
+      : aside ? [hit.p.mobile ? "常有" : "前方", hit.p.lane === "slow" ? "慢車道測速" : "快車道測速"]
+      : { fixed: ["前方", "固定測速"], section: ["前方", "區間測速"], mobile: ["常有", "移動測速"] }[kindOf(hit.p)] ?? ["前方", SPOTS[spot].replace("亂丟", "")];
     const words = hit.p.doubt ? "未確認有鏡頭" : (weak ? "可能有" : soon(hit.p) ? "宣導中" : lead) + name; // 還沒開罰的寫宣導中
     text("lead", words);
     $("lead").classList.toggle("long", words.length > 6); // 多一個字，字要小一點才放得下
     text("dist", hit.inside ? "路段中" : metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
     text("unit", hit.inside ? "" : metres ? "公尺" : "公里");
-    $("card").toggleAttribute("data-inside", hit.inside);
     $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? reachOf(hit.p) : AHEAD))})`;
   }
   if (atlas.picked && state === "calm") {
-    hit = null; // 在地圖上點了哪一支，先看那一支；有提醒時還是提醒優先
+    hit = trip = null; // 在地圖上點了哪一支，先看那一支；有提醒時還是提醒優先
     [a, b] = about(atlas.picked);
   }
-  $("card").hidden = !hit;
-  $("msg").hidden = !!hit;
-  $("drive").classList.toggle("clear", !hit && !a);
+  showing = hit?.p ?? trip?.p ?? null;
+  facing = state === "calm" ? null : showing;
+  if (hushed && showing && hushedNear(showing)) hushed.at = now;
+  else if (hushed && now - hushed.at > AGAIN) hushed = null;
+  $("card").toggleAttribute("data-hush", !!showing && hushedNear(showing));
+  $("card").toggleAttribute("data-inside", !!hit?.inside);
+  $("card").toggleAttribute("data-trip", !!trip);
+  $("card").hidden = !hit && !trip;
+  $("msg").hidden = !$("card").hidden;
+  $("drive").classList.toggle("clear", !hit && !trip && !a);
   text("m1", a);
   text("m2", b);
   dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
@@ -587,16 +831,18 @@ function render() {
   $("forget").hidden = !more[OWN].length;
   if (root.dataset.state !== state) root.dataset.state = state;
   root.toggleAttribute("data-weak", weak && state === "near"); // 未確認的用藍色；超速一樣變紅
-  if (state !== "calm") tempo(1 - hit.d / reach(hit.p));
+  if (state !== "calm") tempo(hit ? 1 - hit.d / reach(hit.p) : 0);
+  tools(hit, state, now);
+  if (hud) reflect(hit, trip, state);
   root.toggleAttribute("data-night", night);
   atlas.update({ demo: mode === "demo", has: engine.has, lat: engine.lat, lon: engine.lon, head: engine.head, kmh: engine.kmh, points: engine.points, state: weak && state === "near" ? "weak" : state, night, target: hit, wants: (p) => engine.wants(p, now), hidden: !mode || (opened && !$("sheet").classList.contains("glide")) });
   // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
-  const front = opened ? $("sheet") : mode ? $("drive") : $("start");
+  const front = opened ? $("sheet") : hud ? $("hud") : mode ? $("drive") : $("start");
   const bg = getComputedStyle(front).getPropertyValue("--bg").trim();
   const theme = document.querySelector("meta[name=theme-color]");
   if (theme.content !== bg) {
     theme.content = root.style.background = bg;
-    if (mode && state === "calm") {
+    if (mode && state === "calm" && !hud) {
       try {
         localStorage.setItem("bg", bg); // 給 early.js
       } catch {
@@ -605,11 +851,21 @@ function render() {
     }
     $("strip").hidden = light(bg) < 0.3;
   }
-  const clips = [...pass(state === "calm" ? null : hit, now), ...(hit && state !== "calm" ? announce(hit, state, now) : [])];
+  const clips = [...pass(state === "calm" ? null : hit, now), ...(hit && state !== "calm" ? announce(hit, state, now, aside) : trip ? average(trip, now) : [])];
+  if (engine.ended) {
+    const { p, kmh } = engine.ended;
+    if ((!hit || state === "calm") && !hushedNear(p) && !(quiet() && kmh <= engine.limitOf(p))) clips.push("zoneend");
+    toast(`這段區間平均 ${Math.round(engine.ended.kmh)}`);
+    engine.ended = null;
+  }
+  if (tooFast(now) && !clips.length && state !== "over") clips.push("fast");
   if (clips.length) speak(...clips);
+  chirp(hit, state, weak || aside || (hit && (hushedNear(hit.p) || calmly(hit.p, state))));
   frame ||= requestAnimationFrame(turn);
-  if (board && mode === "gps" && state !== "calm" && engine.kmh >= 10 && hit.p !== boardFrom) {
-    closeBoard(); // 正在看全部的地圖，前方有新的提醒：回到車速表
+  if (faced && facing && same(facing, faced)) facedAt = now;
+  else if (now - facedAt > 10000) faced = null;
+  if (opened && !drag && mode === "gps" && facing && engine.kmh >= 10 && !(faced && same(facing, faced))) {
+    if (board) closeBoard(); // 開車時正在看設定或全部的地圖，前方有新的提醒：回到車速表
     closeSheet();
   }
 }
@@ -711,6 +967,19 @@ const group = (p) => (p.weak ? "weak" : [...SAFE, "truck"].includes(p.spot) ? p.
 const reach = (p) => (p.spot ? reachOf(p) : store.get("alert", 500)); // 多近開始提醒
 const same = (p, q) => p === q || (group(p) === group(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
 
+let showing = null; // 卡片上的那一支
+let facing = null; // 正在提醒的那一支
+let faced = null; // 打開設定時就在提醒的，不用為了它關掉；離開 10 秒後就不算了
+let facedAt = 0;
+
+// 點一下卡片：這一支先不出聲，畫面照樣變色。開過去 3 分鐘後忘掉。
+let hushed = null;
+const hushedNear = (p) => !!hushed && (same(p, hushed.p) || (!SAFE.includes(p.spot) && dist(p.lat, p.lon, hushed.p.lat, hushed.p.lon) < 150));
+
+/** 「沒超速就不出聲」：只管知道速限的測速點，平交道和科技執法照常。 */
+const quiet = () => store.get("quiet", 0) === 1;
+const calmly = (p, state) => quiet() && state !== "over" && !p.spot && engine.limitOf(p) > 0;
+
 let alerted = null; // 正在提醒的測速點，和最後看到時還有多遠
 
 /** 開過測速點講一聲。中途轉走、GPS 中斷，或同一處還有另一筆沒過，都不講。 */
@@ -732,15 +1001,16 @@ function pass(hit, now) {
   }
   if (!behind) return []; // 只是 GPS 飄了一下，等下一筆
   if (!hit) alerted = null;
-  if (p.mobile || p.spot || p.weak) return []; // 移動式和未確認的不一定在，路口又太多，過了不用講
+  if (p.mobile || p.spot || p.weak || hushedNear(p)) return []; // 移動式和未確認的不一定在，路口又太多，過了不用講
   const known = told.find((t) => t.kind === group(p) && dist(t.lat, t.lon, p.lat, p.lon) < 150);
-  if (known?.passed) return [];
+  if (known?.passed || (!known && quiet())) return []; // 前面沒出聲的，過了也不用講
   if (known) known.passed = true;
   return [p.section ? "passzone" : "passed"];
 }
 
 /** 進入提醒距離講一次；超速時馬上講，還沒降下來就每 10 秒再講。回傳要播的句子。 */
-function announce({ p, d }, state, now) {
+function announce({ p, d }, state, now, aside) {
+  if (hushedNear(p) || calmly(p, state)) return [];
   const limit = engine.limitOf(p);
   told = told.filter((t) => now - t.at < AGAIN);
   // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
@@ -750,17 +1020,107 @@ function announce({ p, d }, state, now) {
   if (p.wide) for (const t of told) if (t.lat === p.lat && t.lon === p.lon) t.at = now; // 一長段路開到底只講一次
   if (!known) {
     told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now });
-    return [...warning(d, kindOf(p), limit, p.weak), ...(over ? ["over"] : [])];
+    return [...warning(d, kindOf(p), limit, p.weak ? "maybe" : aside ? { slow: "slow", fast: "quick" }[p.lane] : ""), ...(over ? ["over"] : [])];
   }
   return over ? ["over", `l${limit}`] : [];
 }
 
+/** 區間平均超過速限就講，還沒降下來每 20 秒再講。 */
+let avgAt = 0;
+function average(trip, now) {
+  if (!trip.over || hushedNear(trip.p) || now - avgAt < 20000) return [];
+  avgAt = now;
+  return ["avg"];
+}
+
+/** 自己設的車速上限，跟測速點無關。連續 2 秒超過才算，每 30 秒講一次。 */
+let fastFrom = 0;
+let fastAt = 0;
+function tooFast(now) {
+  const top = store.get("fast", 0);
+  const on = top > 0 && engine.has && engine.kmh > top;
+  if (!on) fastFrom = 0;
+  else fastFrom ||= now;
+  const fast = on && now - fastFrom >= 2000;
+  root.toggleAttribute("data-fast", fast);
+  if (!fast || now - fastAt < 30000) return false;
+  fastAt = now;
+  return true;
+}
+
+/** 嗶聲：最後 200 公尺才開始；超速的話，一進提醒距離就開始。停著不嗶。 */
+function chirp(hit, state, soft) {
+  const over = state === "over";
+  const on = hit && state !== "calm" && !hit.p.spot && !soft && !hit.inside && engine.kmh >= 5 && (over || (hit.d <= 200 && !hit.p.mobile)) && store.get("beep", 1);
+  approach(on ? 1 - hit.d / (over ? reach(hit.p) : 200) : null, over);
+}
+
 let toasting;
-function toast(s) {
+/** undo：給一個「復原」按鈕。 */
+function toast(s, undo) {
   text("toast", s);
+  if (undo) {
+    const b = document.createElement("button");
+    b.append("復原");
+    b.onclick = () => {
+      $("toast").hidden = true;
+      undo();
+    };
+    $("toast").append(b);
+  }
   $("toast").hidden = false;
   clearTimeout(toasting);
-  toasting = setTimeout(() => ($("toast").hidden = true), 4000);
+  toasting = setTimeout(() => ($("toast").hidden = true), undo ? 7000 : 4000);
+}
+
+// ---- 右上角的按鈕：存點、「這裡沒有」、在高架還是平面 ----
+
+let lately = null; // 正在提醒或剛開過的那一支，8 秒內按「這裡沒有」都算它
+let levelAt = 0;
+
+/** 人說了在哪一層之後：離開上下兩層的路段，或開得太快不像平面道路，就恢復成都提醒。 */
+function layers(now) {
+  if (!engine.level) return;
+  if (engine.decked) levelAt = now;
+  if (now - levelAt > 60000 || (engine.level === "down" && engine.kmh > 90)) engine.level = "";
+}
+
+function tools(hit, state, now) {
+  if (hit && state !== "calm" && hit.p.spot !== "hov") lately = { p: hit.p, at: now };
+  if (lately && now - lately.at > 8000) lately = null;
+  if (fresh && (!engine.has || dist(engine.lat, engine.lon, fresh.lat, fresh.lon) > 300)) fresh = null;
+  for (const p of pinned) p.hold = p.mine === fresh;
+  $("keep").toggleAttribute("data-gone", !!lately);
+  $("keep").setAttribute("aria-label", lately ? "這裡沒有，不再提醒" : "存下這裡的測速點");
+  const deck = engine.ride !== "moto" && hit && hit.d <= 1000 ? hit.p.deck : "";
+  $("level").hidden = !engine.level && !deck;
+  if ($("level").hidden) return;
+  $("level").value = engine.level ? "" : deck === "up" ? "down" : "up";
+  $("level").setAttribute("aria-pressed", !!engine.level);
+  text("level-name", engine.level ? (engine.level === "up" ? "只看高架" : "只看平面") : deck === "up" ? "我在平面" : "我在高架");
+}
+
+// ---- HUD：夜間把手機平放在儀表板上，畫面上下顛倒，從擋風玻璃看是正的 ----
+
+let hud = false;
+
+function project(on) {
+  hud = on;
+  $("hud").hidden = !on;
+  if (on) toast("手機平放，頂端朝擋風玻璃。點一下畫面離開");
+  render();
+}
+
+function reflect(hit, trip, state) {
+  $("hud").dataset.state = state;
+  text("hud-kmh", String(Math.round(engine.kmh)));
+  const show = trip || (hit && state !== "calm");
+  $("hud-row").hidden = !show;
+  if (!show) return;
+  const sign = $("sign").dataset.kind === "speed" ? $("limit").textContent : "";
+  $("hud-limit").hidden = !sign;
+  text("hud-limit", sign);
+  text("hud-text", sign ? `${trip ? "平均 " : ""}${$("dist").textContent}${trip ? "" : $("unit").textContent}` : $("lead").textContent);
 }
 
 function warn(s) {
@@ -775,6 +1135,7 @@ let driving;
 
 function enter(next, tapped = true) {
   mode = next;
+  movedAt = Date.now();
   store.set("used", 1);
   $("start").hidden = true;
   $("drive").hidden = false;
@@ -786,7 +1147,9 @@ function enter(next, tapped = true) {
   keepAwake();
   unlock();
   told = [];
-  overAt = 0;
+  overAt = avgAt = fastAt = 0;
+  engine.zone = engine.ended = engine.gate = lately = hushed = null;
+  engine.level = "";
   clearInterval(driving);
   if (mode === "demo") {
     stopGps();
@@ -816,6 +1179,8 @@ function leave() {
   stopGps();
   letSleep();
   hush();
+  approach(null);
+  if (hud) project(false);
   mount();
   $("drive").hidden = $("sheet").hidden = true;
   opened = false;
@@ -827,12 +1192,14 @@ function leave() {
 function visible() {
   if (document.hidden) {
     hush();
+    approach(null);
     if (mode === "gps") {
       stopGps();
       tell("", "");
       render();
     }
   } else if (mode) {
+    movedAt = Date.now();
     if (mode === "gps") startGps();
     keepAwake();
     resume();
@@ -843,6 +1210,7 @@ function tick() {
   if (document.hidden) return;
   const now = Date.now();
   if (mode === "gps") checkGps(now);
+  if (engine.has && engine.kmh >= 3) movedAt = now;
   keepAwake();
   maybeUpdate(now);
   render();
@@ -856,12 +1224,18 @@ function mark() {
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
   $("voice").setAttribute("aria-checked", store.get("voice", 1) === 1);
+  $("beep").setAttribute("aria-checked", store.get("beep", 1) === 1);
+  $("quiet").setAttribute("aria-checked", quiet());
+  text("fast", store.get("fast", 0) ? String(store.get("fast", 0)) : "關");
+  book();
   const names = [];
   for (const id of ["mobile", ...Object.keys(KINDS), "weak"]) {
     $(id).setAttribute("aria-checked", wants(id));
     $(id).parentElement.hidden = !(id in CARS[car()]);
     if (wants(id)) names.push($(`${id}-name`).firstChild.data);
   }
+  if (quiet()) names.push("沒超速不出聲");
+  if (store.get("fast", 0)) names.push(`車速 ${store.get("fast", 0)}`);
   text("more-on", names.join("、") || "全部關閉");
   const w = nextCarpool(hov, Date.now());
   const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
@@ -900,6 +1274,7 @@ function openSheet() {
     slide(-innerWidth, false);
     $("sheet").offsetWidth; // 先排好位置，下一步才有滑動效果
   }
+  if (!opened) [faced, facedAt] = [facing, Date.now()];
   opened = true;
   store.set("swiped", 1);
   slide(0, true);
@@ -971,11 +1346,18 @@ $("file").onchange = async () => {
   if (file) await bring(file).catch(() => toast("這個檔案打不開"));
 };
 $("forget").onclick = forget;
+$("backup").onclick = backup;
+$("restore").onclick = () => $("saved").click();
+$("saved").onchange = async () => {
+  const [file] = $("saved").files;
+  $("saved").value = "";
+  if (file) await restore(file).catch(() => toast("這不是備份檔"));
+};
+$("fragile").hidden = standalone;
 
 // ---- 在地圖上看全部：有搜尋和篩選的 map.html，蓋在設定上面，定位和語音照常 ----
 
 let board = null;
-let boardFrom = null; // 打開時就在提醒的那一支，不用為了它關掉
 
 function openBoard() {
   board = document.createElement("iframe");
@@ -984,7 +1366,7 @@ function openBoard() {
   board.toggleAttribute("data-night", night);
   board.addEventListener("load", trim);
   board.addEventListener("leave", closeBoard);
-  boardFrom = root.dataset.state === "calm" ? null : engine.find()?.p;
+  [faced, facedAt] = [facing, Date.now()];
   $("board").replaceChildren(board);
   $("board").hidden = false;
   board.focus();
@@ -1095,6 +1477,57 @@ $("voice").onclick = () => {
   mark();
 };
 
+$("quiet").onclick = () => {
+  store.set("quiet", 1 - store.get("quiet", 0));
+  mark();
+  render();
+};
+
+// 剛打開時點畫面是為了開聲音、保持常亮，那一下不能當成要靜音。
+let meant = true;
+$("card").addEventListener("pointerdown", () => {
+  meant = ready() && !(canWake && darkSince && Date.now() - darkSince > 3000);
+});
+$("card").onclick = () => {
+  if (!meant || !showing || !(store.get("voice", 1) || store.get("beep", 1))) return;
+  const off = hushedNear(showing);
+  hushed = off ? null : { p: showing, at: Date.now() };
+  if (!off) hush();
+  toast(off ? "恢復出聲" : "這一支先不出聲，再點一下恢復");
+  render();
+};
+
+$("beep").onclick = () => {
+  store.set("beep", 1 - store.get("beep", 1));
+  mark();
+  render();
+};
+
+for (const b of document.querySelectorAll(".step button")) {
+  b.onclick = () => {
+    const now = store.get("fast", 0);
+    const next = now ? now + Number(b.value) : b.value > 0 ? 100 : 0; // 從「關」按加號，先到 100
+    store.set("fast", next < 40 ? 0 : Math.min(150, next));
+    fastFrom = fastAt = 0;
+    mark();
+    render();
+  };
+}
+
+$("keep").onclick = () => (lately ? dismiss(lately.p) : keepHere());
+$("level").onclick = () => {
+  engine.level = $("level").value;
+  levelAt = Date.now();
+  lately = null;
+  if (engine.level) toast(engine.level === "up" ? "不提醒橋下平面道路的測速點" : "不提醒高架和快速道路的測速點");
+  render();
+};
+$("project").onclick = () => {
+  closeSheet();
+  project(true);
+};
+$("hud").onclick = () => project(false);
+
 // 橫式的左邊分類：點了捲到那一段，捲動時標出現在看的是哪一段。
 const parts = [...$("body").children];
 for (const part of parts) {
@@ -1117,6 +1550,7 @@ $("body").addEventListener("scroll", () => where(), { passive: true });
 document.addEventListener("visibilitychange", visible);
 addEventListener("pageshow", (e) => e.persisted && visible());
 document.addEventListener("pointerup", () => {
+  movedAt = Date.now();
   keepAwake();
   if (!mode) return;
   resume();

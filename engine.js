@@ -16,7 +16,7 @@ const ONE = [
 const PER = new RegExp(D + "向(\\d{2,3})", "g");
 const EACH = new RegExp(D, "g");
 const TURN = new RegExp(`(?<from>${D}(?:[、及與]${D})*)[往向至](?<to>${D})${END}`, "g");
-const COMPASS = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
+export const COMPASS = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
 
 /** 往前看多遠（公尺）。 */
 export const AHEAD = 2000;
@@ -59,6 +59,11 @@ export class Engine {
   now = 0; // 現在幾點（毫秒），看時段用；沒給就用手機的時間
   weak = false; // 要不要提醒未確認的：舊名單和民眾回報
   ride = "car"; // 車種：car 小客車、moto 機車、heavy 大型重機、all 全車種
+  level = ""; // 上下兩層都有路的地方，人說自己在哪一層：up 高架或快速道路、down 平面道路；沒說就都提醒
+  decked = false; // 附近有沒有上下兩層都有路的測速點
+  zone = null; // 正在開的區間測速，GPS 斷了也留著
+  ended = null; // 剛開完的區間：{ p, kmh, at }
+  gate = null; // 快要開過的區間起點
 
   constructor() {
     this.reset();
@@ -94,6 +99,95 @@ export class Engine {
       this.head = bearing(this.aLat, this.aLon, lat, lon);
       this.anchor();
     }
+    this.measure();
+  }
+
+  // ---- 區間測速：開過起點就開始算平均，到終點或離開這條路就結束 ----
+
+  /** 算得出平均的區間起點：知道有多長，或終點在哪裡。 */
+  starts() {
+    if (this.from !== this.points) {
+      this.from = this.points;
+      this.gates = this.points.filter((p) => p.section && (p.len || p.to));
+    }
+    return this.gates;
+  }
+
+  measure() {
+    if (this.zone) this.follow(this.zone);
+    if (this.head < 0) return;
+    const { gate } = this;
+    if (gate && this.t - gate.t < 8000) {
+      const d = dist(this.lat, this.lon, gate.p.lat, gate.p.lon);
+      const off = diff(bearing(this.lat, this.lon, gate.p.lat, gate.p.lon), this.head);
+      if (off > 90 && d * Math.sin(off * RAD) < 45 + this.acc) {
+        const v = Math.max(this.kmh, gate.kmh, 10) / 3.6;
+        // 一段接一段的：新的開始，前一段就到了。
+        if (this.zone && this.zone.p !== gate.p && this.zone.left < 400) this.ended = { p: this.zone.p, kmh: this.mean(this.zone), at: this.t };
+        if (d < v * 8 + 60) this.zone = { p: gate.p, at: this.t - (d / v) * 1000, d, near: 1e9, lat: this.lat, lon: this.lon, t: this.t, kmh: this.kmh };
+        this.gate = null;
+        return;
+      }
+    }
+    for (const p of this.starts()) {
+      const d = dist(this.lat, this.lon, p.lat, p.lon);
+      if (d > 300 || !this.wants(p)) continue;
+      if (diff(bearing(this.lat, this.lon, p.lat, p.lon), this.head) >= 90) continue;
+      // 沒寫方向的，要朝著終點開才算；出來的時候不算。
+      if (p.heads ? !p.heads.some((h) => diff(h, this.head) <= 110) : !p.to || diff(bearing(p.lat, p.lon, p.to.lat, p.to.lon), this.head) > 90) continue;
+      if (p.roads && this.along(p) < 0) continue;
+      this.gate = { p, t: this.t, kmh: this.kmh };
+      return;
+    }
+  }
+
+  follow(z) {
+    const dt = (this.t - z.t) / 1000;
+    if (dt <= 0) return;
+    const hop = dist(z.lat, z.lon, this.lat, this.lon);
+    const { p } = z;
+    // 平常用車速累計；GPS 斷過（隧道）就用前後兩點的直線距離補，再照這段路有多彎放大。
+    const winding = p.len && p.to ? Math.min(2.5, Math.max(1, p.len / dist(p.lat, p.lon, p.to.lat, p.to.lon))) : 1;
+    z.d += dt <= 3 ? ((z.kmh + this.kmh) / 7.2) * dt : hop > this.acc ? hop * winding : 0;
+    [z.lat, z.lon, z.t, z.kmh] = [this.lat, this.lon, this.t, this.kmh];
+    const straight = p.to ? dist(this.lat, this.lon, p.to.lat, p.to.lon) : 0;
+    if (dt > 3 && p.len && p.to) z.d = Math.max(hop, Math.min(z.d, p.len - straight)); // 剩下的路至少有直線那麼長，開過的不會比這個多
+    const len = p.len || straight + z.d;
+    z.near = Math.min(z.near, p.to ? straight : 1e9);
+    if ((dt <= 3 && hop > 300 + (this.kmh / 3.6) * dt * 2) || this.backtrack(z)) return (this.zone = null); // 位置跳走，或掉頭了
+    z.left = Math.max(len - z.d, straight, 0);
+    if (z.near < 120 ? straight > z.near + 20 : z.d >= len + (p.to ? 250 : 0)) {
+      this.ended = { p, kmh: this.mean(z), at: this.t };
+      this.zone = null;
+    } else if (straight > Math.max(0, len - z.d) + 400 + len * 0.05 // 直線都比剩下的路還遠：已經離開這條路
+      || (z.d > 500 && dist(this.lat, this.lon, p.lat, p.lon) < 80) || dt > 1800 || this.t - z.at > 5400000) this.zone = null;
+  }
+
+  /** 掉頭沿原路往回開了嗎：每 50 公尺記一個腳印，連續踩到 4 個方向相反的舊腳印才算，髮夾彎不會誤判。 */
+  backtrack(z) {
+    z.steps ??= [];
+    const last = z.steps.at(-1);
+    if (last && z.d - last.d < 50) return false;
+    const old = z.steps.some((s) => z.d - s.d > 100 && diff(s.head, this.head) > 150 && dist(s.lat, s.lon, this.lat, this.lon) < 35);
+    z.back = old ? (z.back ?? 0) + 1 : 0;
+    z.steps.push({ lat: this.lat, lon: this.lon, head: this.head, d: z.d });
+    return z.back >= 4;
+  }
+
+  mean(z) {
+    return (z.d / Math.max(1, (z.t - z.at) / 1000)) * 3.6;
+  }
+
+  /** 正在開的區間：平均車速、還剩幾公尺、要降到多少才不會超速（沒超速或來不及就是 0）。 */
+  trip() {
+    const z = this.zone;
+    if (!z || !this.has || z.left === undefined) return null;
+    const lim = this.limitOf(z.p);
+    const kmh = Math.round(this.mean(z));
+    const over = lim > 0 && kmh > lim;
+    const rest = ((z.d + z.left) / lim) * 3.6 - (z.t - z.at) / 1000; // 剩下的路最少要開幾秒
+    const need = over && rest > 0 ? Math.floor((z.left / rest) * 3.6) : 0;
+    return { p: z.p, lim, kmh, over, left: z.left, done: z.d / (z.d + z.left), need: need >= lim * 0.6 ? need : 0 };
   }
 
   /**
@@ -159,7 +253,7 @@ export class Engine {
   /** 前方 2 公里內最近的測速點；沒有就回傳最近的一支（ahead = false）。 */
   /** 照設定和時段，這一支現在要不要提醒 */
   wants(p, now = this.now || Date.now()) {
-    return (!p.mobile || this.mobile) && (!p.spot || this.spots.has(p.spot)) && (!p.weak || this.weak) && this.fits(p) && (!p.when || p.when.some((w) => during(w, now)));
+    return (!p.mobile || this.mobile) && (!p.spot || this.spots.has(p.spot)) && (!p.weak || this.weak) && !p.gone && !p.hold && !(this.level && p.deck && p.deck !== this.level) && this.fits(p) && (!p.when || p.when.some((w) => during(w, now)));
   }
 
   find() {
@@ -182,11 +276,13 @@ export class Engine {
         if (d < roughAhead) [rough, roughAhead] = [p, d];
       } else if (p.spot) {
         if (d < spotAhead) [spot, spotAhead] = [p, d];
-      } else if (p.mobile) {
+      } else if (p.mobile || this.aside(p)) {
         if (d < maybeAhead) [maybe, maybeAhead] = [p, d];
       } else if (d < nearestAhead) [front, nearestAhead] = [p, d];
     };
+    this.decked = false;
     for (const p of this.points) {
+      if (p.deck && !this.decked) this.decked = dist(this.lat, this.lon, p.lat, p.lon) < 3000;
       if (!this.wants(p, now)) continue;
       if (p.spot === "rail" && !p.roads) continue; // 不知道哪條路跨過鐵軌，旁邊平行的路會誤報
       const d = Math.max(0, dist(this.lat, this.lon, p.lat, p.lon) - (p.wide || 0));
@@ -195,7 +291,7 @@ export class Engine {
         nearest = d;
         near = p;
       }
-      if (this.head < 0 || d > AHEAD || (d >= (p.weak ? roughAhead : p.spot ? spotAhead : p.mobile ? maybeAhead : nearestAhead) && !p.roads)) continue;
+      if (this.head < 0 || d > AHEAD || (d >= (p.weak ? roughAhead : p.spot ? spotAhead : p.mobile || this.aside(p) ? maybeAhead : nearestAhead) && !p.roads)) continue;
       if (p.roads) {
         const left = this.along(p); // 沿著路還要開多遠
         if (left >= 0 && left <= (p.spot ? reachOf(p) : AHEAD)) keep(p, left);
@@ -217,7 +313,7 @@ export class Engine {
     }
     if (front && !front.mobile && nearestAhead <= this.alert) this.seen = { p: front, head: this.head };
     // 平交道和高乘載不是拍照的，跟測速各提醒各的，近的先。已經超速的話，測速的紅色警示不能被蓋掉。
-    const over = front && nearestAhead <= this.alert && this.limitOf(front) > 0 && this.kmh > this.limitOf(front);
+    const over = front && nearestAhead <= this.alert && !this.aside(front) && this.limitOf(front) > 0 && this.kmh > this.limitOf(front);
     if (spot && (apart(spot) ? !front || (spotAhead < nearestAhead && !over) : !covers(spot, spotAhead) && !this.covered(spot))) {
       front = spot;
       nearestAhead = spotAhead;
@@ -265,11 +361,17 @@ export class Engine {
 
   /** 這種車會不會遇到：只抓別種車的點，和這種車不能走的路，都不提醒。 */
   fits(p) {
+    if (p.lane === "moto" && (this.ride === "car" || this.ride === "heavy")) return false;
     if (p.only === "truck") return this.spots.has("truck");
     if (this.ride === "all") return true;
     if (this.ride === "car") return !p.only;
     if (this.ride === "heavy") return p.only !== "two" && p.road !== "free"; // 大型重機比照小型車，但不能上國道
     return !p.road;
+  }
+
+  /** 拍的是這種車平常不走的車道：照樣提醒，但不用這個速限判斷超速。 */
+  aside(p) {
+    return p.lane === "slow" ? this.ride === "car" || this.ride === "heavy" : p.lane === "fast" && this.ride === "moto";
   }
 
   limitOf(p) {
@@ -349,6 +451,57 @@ function roadOf(addr, limit) {
   return /國道|高速公路/.test(s) && !/國道\s*[3三]\s*號?甲/.test(addr) ? "free" : "fast"; // 國道3甲是快速公路
 }
 
+/** 測速點寫明只拍哪種車道：slow 慢車道、fast 快車道、moto 機車道。只是順便寫慢車道速限的不算。 */
+function laneOf(addr, dir, limit) {
+  const s = (addr + dir).replace(/(?:機[/／]?)?慢車道(?:速限|限速)/g, "");
+  if (/(?<!慢)機車道|機慢車專用/.test(s)) return "moto";
+  const slow = /慢車道/.test(s) && limit <= 60;
+  const fast = /快(?:車道|、慢車道)/.test(s);
+  return slow === fast ? "" : slow ? "slow" : "fast";
+}
+
+// 「51.1K至53.9K」「110k+960m至蘇澳鎮台9線108k+224m」「177至168.1公里」
+const UNIT = "\\s*(?:k(?:\\+([\\d.]+)m?)?|公里)?";
+const SPAN = new RegExp(`(\\d+(?:\\.\\d+)?)${UNIT}(?:主線|[\\u4e00-\\u9fff]{2,4}路口)?\\s*[至~-]\\s*(?:[\\u4e00-\\u9fff]{0,6}台\\d+[甲乙丙丁戊]?線)?(\\d+(?:\\.\\d+)?)${UNIT}`, "i");
+const plain = (s) => s.normalize("NFKC").replaceAll("臺", "台");
+
+/** 區間測速寫的里程：{ from, to, len }，前兩個是公里，len 是公尺；沒寫就是 undefined。 */
+export function span(addr) {
+  const s = plain(addr);
+  const m = SPAN.exec(s);
+  const km = (a, b) => Number(a) + Number(b ?? 0) / 1000;
+  const [from, to] = m && /k|公里/i.test(m[0]) ? [km(m[1], m[2]), km(m[3], m[4])] : [];
+  const said = /起點,\s*([\d.]+)\s*公里/.exec(s)?.[1];
+  const len = from === undefined ? Number(said ?? 0) * 1000 : Math.abs(to - from) * 1000;
+  return { from, to, len: len >= 300 && len <= 20000 ? Math.round(len) : 0 };
+}
+
+/** 是同一條路嗎：省道、市道、縣道看編號，其他看路名。 */
+const roadsIn = (s) => plain(s).match(/台\d+[甲乙丙丁戊]?|[市縣]道?\d{3}|[\u4e00-\u9fff]{2}(?:路|隧道|大橋)/g)?.map((x) => x.replace(/^[市縣]道?/, "")) ?? [];
+
+/** 幫每個區間起點找終點：名單上的終點，或對向的起點。里程要對得上，沒寫里程的看距離。 */
+function pair(points, ends) {
+  const starts = points.filter((p) => p.section && !p.spot);
+  const spots = [...starts.map((p) => ({ p, lat: p.lat, lon: p.lon, at: span(p.addr).from, on: roadsIn(p.addr) })),
+    ...ends.map((e) => ({ ...e, at: span(e.addr).to, on: roadsIn(e.addr) }))];
+  for (const p of starts) {
+    const { to, len } = span(p.addr);
+    if (len) p.len = len;
+    const on = roadsIn(p.addr);
+    let best = 1e9;
+    for (const e of spots) {
+      if (e.p === p || !on.some((r) => e.on.includes(r))) continue;
+      const d = dist(p.lat, p.lon, e.lat, e.lon);
+      const known = to !== undefined && e.at !== undefined;
+      if (known ? Math.abs(e.at - to) > 0.6 : !len || d < len * 0.6) continue;
+      if (d < Math.max(200, len * 0.25) || d > len * 1.05 + 200) continue;
+      if (p.heads && !p.heads.some((h) => diff(h, bearing(p.lat, p.lon, e.lat, e.lon)) <= 100)) continue;
+      const score = known ? Math.abs(e.at - to) * 1000 : 600 + Math.abs(len - d);
+      if (score < best) [best, p.to] = [score, { lat: e.lat, lon: e.lon }];
+    }
+  }
+}
+
 export function parse(text) {
   const [header, ...rows] = table(text.replace(/^\ufeff/, ""));
   if (!header) return [];
@@ -357,6 +510,7 @@ export function parse(text) {
     ["longitude", "latitude", "limit", "direct", "cityname", "address", "type", "item", "confidence", "source_type", "start_date", "hours"].map((k) => [k, col(k)]));
   if (at.longitude < 0 || at.latitude < 0) return [];
   const out = [];
+  const ends = [];
   for (const row of rows) {
     const get = (k) => row[at[k]] ?? "";
     let lon = number(get("longitude"));
@@ -368,12 +522,16 @@ export function parse(text) {
     const p = point(lat, lon, Number(/\d{2,3}/.exec(get("limit"))?.[0] ?? 0), get("direct"),
       addr.startsWith(city) ? addr : city + addr);
     const type = get("type");
-    if (type.includes("終點")) continue; // 只是區間測速的終點
+    if (type.includes("終點")) { // 只是區間測速的終點，不提醒，算平均車速用
+      ends.push({ lat, lon, addr });
+      continue;
+    }
     p.weak = get("confidence") === "低" || get("source_type").includes("民眾"); // 舊名單和民眾回報的，不一定還在
     p.spot = spotOf(type, get("item"), addr);
     p.when = hoursOf(get("hours"));
     p.only = p.spot !== "tech" ? "" : only(get("item"), (s) => s.includes("機車")) ? (get("item").includes("兩段式") ? "two" : "moto") : only(get("item"), (s) => s.includes("大型車")) ? "truck" : ""; // 只抓某一種車
     p.road = p.only || ["air", "bike"].includes(p.spot) ? "" : roadOf(p.addr, p.lim);
+    p.lane = laneOf(addr, p.dir, p.lim);
     p.start = get("start_date"); // 這天才開始開罰，之前只是宣導
     p.doubt = get("item").includes("未確認有鏡頭");
     if (p.spot) {
@@ -382,11 +540,13 @@ export function parse(text) {
       p.per = null;
       p.section = false;
       p.heads = turns(p.dir);
+      if (p.lane !== "moto") p.lane = "";
     }
     p.section ||= type.includes("區間");
     p.mobile = type.includes("移動"); // 警察常架設的地點，不一定有人在
     out.push(p);
   }
+  pair(out, ends);
   return out;
 }
 
@@ -468,6 +628,7 @@ export function join(points, roads) {
     const list = p.own ?? roads[key];
     const long = roads["=" + key];
     p.wide = 0;
+    p.deck = ["down", "up"][roads["^" + key]] ?? ""; // 上下兩層都有平行的路，這一支在哪一層
     if (!Array.isArray(list)) {
       p.roads = null;
       continue;
@@ -523,8 +684,8 @@ export function pace(m) {
 export const demo = () => [
   point(south(700), 120.5, 60, "北往南", "示範路段一"),
   { ...point(south(1400), 120.5, 0, "北往南", "示範路口一"), spot: "light" },
-  point(south(2300), 120.5, 90, "北往南(區間測速)", "示範路段二"),
+  { ...point(south(2300), 120.5, 90, "北往南(區間測速)", "示範路段二"), len: 850 },
   { ...point(south(3200), 120.5, 0, "北往南", "示範路口二"), spot: "tech" },
-  point(south(3800), 120.5, 50, "南北雙向", "示範路段三"),
+  { ...point(south(3800), 120.5, 50, "南北雙向", "示範路段三"), deck: "down" },
   { ...point(south(4400), 120.5, 60, "北往南", "示範路段四"), weak: true },
 ];

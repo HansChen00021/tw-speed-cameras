@@ -276,7 +276,7 @@ $("q").onkeydown = (e) => { if (e.key === "Enter") $("q").blur(); };
 
 loadBase(0, (base) => { paper.base = base; ground.draw(); layer.draw(); }, () => { $("load").hidden = false; }).then((at) => {
   $("load").hidden = at > 0;
-  if (!at) $("load").textContent = "道路下載失敗，連上網路後再打開";
+  if (!at) $("load").textContent = "道路下載失敗，請連網";
 });
 try {
   const [a, b, c, d, e] = await Promise.all([rows("cameras.csv"), ...["others.csv", "cameras-osm.csv", "crossings-osm.csv", "map-only.csv"].map((f) => rows(f).catch(() => [])), document.fonts.load("700 16px Overpass", "50").catch(() => {}),
@@ -287,5 +287,5 @@ try {
   $("say").hidden = true;
   buttons(); filter();
 } catch {
-  $("say").textContent = "讀不到測速點，連上網路後重新整理";
+  $("say").textContent = "讀不到測速點，請連網";
 }

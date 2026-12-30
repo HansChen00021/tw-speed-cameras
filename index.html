@@ -336,7 +336,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=map] #scene .rim { inset: 0; opacity: 0; box-shadow: inset 0 0 0 8px var(--g1), inset 0 0 72px 8px var(--g1); }
 :is([data-state=near], [data-state=over]) [data-style=map] #scene .rim { opacity: 1; animation: rim 1.7s ease-in-out infinite; }
 [data-state=over] [data-style=map] #scene .rim { animation-duration: 1.1s; }
+/* 接近時四周紅黃輪流閃，每秒不到 1 次；超速是整張紅色，不會看錯 */
+[data-state=near]:not([data-weak]) [data-style=map] #scene .rim { animation: none; box-shadow: inset 0 0 0 10px #ffc400, inset 0 0 72px 12px #ffc400; }
+[data-state=near]:not([data-weak]) [data-style=map] #scene .rim::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 10px #e0112f, inset 0 0 96px 24px #e0112f; animation: alarm 1.2s ease-in-out infinite; }
 @keyframes rim { 50% { opacity: .35; } }
+@keyframes alarm { 0%, 100% { opacity: 0; } 40%, 60% { opacity: 1; } }
 /* 出處一定要看得到；放在最底下的角落 */
 [data-style=map] #scene small { position: absolute; right: max(var(--m), env(safe-area-inset-right)); bottom: max(2px, calc(var(--below, env(safe-area-inset-bottom)) - var(--lift, 14px) - 6px)); font: 500 10px/14px -apple-system, sans-serif; color: var(--soft); }
 #drive[data-style=map] #gauge { pointer-events: none; transform: none !important; margin: 0 !important; }
@@ -464,11 +468,11 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 #sheet .line { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: 20px; }
 #sheet .line h3 { margin: 0; }
 #sheet .pick + .line { margin-top: 20px; }
-#sheet #more { width: 100%; text-align: left; }
-#sheet #more[aria-expanded=false] { margin-bottom: 0; }
-#more b { display: block; font-size: 18px; font-weight: 500; }
-#more .icon { width: 24px; height: 24px; color: var(--soft); transition: transform .15s; }
-#more[aria-expanded=true] .icon { transform: rotate(90deg); }
+#sheet :is(#more, #help) { width: 100%; text-align: left; }
+#sheet :is(#more, #help)[aria-expanded=false] { margin-bottom: 0; }
+:is(#more, #help) b { display: block; font-size: 18px; font-weight: 500; }
+:is(#more, #help) .icon { width: 24px; height: 24px; color: var(--soft); transition: transform .15s; }
+:is(#more, #help)[aria-expanded=true] .icon { transform: rotate(90deg); }
 #rest { padding-left: 16px; border-left: 2px solid var(--rule); }
 .pick .icon { display: block; width: 36px; height: 27px; margin: 0 auto 4px; stroke-width: 2; pointer-events: none; }
 .pick[data-key=car] button { min-height: 72px; font-size: 17px; }
@@ -484,6 +488,9 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 .pick [aria-pressed=true] { background: var(--blue); color: #fff; }
 #sheet .plain { margin-top: 0; font-size: 18px; background: var(--ctl); }
 #sheet .plain + .plain { margin-top: 12px; }
+.trio { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
+#sheet .trio .plain { margin-top: 0; }
+#sheet .trio + #forget { margin-top: 12px; }
 #sheet a.plain { display: grid; place-items: center; color: inherit; text-decoration: none; }
 #sheet .looks button { font-weight: 500; box-shadow: 0 0 0 1px var(--rule); }
 #sheet .looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px var(--blue); }
@@ -513,6 +520,10 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 #awake:empty { display: none; }
 .legend { list-style: none; padding: 0; margin: 12px 0; }
 .legend li { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.dot { flex: none; width: 20px; height: 20px; margin: 0 4px; border-radius: 10px; }
+.dot.near { background: #ffc60b; }
+.dot.over { background: #c8102e; }
+.dot.weak { background: #1f66d6; }
 a { color: inherit; }
 #toast button { margin: -6px -8px -6px 14px; padding: 6px 8px; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 /* 自己設的車速上限：數字閃 */
@@ -533,7 +544,8 @@ a { color: inherit; }
 .step button { width: 48px; height: 44px; border-radius: 12px; background: var(--ctl); font-size: 26px; line-height: 1; }
 .step b { min-width: 64px; text-align: center; font-size: 20px; }
 #book:empty { display: none; }
-#sheet #backup { margin-top: 16px; }
+#book:not(:empty) { margin-bottom: 16px; }
+#sheet p + #book:empty + .trio { margin-top: 12px; }
 #fragile { margin-top: 12px; }
 .tiny, #book select { flex: none; min-height: 44px; margin-left: 8px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--ctl); color: inherit; font: 600 17px system-ui, sans-serif; -webkit-appearance: none; appearance: none; }
 #book h3 { min-width: 0; margin-right: auto !important; }
@@ -555,10 +567,10 @@ a { color: inherit; }
     <h3>風格</h3>
     <div class="looks"></div>
     <button id="go" class="big">開始</button>
-    <button id="try" class="plain">看示範行車</button>
-    <p class="small soft">按「開始」後請允許定位。位置只在這支手機裡計算，不會上傳。之後打開會用上次的設定直接開始。</p>
-    <p id="install" class="small soft">按 Safari 的「分享」，再選「加入主畫面」。加好後趁有網路打開一次，之後沒網路也能用。</p>
-    <p class="small soft">行車前先架好手機，畫面要一直開在最前面，有語音播報。速限以現場標誌為準。</p>
+    <button id="try" class="plain">示範</button>
+    <p class="small soft">請允許定位。位置不會上傳。</p>
+    <p id="install" class="small soft">「分享」›「加入主畫面」，沒網路也能用。</p>
+    <p class="small soft">速限以現場標誌為準。</p>
   </div>
 </main>
 
@@ -616,49 +628,56 @@ a { color: inherit; }
     <section data-name="車種"><h3>我的車</h3>
       <div class="pick" data-key="car"><button value="0"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M6 17H3v-4.500l3.500-1.500L10 6h9.500l5 5 4.500 1.500V17h-3M12.500 17h7M15 6.500V11M7 11h17"/><circle cx="9.250" cy="17.500" r="2.750"/><circle cx="22.750" cy="17.500" r="2.750"/></svg>小客車</button><button value="1"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M10 17.500h8.500c0-4 1.500-6 4.500-6.500L21 4.500h-3.500M23 11l1.800 3.800M4 14.500c0-3 2-4.500 5-4.500h6.500v4c0 1.500.8 3.500 3 3.500M7.500 10V7.500h6"/><circle cx="7" cy="17.500" r="3"/><circle cx="25.500" cy="17.500" r="3"/></svg>機車</button><button value="2"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><circle cx="6.500" cy="16.500" r="4.250"/><circle cx="25.500" cy="16.500" r="4.250"/><path d="M6.500 16.500l5-4.500h9M25.500 16.500L21.500 7.500l-3.500-1.500M2.500 8.500l6 .5 3 2.500M11.500 9.500c2-2.800 5.500-3.300 10-2l2 4.500-4 4.500h-6l-2-4.500"/></svg>重機</button><button value="3"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M16 3.500l11 5.250-11 5.250L5 8.750ZM5 13l11 5.250L27 13M5 17.250l11 5.250 11-5.250"/></svg>全車種</button></div>
     </section>
-    <section data-name="提醒"><h3>提前多遠提醒<small>自動會看車速，大約提早 25 秒</small></h3>
+    <section data-name="提醒"><h3>提醒距離</h3>
       <div class="pick" data-key="alert"><button value="0">自動</button><button value="300">300 公尺</button><button value="500">500 公尺</button><button value="1000">1 公里</button></div>
-      <div class="line"><h3 id="voice-name">語音播報</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
-      <div class="line"><h3 id="beep-name">接近提示音<small>越近嗶得越快</small></h3><button id="hear" class="tiny">試聽</button></div>
+      <div class="line"><h3 id="voice-name">語音</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
+      <div class="line"><h3 id="beep-name">提示音</h3><button id="hear" class="tiny">試聽</button></div>
       <div class="pick" data-key="beep" role="group" aria-labelledby="beep-name"><button value="0">關</button><button value="2">小</button><button value="1">中</button><button value="3">大</button></div>
-      <div class="line"><h3 id="weak-name">未確認的點<small>可能已拆除，打開會加入地圖和提醒</small></h3><button id="weak" class="switch" role="switch" aria-labelledby="weak-name"></button></div>
-      <div class="line"><h3 id="rough-name">大概位置的點<small>只知道哪條路或哪一帶，開進去提醒一次</small></h3><button id="rough" class="switch" role="switch" aria-labelledby="rough-name"></button></div>
-      <button id="more" class="line" aria-expanded="false" aria-controls="rest"><span><b>更多提醒</b><small id="more-on"></small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="line"><h3 id="weak-name">未確認</h3><button id="weak" class="switch" role="switch" aria-labelledby="weak-name"></button></div>
+      <div class="line"><h3 id="rough-name">大概位置</h3><button id="rough" class="switch" role="switch" aria-labelledby="rough-name"></button></div>
+      <button id="more" class="line" aria-expanded="false" aria-controls="rest"><b>更多</b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div id="rest" hidden>
       <div class="line"><h3 id="mobile-name">移動測速</h3><button id="mobile" class="switch" role="switch" aria-labelledby="mobile-name"></button></div>
       <div class="line"><h3 id="spots-name">科技執法、闖紅燈</h3><button id="spots" class="switch" role="switch" aria-labelledby="spots-name"></button></div>
       <div class="line"><h3 id="rail-name">平交道</h3><button id="rail" class="switch" role="switch" aria-labelledby="rail-name"></button></div>
-      <div class="line"><h3 id="hov-name">高乘載管制<small id="hov-when"></small></h3><button id="hov" class="switch" role="switch" aria-labelledby="hov-name"></button></div>
-      <div class="line"><h3 id="moto-name">空品車辨、自行車道<small>沒定檢、騎進自行車道</small></h3><button id="moto" class="switch" role="switch" aria-labelledby="moto-name"></button></div>
-      <div class="line"><h3 id="truck-name">大貨車禁行<small>大貨車、砂石車</small></h3><button id="truck" class="switch" role="switch" aria-labelledby="truck-name"></button></div>
-      <div class="line"><h3 id="weigh-name">動態地磅<small>大貨車</small></h3><button id="weigh" class="switch" role="switch" aria-labelledby="weigh-name"></button></div>
+      <div class="line"><h3 id="hov-name">高乘載<small id="hov-when"></small></h3><button id="hov" class="switch" role="switch" aria-labelledby="hov-name"></button></div>
+      <div class="line"><h3 id="moto-name">空品、自行車道</h3><button id="moto" class="switch" role="switch" aria-labelledby="moto-name"></button></div>
+      <div class="line"><h3 id="truck-name">大貨車禁行</h3><button id="truck" class="switch" role="switch" aria-labelledby="truck-name"></button></div>
+      <div class="line"><h3 id="weigh-name">地磅</h3><button id="weigh" class="switch" role="switch" aria-labelledby="weigh-name"></button></div>
       <div class="line"><h3 id="noise-name">聲音照相</h3><button id="noise" class="switch" role="switch" aria-labelledby="noise-name"></button></div>
-      <div class="line"><h3 id="other-name">其他照相<small>停車格、欠稅、亂丟垃圾</small></h3><button id="other" class="switch" role="switch" aria-labelledby="other-name"></button></div>
-      <div class="line"><h3 id="quiet-name">沒超速就不出聲<small>測速點照樣變黃，超速才講</small></h3><button id="quiet" class="switch" role="switch" aria-labelledby="quiet-name"></button></div>
-      <div class="line"><h3 id="fast-name">車速提醒<small>開超過就講一聲</small></h3><div class="step" role="group" aria-labelledby="fast-name"><button value="-10" aria-label="降低">−</button><b id="fast" aria-live="polite"></b><button value="10" aria-label="提高">+</button></div></div>
+      <div class="line"><h3 id="other-name">停車格、欠稅、垃圾</h3><button id="other" class="switch" role="switch" aria-labelledby="other-name"></button></div>
+      <div class="line"><h3 id="quiet-name">超速才出聲</h3><button id="quiet" class="switch" role="switch" aria-labelledby="quiet-name"></button></div>
+      <div class="line"><h3 id="fast-name">車速上限</h3><div class="step" role="group" aria-labelledby="fast-name"><button value="-10" aria-label="降低">−</button><b id="fast" aria-live="polite"></b><button value="10" aria-label="提高">+</button></div></div>
       </div>
     </section>
-    <section data-name="日夜配色"><h3>日夜配色</h3>
+    <section data-name="日夜"><h3>日夜</h3>
       <div class="pick" data-key="night"><button value="0">自動</button><button value="1">白天</button><button value="2">夜晚</button></div>
     </section>
-    <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><button id="update" class="plain">立即更新測速點</button><button id="show" class="plain">在地圖上看全部</button><button id="import" class="plain">匯入自己的檔案</button><input id="file" type="file" accept=".csv,text/csv,text/plain" hidden><p id="mine" class="small soft"></p><button id="forget" class="plain" hidden>移除自己匯入的</button></section>
-    <section data-name="我的點"><h3>我的點</h3><p class="small soft">看到新的測速，按行車畫面右上角的圖釘存下。提醒時按同一個按鈕，以後不再提醒那一支。都只存在這支手機。</p><div id="book"></div><button id="backup" class="plain">備份</button><button id="restore" class="plain">還原</button><input id="saved" type="file" accept=".json,application/json" hidden><p id="fragile" class="small soft">在 Safari 裡超過 7 天沒打開這個網頁，存的點可能會被清掉。先備份，加入主畫面後再還原。</p></section>
-    <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><button id="project" class="plain">HUD 抬頭顯示</button><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
-    <section data-name="說明" class="small soft">
-    <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。科技執法和闖紅燈照相 200 公尺內才提醒，只變黃，不看車速。選了車種，就不會提醒只抓別種車的點：機車不提醒國道和快速道路，重機（250 cc 以上）不提醒國道，全車種都提醒。嫌吵可以在「更多提醒」關掉，每種車分開記。「未確認的點」來自舊名單和民眾回報，打開才會出現在地圖上並提醒，接近時變藍色，超速一樣變紅。「大概位置的點」公告只寫了路名或範圍，開進那條路或那一帶時提醒 15 秒，不會顯示距離。</p>
+    <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><div class="trio"><button id="update" class="plain">更新</button><button id="show" class="plain">地圖</button><button id="import" class="plain">匯入</button></div><input id="file" type="file" accept=".csv,text/csv,text/plain" hidden><p id="mine" class="small soft"></p><button id="forget" class="plain" hidden>移除匯入</button></section>
+    <section data-name="我的點"><h3>我的點</h3><p class="small soft">按右上角圖釘存點</p><div id="book"></div><div class="trio"><button id="backup" class="plain">備份</button><button id="restore" class="plain">還原</button></div><input id="saved" type="file" accept=".json,application/json" hidden><p id="fragile" class="small soft">7 天沒打開可能被清掉，請先備份</p></section>
+    <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><div class="trio"><button id="project" class="plain">HUD</button><button id="demo" class="plain">示範</button><button id="stop" class="plain">結束</button></div></section>
+    <section data-name="說明">
+    <button id="help" class="line" aria-expanded="false" aria-controls="guide"><b>說明</b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="guide" class="small soft" hidden>
     <ul class="legend">
-      <li><svg class="icon" aria-hidden="true" viewBox="22 0 30 28"><path class="fill" stroke="none" opacity=".25" d="M26 20h4v5h-4zM32 15h4v10h-4zM38 10h4v15h-4zM44 5h4v20h-4z"/><path d="M28 6L48 26"/></svg>沒有 GPS 訊號，車速會顯示 0，訊號回來自動恢復</li>
-      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/></svg>測速點是最新的</li>
-      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="bad" d="M14 11.800v4.400M14 19v.01"/></svg>沒更新成功或太舊，看上面的「測速點」</li>
-      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="ok" d="M18 10.500a5 5 0 0 1 0 7M21 7.500a9.500 9.500 0 0 1 0 13"/></svg>語音已開啟</li>
-      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="bad" d="M18.500 11l6 6M24.500 11l-6 6"/></svg>還沒有聲音，點一下畫面就會開</li>
-      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>螢幕會自動鎖定，點一下畫面保持常亮。停 15 分鐘以上也會這樣，開車前點一下</li>
+      <li><i class="dot near"></i>接近</li>
+      <li><i class="dot over"></i>超速</li>
+      <li><i class="dot weak"></i>不確定有沒有</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="22 0 30 28"><path class="fill" stroke="none" opacity=".25" d="M26 20h4v5h-4zM32 15h4v10h-4zM38 10h4v15h-4zM44 5h4v20h-4z"/><path d="M28 6L48 26"/></svg>沒有 GPS</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/></svg>資料最新</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="bad" d="M14 11.800v4.400M14 19v.01"/></svg>資料太舊，按「更新」</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="ok" d="M18 10.500a5 5 0 0 1 0 7M21 7.500a9.500 9.500 0 0 1 0 13"/></svg>語音已開</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="bad" d="M18.500 11l6 6M24.500 11l-6 6"/></svg>沒聲音，點一下畫面</li>
+      <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>螢幕會自己關，點一下畫面</li>
     </ul>
-    <p>距離大多沿著道路計算。上下兩層都有路的地方，GPS 分不出你在哪一層，兩邊都會提醒；按右上角的「我在平面」或「我在高架」，就只提醒那一層，離開那段路會自動恢復。只拍慢車道的測速點，開車時照樣提醒，但不會變紅。車速來自 GPS，通常比儀表板低一點。「常有移動測速」是警方公告過的取締地點，位置由地址推算，不一定有人在。速限以現場標誌為準，請停車時再操作。</p>
-    <p>接近測速點、超速，還有開過測速點時都會播報，移動測速開過去不會講。開過區間測速的起點，會顯示平均車速和剩下的距離，平均超過速限變紅。平均是用 GPS 算的，只能參考，隧道裡沒有訊號時不會顯示。</p>
-    <p>嫌吵時點一下提醒的卡片，那一支就先不出聲，再點一下恢復；下一支照常。每天走同一條路，可以在「更多提醒」打開「沒超速就不出聲」。開車時如果正在看設定，前方有新的提醒會自動回到車速。</p>
-    <p>聽不到語音時，先把 iPhone 的靜音模式關掉，再調高音量。語音由微軟的「曉臻」合成，存在手機裡，沒網路也會播。</p>
-    <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），以及機關公告、新聞和取得授權的民間資料，<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。道路路線和一部分未確認的點來自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>，採 ODbL 授權。數字字型 <a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a> 和 <a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>，採 SIL Open Font License 1.1。</p>
+    <p>測速照上面選的距離提醒，科技執法和闖紅燈 200 公尺，高乘載 500 公尺。</p>
+    <p>未確認：舊名單和民眾回報，可能已拆。大概位置：只知道哪條路，開進去提醒 15 秒。</p>
+    <p>點提醒卡片，這一支不出聲。提醒時按圖釘，以後不再提醒。</p>
+    <p>聽不到聲音，先關 iPhone 靜音模式。</p>
+    <p>車速和區間平均來自 GPS，僅供參考。速限以現場標誌為準，停車再操作。</p>
+    <p>資料：政府開放資料（政府資料開放授權條款第 1 版）、機關公告、新聞和取得授權的民間資料，<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。道路和部分測速點 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL）。語音：微軟曉臻。</p>
+    <p>字型：<a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>、<a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>（SIL OFL 1.1）</p>
+    </div>
     </section>
   </div>
 </div>

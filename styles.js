@@ -38,7 +38,7 @@ const race = {
       ${steps((v) => (v % 20 ? v % 10 ? line(a(v), 180, 168, 196, "soft", 2.5) : line(a(v), 180, 160, 196, "ink", 4)
         : line(a(v), 180, 152, 196, "ink", 7) + numeral(a(v), 127, 196, 31, v)))}
       <text class="num" x="200" y="335" font-size="98"></text>
-      <text class="cjk" x="200" y="361" font-size="16">公里 / 小時</text>
+      <text class="cjk" x="200" y="361" font-size="16">km/h</text>
       <g class="needle"><path d="M200 22L206.5 196L204 240H196L193.5 196Z" fill="var(--needle)"/></g>
       <circle cx="200" cy="196" r="19" fill="var(--rim)"/><circle cx="200" cy="196" r="7" fill="var(--rim2)"/>
       <path class="bug" d="M200 33L189 10H211Z" fill="var(--zone)" stroke="var(--face)" stroke-width="3"/>`;
@@ -60,7 +60,7 @@ const lcd = {
     }).join("");
     const scale = steps((v) => (v === MAX ? "" : // 最後一格放不下 140
       `<text x="${round(4 + (v / STEP) * 14.05)}" y="135" font-size="18"${v ? "" : ' style="text-anchor:start"'}>${v}</text>`), 20);
-    return `<text class="cjk" x="4" y="24" font-size="21" style="text-anchor:start">公里 / 小時</text>${bars}${scale}
+    return `<text class="cjk" x="4" y="24" font-size="21" style="text-anchor:start">km/h</text>${bars}${scale}
       <text class="ghost" x="398" y="362" font-size="212">888</text><text class="num" x="398" y="362" font-size="212"></text>`;
   },
 };
@@ -75,7 +75,7 @@ const sign = {
     const dash = Array.from({ length: CELLS }, (_, i) =>
       `<path class="cell" d="${arc(a(i * STEP) + 1.4, a((i + 1) * STEP) - 1.4, 178, 200)}" fill="none" stroke-width="30"/>`).join("");
     return `${dash}<text class="num" x="200" y="252" font-size="158"></text>
-      <text class="cjk" x="200" y="300" font-size="25">公里 / 小時</text>
+      <text class="cjk" x="200" y="300" font-size="25">km/h</text>
       <text x="92" y="362" font-size="24">0</text><text x="306" y="362" font-size="24">${MAX}</text>`;
   },
 };
@@ -92,7 +92,7 @@ const simple = {
       <path class="zone" fill="none" stroke="var(--zone)" stroke-width="12"/>
       <path class="needle" d="M200 11L210 47H190Z" fill="var(--needle)" stroke="var(--bg)" stroke-width="7" paint-order="stroke"/>
       <text class="num" x="200" y="238" font-size="122"></text>
-      <text class="cjk" x="200" y="274" font-size="19">公里 / 小時</text>`;
+      <text class="cjk" x="200" y="274" font-size="19">km/h</text>`;
   },
   zone(limit) {
     return arc(this.angle(limit), this.angle(MAX), 191, 200);
@@ -130,7 +130,7 @@ const tesla = {
         ${fade("l", [[0, "lane", 0], [0.2, "lane", 1], [0.85, "lane", 1], [1, "lane", 0]])}${fade("b", [[0, "car", 1], [0.55, "car", 1], [1, "car2", 1]])}${fade("g", [[0, "glass2", 1], [1, "glass", 1]])}
         <radialGradient id="${id}s"><stop offset=".5" stop-opacity=".42"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>
       <text class="num" x="200" y="122" font-size="156"></text>
-      <text class="cjk" x="200" y="153" font-size="19">公里 / 小時</text>
+      <text class="cjk" x="200" y="153" font-size="19">km/h</text>
       <path d="M62 173H338" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
       <path class="zone" fill="none" stroke="var(--zone)" stroke-width="5" stroke-linecap="round" opacity=".5"/>
       <path class="run" pathLength="1" d="M62 173H338" stroke="var(--path)" stroke-width="5" stroke-linecap="round"/>
@@ -174,7 +174,7 @@ const f1 = {
     return `<rect x="0" y="6" width="400" height="52" rx="14" fill="var(--rim)"/>${lamps}${scale}
       <text class="num" transform="translate(196 262) skewX(-9)" x="0" y="0" font-size="196"></text>
       <g transform="translate(52 0) skewX(-9)"><path d="M0 306H190V338H0Z" fill="var(--ink)"/><g fill="var(--ink)">${flag}</g></g>
-      <text class="cjk" x="98" y="329" font-size="20" style="fill:var(--bg)">公里 / 小時</text>`;
+      <text class="cjk" x="98" y="329" font-size="20" style="fill:var(--bg)">km/h</text>`;
   },
 };
 
@@ -196,7 +196,7 @@ const scifi = {
       <g class="spin">${ring(119, [[-60, 38], [60, 158], [180, 278]], 5, "soft")}</g>
       <g class="back">${ring(110, [[-20, 10], [70, 100], [160, 190], [250, 280]], 9, "line")}</g>
       <text class="num" x="200" y="230" font-size="104"></text>
-      <text class="cjk" x="200" y="266" font-size="19">公里 / 小時</text>
+      <text class="cjk" x="200" y="266" font-size="19">km/h</text>
       <g class="bug"><path d="${notch}" stroke="var(--bg)" stroke-width="13"/><path d="${notch}" stroke="var(--zone)" stroke-width="6"/></g>`;
   },
   pivot: 200,
@@ -234,7 +234,7 @@ const gta = {
   draw() {
     const stars = [0, 1, 2, 3, 4, 5].map((i) => star(100 + i * 40, 26, 16)).join("");
     return `<g class="stars">${stars}</g><text class="num" x="200" y="236" font-size="196"></text>
-      <text class="cjk" x="200" y="274" font-size="21">公里 / 小時</text>
+      <text class="cjk" x="200" y="274" font-size="21">km/h</text>
       <path d="M56 306H344" stroke="var(--off)" stroke-width="8" stroke-linecap="round"/>
       <path class="zone" fill="none" stroke="var(--zone)" stroke-width="8" stroke-linecap="round" opacity=".6"/>
       <path class="run" pathLength="1" d="M56 306H344" stroke="var(--path)" stroke-width="8" stroke-linecap="round"/>
@@ -257,7 +257,7 @@ const map = {
   name: "地圖",
   view: "0 0 156 126",
   scene: '<canvas></canvas><i class="cover"></i><i class="rim"></i><canvas></canvas><nav><button>馬祖</button><button>金門</button><button>澎湖</button></nav><small>© OpenStreetMap contributors</small>',
-  draw: () => `<text class="num" x="78" y="84" font-size="88"></text><text class="cjk" x="78" y="111" font-size="17">公里 / 小時</text>`,
+  draw: () => `<text class="num" x="78" y="84" font-size="88"></text><text class="cjk" x="78" y="111" font-size="17">km/h</text>`,
   size: (s) => (s.length > 2 ? 74 : 88),
   mini: () => {
     const at = (lat, lon) => `${round(100 + (lon - 120.95) * 36)} ${round(76 - (lat - 23.6) * 39.500)}`;

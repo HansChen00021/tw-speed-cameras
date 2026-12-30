@@ -65,6 +65,8 @@ export class Engine {
   zone = null; // 正在開的區間測速，GPS 斷了也留著
   ended = null; // 剛開完的區間：{ p, kmh, at }
   gate = null; // 快要開過的區間起點
+  lit = null; // 最後一次在提醒的那一支
+  busy = 0; // 最後一次提醒確認過的測速點，是什麼時候
 
   constructor() {
     this.reset();
@@ -268,13 +270,13 @@ export class Engine {
     let spot = null; // 科技執法和闖紅燈，測速優先
     let spotAhead = 1e12;
     const now = this.now || Date.now();
-    let rough = null; // 未確認和大概位置的，其他的都優先
+    let rough = null; // 未確認的，其他的都優先
     let roughAhead = 1e12;
     const keep = (p, d) => {
       // 已經開在一長段路裡面：排在提醒距離的最後面，前方真的有一支時先提醒那支。
       p.inside = !!p.wide && d <= 0;
       if (p.inside) d = (p.spot ? reachOf(p) : this.alert) - 1;
-      if (p.weak || p.hint) {
+      if (p.weak) {
         if (d < roughAhead) [rough, roughAhead] = [p, d];
       } else if (p.spot) {
         if (d < spotAhead) [spot, spotAhead] = [p, d];
@@ -282,12 +284,13 @@ export class Engine {
         if (d < maybeAhead) [maybe, maybeAhead] = [p, d];
       } else if (d < nearestAhead) [front, nearestAhead] = [p, d];
     };
+    const vague = []; // 開在上面的大概位置
     this.decked = false;
     for (const p of this.points) {
       if (p.deck && !this.decked) this.decked = dist(this.lat, this.lon, p.lat, p.lon) < 3000;
       if (!this.wants(p, now)) continue;
       if (p.hint) {
-        if (this.entered(p, now)) keep(p, 0);
+        if (this.entered(p, now)) vague.push(p);
         continue;
       }
       if (p.spot === "rail" && !p.roads) continue; // 不知道哪條路跨過鐵軌，旁邊平行的路會誤報
@@ -328,18 +331,49 @@ export class Engine {
       front = rough;
       nearestAhead = roughAhead;
     }
-    if (!near) return null;
-    if (!front) return { p: near, d: nearest, ahead: false };
-    return { p: front, d: front.inside ? 0 : nearestAhead, ahead: true, inside: !!front.inside };
+    const hit = this.steady(front ? { p: front, d: front.inside ? 0 : nearestAhead, ahead: true, inside: !!front.inside } : near && { p: near, d: nearest, ahead: false }, now);
+    const hint = this.hinted(vague, hit, now);
+    return hint ? { p: hint, d: 0, ahead: true, inside: true } : hit;
   }
 
-  /** 只知道在哪條路、哪一帶：開進去時提醒 15 秒，不要一路亮著。離開兩分鐘以上再進來才重新算。 */
+  live(hit) {
+    return !!hit?.ahead && hit.d <= (hit.p.spot ? reachOf(hit.p) : this.alert);
+  }
+
+  /** GPS 飄一下，正在提醒的那支會斷 1、2 秒：先接著提醒，畫面才不會一閃一閃。開過了或轉彎了就不留。 */
+  steady(hit, now) {
+    if (this.live(hit)) {
+      this.lit = { ...hit, at: now, lat: this.lat, lon: this.lon, head: this.head };
+      return hit;
+    }
+    const { lit } = this;
+    if (!lit || now - lit.at > 3000 || diff(lit.head, this.head) > 45 || !this.points.includes(lit.p) || !this.wants(lit.p, now)) return hit;
+    const left = lit.d - dist(this.lat, this.lon, lit.lat, lit.lon);
+    return left > 30 ? { p: lit.p, d: left, ahead: true, inside: false } : hit;
+  }
+
+  /** 大概位置的提醒 15 秒。正在提醒、快要提醒或剛提醒完確認過的測速點時先等一等，不然藍色和黃色會輪流閃。 */
+  hinted(vague, hit, now) {
+    if (this.live(hit)) {
+      this.busy = now;
+      for (const p of vague) if (p.from) p.from = 1; // 亮到一半被蓋掉的，不再回來
+      return null;
+    }
+    const on = vague.find((p) => p.from);
+    if (on) return on;
+    const soon = hit?.ahead && hit.d <= (hit.p.spot ? reachOf(hit.p) : this.alert) + (this.kmh / 3.6) * 15;
+    if (!vague.length || soon || now - this.busy < 5000) return null;
+    for (const p of vague) p.from = now; // 同時開在好幾個裡面，只算一次
+    return vague[0];
+  }
+
+  /** 只知道在哪條路、哪一帶：開在裡面，而且這一趟還沒提醒滿 15 秒。離開兩分鐘以上再進來才重新算。 */
   entered(p, now) {
     if (this.head < 0 || dist(this.lat, this.lon, p.lat, p.lon) > p.wide + 60) return false;
     if (p.roads ? this.along(p) < 0 : p.heads && !p.heads.some((h) => diff(h, this.head) <= 75)) return false;
-    if (!(now - p.last < 120000)) p.from = now;
+    if (!(now - p.last < 120000)) p.from = 0;
     p.last = now;
-    return now - p.from < 15000;
+    return !p.from || now - p.from < 15000;
   }
 
   /** 同一個路口的測速點剛提醒過，就不另外提醒。 */

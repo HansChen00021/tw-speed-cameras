@@ -126,7 +126,7 @@ function failed(e) {
   if (e.code === 1) {
     store.set("used", 0); // 下次打開先停在開始畫面
     leave();
-    warn("沒有定位權限。請到 iPhone「設定 › 隱私權與安全性 › 定位服務」，確認已經打開，再把「Safari 網站」設成「使用 App 期間」，並打開「精確位置」。回來再按「開始」。");
+    warn("沒有定位權限。「設定 › 隱私權與安全性 › 定位服務 › Safari 網站」選「使用 App 期間」，打開「精確位置」。");
   }
 }
 
@@ -188,13 +188,13 @@ function letSleep() {
   wake = null;
 }
 
-const TAP = "點一下畫面，保持常亮";
+const TAP = "點一下畫面";
 
 function wakeNote(now) {
-  if (!canWake) return "自動鎖定請設成「永不」";
+  if (!canWake) return "自動鎖定改成「永不」";
   if (wake) darkSince = 0;
   else darkSince ||= now;
-  if (resting(now)) return "停很久了，開車前點一下畫面";
+  if (resting(now)) return "開車前點一下畫面";
   return darkSince && now - darkSince > 3000 ? TAP : "";
 }
 
@@ -380,9 +380,9 @@ async function update(byHand) {
     } catch {
       // 手機空間不足或無痕模式：這次照樣能用，只是存不下來。
     }
-    if (byHand) toast(`測速點已更新，共 ${comma(count.sure)} 個`);
+    if (byHand) toast(`已更新，${comma(count.sure)} 個`);
   } catch (e) {
-    if (e.message !== "連不到網路") note = saved.length ? `更新失敗，沿用 ${day(dataAt)} 的測速點` : "測速點下載失敗";
+    if (e.message !== "連不到網路") note = saved.length ? `更新失敗，沿用 ${day(dataAt)}` : "下載失敗";
     if (byHand) toast(`更新失敗：${e.message}`);
   }
   clearTimeout(timer);
@@ -400,16 +400,16 @@ async function bring(file) {
     s = new TextDecoder("big5").decode(raw);
   }
   const points = parse(s);
-  if (!points.length) return toast("讀不到測速點，要有 Longitude 和 Latitude 欄位的 CSV");
+  if (!points.length) return toast("要有 Longitude 和 Latitude 欄位");
   more[OWN] = points;
   ownText = s;
   mount();
   render();
   try {
     await (await openStore()).put(OWN, new Response(s));
-    toast(`已匯入 ${comma(points.length)} 個，只存在這支手機`);
+    toast(`已匯入 ${comma(points.length)} 個`);
   } catch {
-    toast(`已匯入 ${comma(points.length)} 個，但手機存不下來，關掉就沒了`);
+    toast(`已匯入 ${comma(points.length)} 個，手機存不下，關掉就沒了`);
   }
 }
 
@@ -419,7 +419,7 @@ async function forget() {
   mount();
   render();
   await (await openStore()).delete(OWN);
-  toast("已移除自己匯入的檔案");
+  toast("已移除");
 }
 
 const comma = (n) => n.toLocaleString("en-US");
@@ -434,8 +434,8 @@ function day(ms) {
 const when = (ms) => `${day(ms)} ${new Date(ms).toTimeString().slice(0, 5)}`;
 
 function dataLabel() {
-  if (!saved.length) return loading ? "正在下載測速點" : "尚無測速點，請連上網路";
-  return Date.now() - dataAt > OLD ? `測速點是 ${day(dataAt)} 的，可能過期` : `測速點 ${day(dataAt)} 更新`;
+  if (!saved.length) return loading ? "下載中" : "沒有測速點，請連網";
+  return Date.now() - dataAt > OLD ? `${day(dataAt)} 的資料，太舊了` : `${day(dataAt)} 更新`;
 }
 
 // ---- 自己存的點、隱藏誤報：都只留在這支手機 ----
@@ -463,8 +463,8 @@ function changed() {
 
 /** 看到新的測速，存下現在的位置和方向。 */
 function keepHere() {
-  if (!engine.has || engine.head < 0) return toast("車子開動後才能存");
-  if (mode === "demo") return toast("示範行車不會真的存下");
+  if (!engine.has || engine.head < 0) return toast("開動後才能存");
+  if (mode === "demo") return toast("示範不會存");
   let near = null;
   let best = 1e9;
   for (const p of saved) {
@@ -475,7 +475,7 @@ function keepHere() {
   mine = [...mine, m];
   fresh = m;
   changed();
-  toast("已存下這裡", () => {
+  toast("已存", () => {
     mine = mine.filter((x) => x !== m);
     changed();
   });
@@ -483,14 +483,14 @@ function keepHere() {
 
 /** 按「這裡沒有」：以後不再提醒這一支；自己存的就刪掉。 */
 function dismiss(p) {
-  if (mode === "demo") return toast("示範行車不會真的隱藏");
+  if (mode === "demo") return toast("示範不會存");
   const before = [mine, gone];
   if (p.mine) mine = mine.filter((m) => m !== p.mine);
   else gone = [...gone, { lat: p.lat, lon: p.lon, kind: kindOf(p), dir: p.dir, name: `${p.spot ? SPOTS[p.spot] : p.section ? "區間測速" : p.mobile ? "移動測速" : "固定測速"}${p.lim ? `，限 ${p.lim}` : ""}`, addr: p.addr, at: Date.now() }];
   lately = null;
   alerted = null;
   changed();
-  toast("不再提醒這一支", () => {
+  toast("不再提醒", () => {
     [mine, gone] = before;
     changed();
   });
@@ -530,7 +530,7 @@ async function backup() {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  toast("已存成備份檔");
+  toast("已備份");
 }
 
 /** 跟現在的合在一起，不會蓋掉手機裡已經有的點。每一筆都檢查過才收。 */
@@ -563,7 +563,7 @@ async function restore(file) {
   mine = [...mine, ...add];
   gone = [...gone, ...hide];
   apply();
-  toast(`已還原設定${add.length ? `、自存 ${add.length} 個` : ""}${hide.length ? `、不提醒 ${hide.length} 個` : ""}${own ? "、匯入的檔案" : ""}`, () => {
+  toast(`已還原${add.length ? `、自存 ${add.length} 個` : ""}${hide.length ? `、不提醒 ${hide.length} 個` : ""}${own ? "、匯入的檔案" : ""}`, () => {
     [mine, gone] = before;
     for (const [key, v] of Object.entries(before[2])) Number.isNaN(v) ? store.drop(key) : store.set(key, v);
     if (own) forget();
@@ -604,7 +604,7 @@ function book() {
         changed();
       }));
     }),
-    ...gone.map((g) => row(`不提醒：${g.name}`, g.addr, button("恢復", () => {
+    ...gone.map((g) => row(`不提醒 ${g.name}`, g.addr, button("恢復", () => {
       gone = gone.filter((x) => x !== g);
       changed();
     }))));
@@ -759,7 +759,7 @@ function render() {
     hit = engine.find();
     if (!hit) {
       a = "只顯示車速";
-      b = "連上網路後會自動下載測速點。";
+      b = "沒有測速點，請連網";
     } else if (!hit.ahead) {
       hit = null; // 前面沒有就什麼都不寫，錶盤移到正中間
       a = b = "";
@@ -793,10 +793,10 @@ function render() {
     text("limit", limit > 0 ? String(limit) : "？");
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
-    const [lead, name] = hit.p.mine ? ["前方", "自存測速"]
-      : aside ? [hit.p.mobile ? "常有" : "前方", hit.p.lane === "slow" ? "慢車道測速" : "快車道測速"]
-      : { fixed: ["前方", "固定測速"], section: ["前方", "區間測速"], mobile: ["常有", "移動測速"] }[kindOf(hit.p)] ?? ["前方", SPOTS[spot].replace("亂丟", "")];
-    const words = hit.p.doubt ? "未確認有鏡頭" : (weak ? "可能有" : soon(hit.p) ? "宣導中" : lead) + name; // 還沒開罰的寫宣導中
+    const name = hit.p.mine ? "自存測速"
+      : aside ? (hit.p.lane === "slow" ? "慢車道測速" : "快車道測速")
+      : { fixed: "固定測速", section: "區間測速", mobile: "移動測速" }[kindOf(hit.p)] ?? SPOTS[spot].replace("亂丟", "").replace("管制", "");
+    const words = hit.p.doubt || weak ? `${name}？` : soon(hit.p) ? `宣導 ${name}` : name; // 問號是不確定有沒有；還沒開罰的寫宣導
     text("lead", words);
     $("lead").classList.toggle("long", words.length > 6); // 多一個字，字要小一點才放得下
     text("dist", hit.inside ? { 只有路段: "這條路" }[hit.p.hint] ?? (hit.p.hint ? "這一帶" : "路段中") : metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
@@ -830,14 +830,13 @@ function render() {
   icon("net", !loading, stale, note || dataLabel());
   icon("sound", store.get("voice", 1), mute, mute ? "還沒有聲音，點一下畫面開啟" : "語音已開啟");
   icon("lock", !!sleepy, true, sleepy);
-  text("top", mode === "demo" ? "示範行車" : "");
+  text("top", mode === "demo" ? "示範" : "");
   text("clock", new Date(now).toTimeString().slice(0, 5));
-  text("ready", saved.length ? `${comma(count.sure)} 個測速點，${day(dataAt)} 更新` : dataLabel());
-  text("data", loading ? "正在更新" : [saved.length ? `共 ${comma(count.sure)} 個${count.spots ? `，另有科技執法和闖紅燈 ${comma(count.spots)} 個` : ""}${count.rest ? `、其他執法 ${comma(count.rest)} 個` : ""}${count.rail ? `、平交道 ${comma(count.rail)} 個` : ""}${count.weak ? `、未確認 ${comma(count.weak)} 個` : ""}${count.hint ? `、大概位置 ${comma(count.hint)} 個` : ""}，${when(dataAt)} 更新` : dataLabel(),
-    note, saved.length && now - dataAt > OLD ? "可能過期" : ""].filter(Boolean).join("。"));
-  text("awake", sleepy && `螢幕會自動鎖定：${sleepy}`);
+  text("ready", saved.length ? `${comma(count.sure)} 個測速點 · ${day(dataAt)}` : dataLabel());
+  text("data", loading ? "更新中" : [saved.length ? `${comma(count.sure)} 個 · ${when(dataAt)}` : dataLabel(), note, saved.length && now - dataAt > OLD ? "太舊了" : ""].filter(Boolean).join("，"));
+  text("awake", sleepy && `螢幕會自己關，${sleepy}`);
 
-  text("mine", more[OWN].length ? `自己匯入 ${comma(more[OWN].length)} 個，只存在這支手機` : "");
+  text("mine", more[OWN].length ? `已匯入 ${comma(more[OWN].length)} 個` : "");
   $("forget").hidden = !more[OWN].length;
   if (root.dataset.state !== state) root.dataset.state = state;
   root.toggleAttribute("data-weak", weak && state === "near"); // 未確認的用藍色；超速一樣變紅
@@ -865,7 +864,7 @@ function render() {
   if (engine.ended) {
     const { p, kmh } = engine.ended;
     if ((!hit || state === "calm") && !hushedNear(p) && !(quiet() && kmh <= engine.limitOf(p))) clips.push("zoneend");
-    toast(`這段區間平均 ${Math.round(engine.ended.kmh)}`);
+    toast(`平均 ${Math.round(engine.ended.kmh)}`);
     engine.ended = null;
   }
   if (tooFast(now) && !clips.length && state !== "over") clips.push("fast");
@@ -1128,7 +1127,7 @@ let hud = false;
 function project(on) {
   hud = on;
   $("hud").hidden = !on;
-  if (on) toast("手機平放，頂端朝擋風玻璃。點一下畫面離開");
+  if (on) toast("頂端朝擋風玻璃，點一下離開");
   render();
 }
 
@@ -1162,7 +1161,7 @@ function enter(next, tapped = true) {
   $("drive").hidden = false;
   $("sheet").hidden = true;
   opened = false;
-  if (!store.get("swiped", 0)) toast("往右滑，打開設定");
+  if (!store.get("swiped", 0)) toast("往右滑：設定");
   warn("");
   layout();
   keepAwake();
@@ -1250,18 +1249,13 @@ function mark() {
   $("quiet").setAttribute("aria-checked", quiet());
   text("fast", store.get("fast", 0) ? String(store.get("fast", 0)) : "關");
   book();
-  const names = [];
   for (const id of ["mobile", ...Object.keys(KINDS)]) {
     $(id).setAttribute("aria-checked", wants(id));
     $(id).parentElement.hidden = !(id in CARS[car()]);
-    if (wants(id)) names.push($(`${id}-name`).firstChild.data);
   }
-  if (quiet()) names.push("沒超速不出聲");
-  if (store.get("fast", 0)) names.push(`車速 ${store.get("fast", 0)}`);
-  text("more-on", names.join("、") || "全部關閉");
   const w = nextCarpool(hov, Date.now());
   const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
-  text("hov-when", w ? `${w.from ? md(w.from) + (w.to > w.from ? `–${md(w.to)}` : "") : `每週${"日一二三四五六"[w.day]}`} ${w.start}–${w.end} 時，國${w.road}${w.way}` : "目前沒有公告");
+  text("hov-when", w ? `${w.from ? md(w.from) + (w.to > w.from ? `–${md(w.to)}` : "") : `每週${"日一二三四五六"[w.day]}`} ${w.start}–${w.end} 時，國${w.road}${w.way}` : "");
   for (const b of document.querySelectorAll(".looks button")) b.setAttribute("aria-pressed", b.dataset.style === style.key);
   const row = document.querySelector("#start .looks"); // 選到的風格捲到中間
   const on = row.querySelector("[aria-pressed=true]");
@@ -1276,8 +1270,9 @@ let drag = null;
 function peek() {
   if (!$("sheet").hidden) return;
   mark();
-  unfold(false);
-  text("demo", mode === "demo" ? "回到 GPS" : "看示範行車");
+  unfold("more", "rest", false);
+  unfold("help", "guide", false);
+  text("demo", mode === "demo" ? "GPS" : "示範");
   $("sheet").hidden = false;
   $("body").scrollTop = 0;
   where();
@@ -1479,11 +1474,11 @@ for (const box of document.querySelectorAll(".pick")) {
   };
 }
 
-function unfold(open) {
-  $("more").setAttribute("aria-expanded", open);
-  $("rest").hidden = !open;
+function unfold(id, box, open) {
+  $(id).setAttribute("aria-expanded", open);
+  $(box).hidden = !open;
 }
-$("more").onclick = () => unfold($("rest").hidden);
+for (const [id, box] of [["more", "rest"], ["help", "guide"]]) $(id).onclick = () => unfold(id, box, $(box).hidden);
 
 for (const id of ["mobile", ...Object.keys(KINDS)]) {
   $(id).onclick = () => {
@@ -1524,15 +1519,15 @@ $("card").onclick = () => {
   const off = hushedNear(showing);
   hushed = off ? null : { p: showing, at: Date.now() };
   if (!off) hush();
-  toast(off ? "恢復出聲" : "這一支先不出聲，再點一下恢復");
+  toast(off ? "出聲" : "這一支不出聲");
   render();
 };
 
 $("hear").onclick = () => {
   const [talk, loud] = [store.get("voice", 1), store.get("beep", 1)];
-  if (!talk && !loud) return toast("語音和提示音都關了");
+  if (!talk && !loud) return toast("聲音都關了");
   sample(talk ? warning(500, "fixed", 50) : [], loud);
-  toast("沒聽到的話，先關掉 iPhone 的靜音模式，再調高音量");
+  toast("沒聲音？關掉靜音模式");
 };
 
 for (const b of document.querySelectorAll(".step button")) {
@@ -1551,7 +1546,7 @@ $("level").onclick = () => {
   engine.level = $("level").value;
   levelAt = Date.now();
   lately = null;
-  if (engine.level) toast(engine.level === "up" ? "不提醒橋下平面道路的測速點" : "不提醒高架和快速道路的測速點");
+  if (engine.level) toast(engine.level === "up" ? "只提醒高架" : "只提醒平面");
   render();
 };
 $("project").onclick = () => {
@@ -1602,8 +1597,8 @@ new ResizeObserver(layout).observe(document.body);
 addEventListener("scroll", () => tail && scrollY > 0 && scrollTo(0, 0)); // 多畫的那一段不給捲
 
 $("install").hidden = standalone;
-if (!("geolocation" in navigator)) warn("這個瀏覽器不支援定位，請改用 Safari 打開。");
-else if (!canWake) warn("這支 iPhone 的系統版本不能自動保持常亮。行車前請到「設定 › 螢幕顯示與亮度 › 自動鎖定」選「永不」。");
+if (!("geolocation" in navigator)) warn("不支援定位，請用 Safari 打開。");
+else if (!canWake) warn("不能自動常亮。「設定 › 螢幕顯示與亮度 › 自動鎖定」選「永不」。");
 dress(store.get("style", 0));
 mark();
 // 用過一次以後，打開就用上次的設定直接開始；第一次才停在開始畫面說明定位。

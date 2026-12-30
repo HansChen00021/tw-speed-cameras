@@ -497,13 +497,13 @@ export class Atlas {
       c.arc(x, y, 24 + beat * 34, 0, 7);
       c.lineWidth = 4;
       c.globalAlpha = 1 - beat;
-      c.strokeStyle = this.state === "over" || this.night ? "#fff" : "#1b1708";
+      c.strokeStyle = this.state === "near" ? "#e0112f" : "#fff";
       c.stroke();
       c.globalAlpha = 1;
       this.icon(c, q, x, y, 44, 1);
     }
     if (!this.car) return busy;
-    const [x, y] = this.to(this.car.x, this.car.y), blue = this.lost ? "#7b818a" : "#2b62e0";
+    const [x, y] = this.to(this.car.x, this.car.y), body = this.lost ? "#7b818a" : this.state === "near" ? "#d3122f" : "#2b62e0"; // 接近時只有紅和黃
     c.save();
     c.translate(x, y);
     c.shadowColor = "rgb(0 0 0 / .35)";
@@ -524,7 +524,7 @@ export class Atlas {
     c.strokeStyle = "#fff";
     c.stroke();
     c.shadowColor = "transparent";
-    c.fillStyle = blue;
+    c.fillStyle = body;
     c.fill();
     c.restore();
     return busy;

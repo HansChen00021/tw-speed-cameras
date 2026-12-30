@@ -1,5 +1,7 @@
 import { AHEAD, Engine, SPOTS, bearing, carpool, dark, demo, diff, dist, join, nextCarpool, pace, parse, reachOf, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
+import { Atlas, decode } from "./atlas.js";
+import { nameOf } from "./marks.js";
 import { hush, ready, resume, say, unlock, warning } from "./voice.js";
 
 const LOST = 6000; // GPS 超過這麼久沒有新位置，就清掉車速和距離
@@ -286,6 +288,7 @@ async function updateMore(name, least) {
 }
 
 function maybeUpdate(now) {
+  if (style.key === "map" && !mapAt && now - mapTried > RETRY) prepare();
   if (loading || !navigator.onLine || now - checked < FRESH || now - tried < RETRY) return;
   update(false);
 }
@@ -401,6 +404,72 @@ function dress(index) {
   $("scene").innerHTML = style.scene ?? "";
   dial.point(shown);
   layout();
+  if (style.key === "map") {
+    atlas.start($("scene"));
+    prepare();
+  } else atlas.stop();
+  roam();
+}
+
+// ---- 地圖風格 ----
+
+const BASE = "map-base.bin";
+const atlas = new Atlas(room, () => {
+  roam();
+  render();
+});
+let mapAt = 0; // 手機裡的道路檔是什麼時候下載的
+let mapping = false;
+let mapTried = 0;
+
+/** 地圖沒被卡片擋住的範圍。橫式有提醒時，右半邊是卡片。 */
+function room() {
+  const clear = $("drive").classList.contains("clear");
+  const g = $("gauge").getBoundingClientRect();
+  const dial = $("dial").getBoundingClientRect();
+  const wide = $("drive").classList.contains("wide");
+  const right = clear || !wide ? innerWidth : g.right;
+  const whole = wide ? { left: dial.right + 8, right: right - 8, top: 14, bottom: innerHeight - 20 } : { left: 8, right: right - 8, top: 60, bottom: dial.top - 8 };
+  const cards = [$("dial"), $("whole"), $("head"), ...(clear ? [] : [$("panel")])];
+  return { left: 0, right, top: Math.max(g.top, 48), bottom: g.bottom, card: dial.right, whole, busy: cards.map((x) => x.getBoundingClientRect()) };
+}
+
+function roam() {
+  $("drive").classList.toggle("roam", atlas.free);
+  $("whole").setAttribute("aria-label", atlas.free ? "回到車子的位置" : "看全台");
+}
+
+/** 道路檔約 2.7 MB，選了地圖風格才下載，存在手機裡；一個月換一次新的。 */
+async function prepare() {
+  if (mapping) return;
+  mapping = true;
+  try {
+    if (!mapAt) {
+      const r = await (await openStore()).match(BASE);
+      if (r) {
+        atlas.use(decode(await r.arrayBuffer()));
+        mapAt = Number(r.headers.get("x-date")) || 1;
+      }
+    }
+  } catch {
+    // 存的那份壞了，重新下載。
+  }
+  if (Date.now() - mapAt > 30 * 86400000 && navigator.onLine) {
+    mapTried = Date.now();
+    render();
+    try {
+      const r = await fetch(BASE, { cache: "no-cache", signal: AbortSignal.timeout(120000) });
+      if (!r.ok) throw new Error(String(r.status));
+      const data = await r.arrayBuffer();
+      atlas.use(decode(data)); // 檔案不完整會在這裡出錯，就沿用上一份
+      mapAt = Date.now();
+      await (await openStore()).put(BASE, new Response(data, { headers: { "x-date": mapAt } }));
+    } catch {
+      // 先用簡單的輪廓，下次再試。
+    }
+  }
+  mapping = false;
+  if (style.key === "map") render();
 }
 
 // 風格按鈕：直接畫出那種風格的小錶盤。
@@ -410,7 +479,7 @@ for (const box of document.querySelectorAll(".looks")) {
     b.dataset.style = look.key;
     b.innerHTML = '<svg class="gauge" aria-hidden="true"></svg>';
     b.append(look.name);
-    const mini = gauge(b.firstChild, look);
+    const mini = gauge(b.firstChild, look, true);
     mini.number("72");
     mini.point(72);
     mini.limit(90);
@@ -419,6 +488,7 @@ for (const box of document.querySelectorAll(".looks")) {
       store.set("style", i);
       dress(i);
       mark();
+      if (look.key === "map" && opened) closeSheet(); // 直接看到主畫面變成地圖
       render();
     };
     box.append(b);
@@ -486,6 +556,10 @@ function render() {
     $("card").toggleAttribute("data-inside", hit.inside);
     $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? reachOf(hit.p) : AHEAD))})`;
   }
+  if (atlas.picked && state === "calm") {
+    hit = null; // 在地圖上點了哪一支，先看那一支；有提醒時還是提醒優先
+    [a, b] = about(atlas.picked);
+  }
   $("card").hidden = !hit;
   $("msg").hidden = !!hit;
   $("drive").classList.toggle("clear", !hit && !a);
@@ -498,7 +572,7 @@ function render() {
   const sleepy = mode === "gps" ? wakeNote(now) : "";
   const mute = muted(now);
   const stale = !saved.length || note || now - dataAt > OLD;
-  icon("busy", loading);
+  icon("busy", loading || (mapping && style.key === "map"));
   icon("net", !loading, stale, note || dataLabel());
   icon("sound", store.get("voice", 1), mute, mute ? "還沒有聲音，點一下畫面開啟" : "語音已開啟");
   icon("lock", !!sleepy, true, sleepy);
@@ -514,6 +588,7 @@ function render() {
   root.toggleAttribute("data-weak", weak && state === "near"); // 未確認的用藍色；超速一樣變紅
   if (state !== "calm") tempo(1 - hit.d / reach(hit.p));
   root.toggleAttribute("data-night", night);
+  atlas.update({ demo: mode === "demo", has: engine.has, lat: engine.lat, lon: engine.lon, head: engine.head, kmh: engine.kmh, points: engine.points, state: weak && state === "near" ? "weak" : state, night, target: hit, wants: (p) => engine.wants(p, now), hidden: !mode || (opened && !$("sheet").classList.contains("glide")) });
   // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
   const front = opened ? $("sheet") : mode ? $("drive") : $("start");
   const bg = getComputedStyle(front).getPropertyValue("--bg").trim();
@@ -871,6 +946,60 @@ $("file").onchange = async () => {
   if (file) await bring(file).catch(() => toast("這個檔案打不開"));
 };
 $("forget").onclick = forget;
+$("show").onclick = () => {
+  const i = STYLES.findIndex((s) => s.key === "map");
+  store.set("style", i);
+  if (style !== STYLES[i]) dress(i);
+  mark();
+  closeSheet();
+  atlas.whole();
+};
+$("whole").onclick = () => (atlas.free ? atlas.follow() : atlas.whole());
+
+// 地圖上的手指：兩指縮放；自己拖著看的時候一指移動、點一下看是哪一支。跟車時一指照樣是滑出設定。
+const fingers = new Map();
+let still = null;
+$("scene").addEventListener("pointerdown", (e) => {
+  if (style.key !== "map") return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (fingers.size > 1 || atlas.free) {
+    if (drag?.on) closeSheet();
+    drag = null;
+    e.stopPropagation();
+  }
+  still = fingers.size === 1 ? { x: e.clientX, y: e.clientY } : null;
+});
+$("scene").addEventListener("pointermove", (e) => {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  const old = [...fingers.values()].map((q) => ({ ...q }));
+  [f.x, f.y] = [e.clientX, e.clientY];
+  const now = [...fingers.values()];
+  if (still && Math.hypot(f.x - still.x, f.y - still.y) > 8) still = null;
+  if (now.length === 2) {
+    const [a, b] = [old, now].map(([p, q]) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, d: Math.hypot(p.x - q.x, p.y - q.y) }));
+    atlas.zoom(b.x, b.y, a.d / Math.max(1, b.d));
+    atlas.move((a.x - b.x) * atlas.view.mpp, (a.y - b.y) * atlas.view.mpp);
+  } else if (now.length === 1 && atlas.free && !still) atlas.move((old[0].x - f.x) * atlas.view.mpp, (old[0].y - f.y) * atlas.view.mpp);
+});
+for (const name of ["pointerup", "pointercancel"]) {
+  addEventListener(name, (e) => {
+    if (!fingers.delete(e.pointerId)) return;
+    if (name === "pointerup" && still && atlas.free) atlas.pick(e.clientX, e.clientY);
+    still = null;
+  }, { capture: true });
+}
+$("scene").addEventListener("wheel", (e) => {
+  if (style.key !== "map") return;
+  e.preventDefault();
+  atlas.zoom(e.clientX, e.clientY, 2 ** (clampWheel(e.deltaY) / 300));
+}, { passive: false });
+const clampWheel = (d) => Math.max(-240, Math.min(240, d));
+
+/** 在地圖上點到的那一支：是什麼、在哪裡。 */
+function about({ kind, limit, p }) {
+  return [`${nameOf(kind)}${limit ? `，限 ${limit}` : ""}${p.weak || p.doubt ? "（未確認）" : ""}`, p.addr + (p.dir && !p.addr.includes(p.dir) ? `，${p.dir}` : "")];
+}
 $("update").onclick = () => (navigator.onLine ? update(true) : toast("沒有網路"));
 for (const box of document.querySelectorAll(".pick")) {
   box.onclick = (e) => {
@@ -926,10 +1055,13 @@ document.addEventListener("pointerup", () => {
   muteSince = 0;
 });
 addEventListener("online", () => {
-  tried = 0;
+  tried = mapTried = 0;
   maybeUpdate(Date.now());
 });
-addEventListener("resize", layout);
+addEventListener("resize", () => {
+  layout();
+  atlas.fit();
+});
 new ResizeObserver(layout).observe(document.body);
 
 $("install").hidden = standalone;

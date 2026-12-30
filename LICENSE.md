@@ -196,8 +196,12 @@
 
 每支測速點前方 2 公里的路線，由 [OpenStreetMap](https://www.openstreetmap.org/copyright) 的道路資料算出來。道路資料 © OpenStreetMap 貢獻者，依開放資料庫授權 (ODbL) 1.0 使用；`roads.json` 也以 ODbL 1.0 釋出：https://opendatacommons.org/licenses/odbl/1-0/
 
+## 全台道路檔（map-base.bin）
+
+網頁「地圖」風格的底圖：道路、海岸線和地名取自 © OpenStreetMap contributors 的資料，簡化後每月更新一次，整個檔案以開放資料庫授權 (ODbL) 1.0 釋出：https://opendatacommons.org/licenses/odbl/1-0/
+
 ## 使用限制
 
 這是自動整理的非官方資料，可能有錯誤、遺漏或過時。各機關沒有為它背書，也不負責。測速點和速限以現場標誌、標線及主管機關公告為準。
 
-引用時請依上述條款標示原提供機關。除了 `roads.json`、`cameras-osm.csv`、`crossings-osm.csv`、`hov.json` 和經授權使用的民間資料，整理後的部分採相同條款釋出。
+引用時請依上述條款標示原提供機關。除了 `roads.json`、`cameras-osm.csv`、`crossings-osm.csv`、`hov.json`、`map-base.bin` 和經授權使用的民間資料，整理後的部分採相同條款釋出。

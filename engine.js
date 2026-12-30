@@ -156,6 +156,11 @@ export class Engine {
   }
 
   /** 前方 2 公里內最近的測速點；沒有就回傳最近的一支（ahead = false）。 */
+  /** 照設定和時段，這一支現在要不要提醒 */
+  wants(p, now = this.now || Date.now()) {
+    return (!p.mobile || this.mobile) && (!p.spot || this.spots.has(p.spot)) && (!p.weak || this.weak) && (!p.when || p.when.some((w) => during(w, now)));
+  }
+
   find() {
     let nearest = 1e12;
     let nearestAhead = 1e12;
@@ -181,10 +186,7 @@ export class Engine {
       } else if (d < nearestAhead) [front, nearestAhead] = [p, d];
     };
     for (const p of this.points) {
-      if (p.mobile && !this.mobile) continue;
-      if (p.spot && !this.spots.has(p.spot)) continue;
-      if (p.weak && !this.weak) continue;
-      if (p.when && !p.when.some((w) => during(w, now))) continue;
+      if (!this.wants(p, now)) continue;
       if (p.spot === "rail" && !p.roads) continue; // 不知道哪條路跨過鐵軌，旁邊平行的路會誤報
       const d = Math.max(0, dist(this.lat, this.lon, p.lat, p.lon) - (p.wide || 0));
       if (p.spot && d > reachOf(p)) continue;
@@ -241,7 +243,8 @@ export class Engine {
     const y = (this.lat - p.lat) * RAD * EARTH;
     let best = Math.min(ROAD + this.acc, 45); // 路有寬度，GPS 也有誤差
     let left = -1;
-    for (const { xs, ys, sum, dir, long } of p.roads) {
+    for (const road of p.roads) {
+      const { xs, ys, sum, dir, long } = road;
       for (let i = 1; i < xs.length; i++) {
         if (diff(dir[i], this.head) > 50) continue;
         const dx = xs[i] - xs[i - 1];
@@ -252,6 +255,7 @@ export class Engine {
         if (off < best) {
           best = off;
           left = Math.max(0, sum[i - 1] + t * len - long);
+          p.via = { road, at: sum[i - 1] + t * len }; // 地圖用來標出要開的路
         }
       }
     }

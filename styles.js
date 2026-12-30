@@ -249,15 +249,34 @@ const gta = {
   x: (kmh) => round(56 + (clamp(kmh) / MAX) * 288),
 };
 
+/** 台灣本島的簡單輪廓（緯度、經度） */
+export const TAIWAN = [[24.973, 121.014], [24.853, 120.916], [24.748, 120.903], [24.606, 120.723], [24.306, 120.546], [24.095, 120.4], [23.861, 120.252], [23.76, 120.17], [23.515, 120.119], [23.393, 120.15], [23.101, 120.035], [22.979, 120.177], [22.806, 120.204], [22.621, 120.257], [22.5, 120.38], [22.303, 120.642], [22.105, 120.716], [21.934, 120.711], [21.899, 120.865], [22.067, 120.892], [22.324, 120.892], [22.649, 121.022], [22.761, 121.177], [23.122, 121.412], [24.007, 121.647], [24.534, 121.876], [24.843, 121.828], [25.011, 122.007], [25.129, 121.924], [25.13, 121.742], [25.217, 121.702], [25.3, 121.537], [25.16, 121.4], [25.047, 121.061]];
+
+// 地圖由 atlas.js 畫在背景，這裡只有左下角的車速；mini 是設定裡的小圖。
+const map = {
+  name: "地圖",
+  view: "0 0 156 126",
+  scene: '<canvas></canvas><i class="cover"></i><i class="rim"></i><canvas></canvas><small>© OpenStreetMap contributors</small>',
+  draw: () => `<text class="num" x="78" y="84" font-size="88"></text><text class="cjk" x="78" y="111" font-size="17">公里 / 小時</text>`,
+  size: (s) => (s.length > 2 ? 74 : 88),
+  mini: () => {
+    const at = (lat, lon) => `${round(100 + (lon - 120.95) * 36)} ${round(76 - (lat - 23.6) * 39.500)}`;
+    const dots = [[25.02, 121.5, "#cf1430"], [24.78, 121.05, "#7b3fd6"], [24.16, 120.68, "#cf1430"], [23.98, 121.55, "#2461c4"], [23.48, 120.44, "#d96a00"], [22.98, 120.24, "#0a7f69"], [22.63, 120.36, "#cf1430"]];
+    return `<path d="M${TAIWAN.map(([lat, lon]) => at(lat, lon)).join("L")}Z" fill="var(--land)" stroke="var(--land)" stroke-width="3" stroke-linejoin="round"/>
+      ${dots.map(([lat, lon, color]) => `<circle cx="${at(lat, lon).replace(" ", '" cy="')}" r="6.500" fill="${color}" stroke="var(--land)" stroke-width="2"/>`).join("")}`;
+  },
+};
+
 /** 順序就是設定裡存的編號，要加新風格請接在後面。 */
-export const STYLES = Object.entries({ race, lcd, sign, simple, tesla, f1, scifi, gta }).map(([key, s]) => Object.assign(s, { key }));
+export const STYLES = Object.entries({ race, lcd, sign, simple, tesla, f1, scifi, gta, map }).map(([key, s]) => Object.assign(s, { key }));
 
 let drawn = 0;
 
-/** 在 svg 裡畫出一種風格，回傳更新用的函式。 */
-export function gauge(svg, style) {
-  svg.setAttribute("viewBox", style.view);
-  svg.innerHTML = style.draw(`g${drawn++}`); // 漸層的名字每次都要不同，才不會用到別的錶盤的顏色
+/** 在 svg 裡畫出一種風格，回傳更新用的函式。small 是設定裡的小圖。 */
+export function gauge(svg, style, small = false) {
+  const tiny = small && style.mini;
+  svg.setAttribute("viewBox", tiny ? "0 0 200 152" : style.view);
+  svg.innerHTML = tiny ? tiny() : style.draw(`g${drawn++}`); // 漸層的名字每次都要不同，才不會用到別的錶盤的顏色
   const find = (c) => svg.querySelector(c);
   const [num, zone, needle, bug, run, spin, back, post] = [".num", ".zone", ".needle", ".bug", ".run", ".spin", ".back", ".post"].map(find);
   const cells = [...svg.querySelectorAll(".cell")];
@@ -267,7 +286,7 @@ export function gauge(svg, style) {
   let limit = -1;
   return {
     number(s) {
-      if (num.textContent === s) return;
+      if (!num || num.textContent === s) return;
       num.textContent = s;
       if (style.size) num.setAttribute("font-size", style.size(s));
     },

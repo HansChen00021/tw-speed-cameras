@@ -143,6 +143,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
   padding: max(var(--m), env(safe-area-inset-top)) max(var(--m), env(safe-area-inset-right))
            max(var(--m), var(--below, env(safe-area-inset-bottom))) max(var(--m), env(safe-area-inset-left));
 }
+/* Safari 分頁：改成一般內容，往下多畫一段墊在浮動網址列後面（高度由 app.js 的 layout() 決定） */
+[data-tail] body { overflow: visible; }
+[data-tail] :is(.page, #board) { position: absolute; bottom: auto; height: var(--full); isolation: isolate; } /* 背景層的 z-index 是負的，沒有 isolate 會跑到底色後面 */
+[data-tail] :is(#start, #body) { overscroll-behavior: contain; }
+[data-tail] #body { padding-bottom: calc(var(--below) + 24px); }
+[data-tail] #drive[data-style=sign] { padding-bottom: calc(var(--below) + 6px); }
+[data-tail] { --lift: 10px; }
 /* 從主畫面打開時，iPhone 的時間和電量固定是白字，淺色底要墊黑（由 app.js 決定）。 */
 #strip { position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: #000; z-index: 3; }
 
@@ -188,7 +195,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #drive[data-style=sign] { --m: 24px; }
 #drive[data-style=sign]::before {
   content: ""; position: absolute; border: 4px solid var(--ink); border-radius: 24px; pointer-events: none;
-  inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right) - 16px) max(8px, var(--below, env(safe-area-inset-bottom)) - 16px) max(8px, env(safe-area-inset-left) - 16px);
+  inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right) - 16px) max(8px, var(--below, env(safe-area-inset-bottom)) - var(--lift, 16px)) max(8px, env(safe-area-inset-left) - 16px);
 }
 
 .gauge text { font-family: Overpass, sans-serif; font-weight: 700; text-anchor: middle; fill: var(--ink); }
@@ -312,7 +319,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-state=over] [data-style=map] #scene .rim { animation-duration: 1.1s; }
 @keyframes rim { 50% { opacity: .35; } }
 /* 出處一定要看得到；放在最底下的角落 */
-[data-style=map] #scene small { position: absolute; right: max(var(--m), env(safe-area-inset-right)); bottom: max(2px, calc(var(--below, env(safe-area-inset-bottom)) - 20px)); font: 500 10px/14px -apple-system, sans-serif; color: var(--soft); }
+[data-style=map] #scene small { position: absolute; right: max(var(--m), env(safe-area-inset-right)); bottom: max(2px, calc(var(--below, env(safe-area-inset-bottom)) - var(--lift, 14px) - 6px)); font: 500 10px/14px -apple-system, sans-serif; color: var(--soft); }
 #drive[data-style=map] #gauge { pointer-events: none; transform: none !important; margin: 0 !important; }
 [data-style=map] #head { pointer-events: none; }
 [data-style=map] #dial { pointer-events: auto; inset: auto auto 0 0; width: calc(156 * var(--w)); height: calc(126 * var(--w)); }
@@ -324,6 +331,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=map] :is(#card, #msg) { --u: calc(var(--w) * .9); }
 #whole { display: none; }
 [data-style=map] #whole { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 30px; pointer-events: auto; }
+/* 橫式：按鈕放在螢幕右下角（從錶盤那一欄往右推過整個右欄），卡片往上靠，出處讓到按鈕左邊 */
+.wide[data-style=map] #whole { right: calc(-100% / 1.05 - var(--m) * 2); }
+#drive.wide[data-style=map] #panel { align-self: start; }
+.wide[data-style=map] #scene small { right: calc(max(var(--m), env(safe-area-inset-right)) + 72px); }
 #whole svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #whole .back, .roam #whole .all { display: none; }
 .roam #whole .back { display: inline; }

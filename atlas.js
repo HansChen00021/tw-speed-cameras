@@ -170,7 +170,7 @@ export class Atlas {
   /** 畫面大小變了 */
   fit() {
     if (!this.scene) return;
-    [this.w, this.h] = [innerWidth, innerHeight];
+    [this.w, this.h] = [innerWidth, innerHeight + (this.tail || 0)];
     this.dpr = Math.min(devicePixelRatio || 1, 2);
     for (const c of [this.low, this.top]) Object.assign(c, { width: Math.round(this.w * this.dpr), height: Math.round(this.h * this.dpr) });
     const diag = Math.hypot(this.w, this.h);

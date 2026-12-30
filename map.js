@@ -10,6 +10,7 @@ const comma = (n) => n.toLocaleString("en-US");
 const night = "night" in document.documentElement.dataset;
 const wide = () => matchMedia("(min-width: 900px) and (min-height: 500px)").matches; // 電腦：清單在左邊
 const flat = () => matchMedia("(min-width: 560px) and (max-height: 499px)").matches; // 手機橫拿
+const low = () => { try { return parseFloat(getComputedStyle(parent.document.documentElement).getPropertyValue("--below")) || 0; } catch { return 0; } }; // 底部被 Safari 網址列蓋住多少
 if (frameElement) { // 從設定打開的：回到設定，不換網頁
   $("back").ariaLabel = "回到設定";
   $("back").onclick = (e) => { e.preventDefault(); frameElement.dispatchEvent(new Event("leave")); };
@@ -56,7 +57,7 @@ const map = L.map("map", { zoomControl: false, attributionControl: true, minZoom
 map.attributionControl.setPrefix(false);
 if (!matchMedia("(pointer: coarse)").matches) L.control.zoom({ position: "bottomright", zoomInTitle: "放大", zoomOutTitle: "縮小" }).addTo(map);
 if (saved) map.setView([saved[2], saved[3]], Number(saved[1]));
-else map.fitBounds([[21.88, 119.95], [25.32, 122.02]], { paddingTopLeft: wide() ? [0, 0] : [0, 110], animate: false });
+else map.fitBounds([[21.88, 119.95], [25.32, 122.02]], { paddingTopLeft: wide() ? [0, 0] : [0, 110], paddingBottomRight: [0, low()], animate: false });
 map.attributionControl.addAttribution('道路 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>，測速點<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md">資料來源</a>');
 
 // 底圖：畫一張比畫面大一圈的，拖出這一圈或縮放完才重畫；縮放的途中先把舊的放大縮小。
@@ -193,7 +194,7 @@ function show(list, i) {
     link(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}`, "街景"));
   layer.draw();
   const box = $("card"); // 圖示別被資料卡蓋住
-  map.panInside([p.lat, p.lon], { paddingTopLeft: [40, wide() ? 40 : 160], paddingBottomRight: wide() || flat() ? [box.offsetWidth + 60, 40] : [40, box.offsetHeight + 50] });
+  map.panInside([p.lat, p.lon], { paddingTopLeft: [40, wide() ? 40 : 160], paddingBottomRight: wide() || flat() ? [box.offsetWidth + 60, 40] : [40, box.offsetHeight + 50 + low()] });
 }
 
 // ---------------------------------------------------------------- 要核對的座標（只有自己電腦上的版本有這兩份清單）
@@ -218,7 +219,7 @@ function showPair(i) {
   for (const [name, value] of p.facts) fact(name, value);
   const both = [["A", p], ["B", p.to]].filter(([, q]) => q);
   $("go").append(...steps(i, review.list.length, showPair), ...both.map(([t, q]) => link(`https://www.google.com/maps?q=${q.lat},${q.lon}`, `地圖 ${t}`)));
-  map.fitBounds(box, { maxZoom: 17, paddingTopLeft: [60, wide() ? 60 : 150], paddingBottomRight: wide() || flat() ? [420, 60] : [60, $("card").offsetHeight + 40] });
+  map.fitBounds(box, { maxZoom: 17, paddingTopLeft: [60, wide() ? 60 : 150], paddingBottomRight: wide() || flat() ? [420, 60] : [60, $("card").offsetHeight + 40 + low()] });
   layer.draw();
 }
 function pairOf(kind, title, a, b, facts, limit = 0) {
@@ -260,7 +261,7 @@ $("q").oninput = () => {
     shut(); filter();
     if (!shown.length) return;
     const area = shown.filter((p) => words.every((w) => p.area.includes(w))); // 找「金門」是要去金門，不是臺北的金門街
-    if (words.length) map.fitBounds(L.latLngBounds((area.length ? area : shown).map((p) => [p.lat, p.lon])), { maxZoom: 16, paddingTopLeft: [40, wide() ? 40 : 140], paddingBottomRight: [40, 40] });
+    if (words.length) map.fitBounds(L.latLngBounds((area.length ? area : shown).map((p) => [p.lat, p.lon])), { maxZoom: 16, paddingTopLeft: [40, wide() ? 40 : 140], paddingBottomRight: [40, 40 + low()] });
   }, 250);
 };
 $("q").onkeydown = (e) => { if (e.key === "Enter") $("q").blur(); };

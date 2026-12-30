@@ -631,16 +631,29 @@ function tempo(close) {
   }
 }
 
+// iPhone 的 Safari 26 以後，網址列浮在網頁上面。固定定位的畫面只畫到網址列上方，後面會空一塊；一般的網頁內容才會畫過去。
+// 所以在 Safari 分頁裡改用一般內容，往下多畫 tail 這麼高墊在網址列後面，按鈕和數字用 --below 留在上方。
+const floating = !standalone && !!ios && Number(/Version\/(\d+)/.exec(navigator.userAgent)?.[1]) >= 26;
+let tail = 0;
+
 /** 依畫面大小決定直式或橫式，並把右側（下方）的字放到最大。 */
 function layout() {
+  tail = floating && innerHeight > innerWidth ? Math.min(320, Math.max(0, screen.height - innerHeight)) : 0;
+  root.toggleAttribute("data-tail", tail > 0);
+  root.style.setProperty("--full", `${innerHeight + tail}px`);
+  if (atlas.tail !== tail) {
+    atlas.tail = tail;
+    atlas.fit();
+  }
   // 舊的主畫面圖示：iPhone 少算時間列的高度，網頁停在螢幕底部上方，就不用再避開底部橫條。
   const inset = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
   const short = standalone && inset("--top") ? Math.max(screen.width, screen.height) - innerHeight : 0;
-  if (innerHeight > innerWidth && short > 0 && short <= 100) root.style.setProperty("--below", `${Math.max(0, inset("--bottom") - short)}px`);
+  if (tail) root.style.setProperty("--below", `${tail}px`);
+  else if (innerHeight > innerWidth && short > 0 && short <= 100) root.style.setProperty("--below", `${Math.max(0, inset("--bottom") - short)}px`);
   else root.style.removeProperty("--below");
   const css = getComputedStyle($("drive"));
   const w = innerWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
-  const h = innerHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+  const h = innerHeight + tail - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
   const wide = w > h * 1.15;
   $("drive").classList.toggle("wide", wide);
   $("drive").classList.toggle("tall", h > w * 1.9);
@@ -1083,6 +1096,7 @@ addEventListener("resize", () => {
   trim();
 });
 new ResizeObserver(layout).observe(document.body);
+addEventListener("scroll", () => tail && scrollY > 0 && scrollTo(0, 0)); // 多畫的那一段不給捲
 
 $("install").hidden = standalone;
 if (!("geolocation" in navigator)) warn("這個瀏覽器不支援定位，請改用 Safari 打開。");

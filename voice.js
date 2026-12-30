@@ -45,28 +45,33 @@ let pulse = null;
 let timer = 0;
 let busyUntil = 0; // 正在講話就先不嗶
 
+const LOUD = { 2: 0.1, 1: 0.22, 3: 0.5 }; // 小、中、大；1 是中，因為以前只有開和關
+
 /** close：0 剛進提醒距離，1 就在眼前；傳 null 停止。 */
-export function approach(close, over = false) {
-  pulse = close === null ? null : { gap: 1100 - 850 * Math.min(1, Math.max(0, close)), over };
+export function approach(close, over = false, loud = 1) {
+  pulse = close === null ? null : { gap: 1100 - 850 * Math.min(1, Math.max(0, close)), over, loud };
   if (pulse && !timer) beep();
+}
+
+function tone(at, over, loud) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const top = LOUD[loud] ?? LOUD[1];
+  osc.frequency.value = over ? 1480 : 990;
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(top, at + 0.008);
+  gain.gain.setValueAtTime(top, at + 0.06);
+  gain.gain.linearRampToValueAtTime(0, at + 0.08);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + 0.09);
+  return osc;
 }
 
 function beep() {
   timer = 0;
   if (!pulse) return;
-  if (ctx?.state === "running" && ctx.currentTime >= busyUntil) {
-    const at = ctx.currentTime;
-    const tone = ctx.createOscillator();
-    const gain = ctx.createGain();
-    tone.frequency.value = pulse.over ? 1480 : 990;
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(0.22, at + 0.008);
-    gain.gain.setValueAtTime(0.22, at + 0.06);
-    gain.gain.linearRampToValueAtTime(0, at + 0.08);
-    tone.connect(gain).connect(ctx.destination);
-    tone.start(at);
-    tone.stop(at + 0.09);
-  }
+  if (ctx?.state === "running" && ctx.currentTime >= busyUntil) tone(ctx.currentTime, pulse.over, pulse.loud);
   timer = setTimeout(beep, pulse.gap);
 }
 
@@ -91,6 +96,20 @@ export async function say(...names) {
   } catch {
     // 聲音出問題不能影響畫面。
   }
+}
+
+/** 試聽：先講一句，再嗶幾聲，越來越密，最後是超速的高音。loud 是 0 就只講話。 */
+export async function sample(names, loud) {
+  if (!ctx) return;
+  hush();
+  await Promise.all([say(...names), resume()]);
+  if (ctx.state !== "running") return;
+  let at = Math.max(ctx.currentTime, busyUntil) + 0.1;
+  for (const [gap, over] of loud ? [[0.7, false], [0.5, false], [0.35, false], [0.25, false], [0.25, true], [0.25, true], [0.25, true]] : []) {
+    playing.push(tone(at, over, loud));
+    at += gap;
+  }
+  busyUntil = at;
 }
 
 export function hush() {

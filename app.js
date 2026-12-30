@@ -2,7 +2,7 @@ import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, dark, demo, diff, dist
 import { MAX, STYLES, gauge } from "./styles.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
-import { approach, hush, ready, resume, say, unlock, warning } from "./voice.js";
+import { approach, hush, ready, resume, sample, say, unlock, warning } from "./voice.js";
 
 const LOST = 6000; // GPS 超過這麼久沒有新位置，就清掉車速和距離
 const FRESH = 60 * 60 * 1000; // 多久檢查一次有沒有新的測速點
@@ -503,8 +503,8 @@ const words = (v, most = 120) => (typeof v === "string" ? v.slice(0, most) : "")
 
 /** 每個設定和它合理的值。 */
 const settings = () => ({
-  style: (v) => Number.isInteger(v) && v >= 0 && v < STYLES.length, alert: (v) => [300, 500, 1000].includes(v), night: (v) => [0, 1, 2].includes(v), car: (v) => [0, 1, 2, 3].includes(v),
-  voice: bit, beep: bit, quiet: bit, fast: (v) => v === 0 || between(40, 150)(v),
+  style: (v) => Number.isInteger(v) && v >= 0 && v < STYLES.length, alert: (v) => [0, 300, 500, 1000].includes(v), night: (v) => [0, 1, 2].includes(v), car: (v) => [0, 1, 2, 3].includes(v),
+  voice: bit, beep: (v) => [0, 1, 2, 3].includes(v), quiet: bit, fast: (v) => v === 0 || between(40, 150)(v),
   ...Object.fromEntries(RIDES.flatMap((ride, i) => Object.keys(CARS[i]).map((id) => [i ? `${ride}-${id}` : id, bit]))),
 });
 
@@ -742,7 +742,7 @@ function render() {
   let trip = null;
   let aside = false;
   if (engine.has) {
-    engine.alert = store.get("alert", 500);
+    engine.alert = reachNow();
     engine.ride = RIDES[car()];
     engine.mobile = wants("mobile");
     engine.weak = wants("weak");
@@ -822,6 +822,7 @@ function render() {
   icon("sound", store.get("voice", 1), mute, mute ? "還沒有聲音，點一下畫面開啟" : "語音已開啟");
   icon("lock", !!sleepy, true, sleepy);
   text("top", mode === "demo" ? "示範行車" : "");
+  text("clock", new Date(now).toTimeString().slice(0, 5));
   text("ready", saved.length ? `${comma(count.sure)} 個測速點，${day(dataAt)} 更新` : dataLabel());
   text("data", loading ? "正在更新" : [saved.length ? `共 ${comma(count.sure)} 個${count.spots ? `，另有科技執法和闖紅燈 ${comma(count.spots)} 個` : ""}${count.rest ? `、其他執法 ${comma(count.rest)} 個` : ""}${count.rail ? `、平交道 ${comma(count.rail)} 個` : ""}${count.weak ? `、未確認 ${comma(count.weak)} 個` : ""}，${when(dataAt)} 更新` : dataLabel(),
     note, saved.length && now - dataAt > OLD ? "可能過期" : ""].filter(Boolean).join("。"));
@@ -964,7 +965,15 @@ const EXTRAS = ["truck", "noise", "air", "weigh", "tax", "park", "litter", "bike
 const soon = (p) => !!p.start && p.start > new Date().toLocaleDateString("sv"); // 還沒到開罰日
 const kindOf = (p) => p.spot || (p.mobile ? "mobile" : p.section ? "section" : "fixed");
 const group = (p) => (p.weak ? "weak" : [...SAFE, "truck"].includes(p.spot) ? p.spot : p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
-const reach = (p) => (p.spot ? reachOf(p) : store.get("alert", 500)); // 多近開始提醒
+const reach = (p) => (p.spot ? reachOf(p) : early); // 多近開始提醒
+
+/** 提前幾公尺提醒。選「自動」就看車速，大約提早 25 秒。正在提醒時只會變遠：踩了煞車，提醒也不會中途消失。 */
+let early = 500;
+function reachNow() {
+  const want = Math.round(Math.min(1000, Math.max(300, (engine.kmh / 3.6) * 25)));
+  early = store.get("alert", 500) || (facing && !facing.spot ? Math.max(early, want) : want);
+  return early;
+}
 const same = (p, q) => p === q || (group(p) === group(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
 
 let showing = null; // 卡片上的那一支
@@ -1052,7 +1061,7 @@ function tooFast(now) {
 function chirp(hit, state, soft) {
   const over = state === "over";
   const on = hit && state !== "calm" && !hit.p.spot && !soft && !hit.inside && engine.kmh >= 5 && (over || (hit.d <= 200 && !hit.p.mobile)) && store.get("beep", 1);
-  approach(on ? 1 - hit.d / (over ? reach(hit.p) : 200) : null, over);
+  approach(on ? 1 - hit.d / (over ? reach(hit.p) : 200) : null, over, store.get("beep", 1));
 }
 
 let toasting;
@@ -1216,7 +1225,7 @@ function tick() {
   render();
 }
 
-const USUAL = { alert: 500, night: 0, car: 0 };
+const USUAL = { alert: 500, night: 0, car: 0, beep: 1 };
 
 function mark() {
   for (const box of document.querySelectorAll(".pick")) {
@@ -1224,7 +1233,6 @@ function mark() {
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
   $("voice").setAttribute("aria-checked", store.get("voice", 1) === 1);
-  $("beep").setAttribute("aria-checked", store.get("beep", 1) === 1);
   $("quiet").setAttribute("aria-checked", quiet());
   text("fast", store.get("fast", 0) ? String(store.get("fast", 0)) : "關");
   book();
@@ -1453,6 +1461,7 @@ for (const box of document.querySelectorAll(".pick")) {
     nightAt = 0;
     mark();
     render();
+    if (box.dataset.key === "beep") sample([], store.get("beep", 1)); // 選了就聽得到多大聲
   };
 }
 
@@ -1497,10 +1506,11 @@ $("card").onclick = () => {
   render();
 };
 
-$("beep").onclick = () => {
-  store.set("beep", 1 - store.get("beep", 1));
-  mark();
-  render();
+$("hear").onclick = () => {
+  const [talk, loud] = [store.get("voice", 1), store.get("beep", 1)];
+  if (!talk && !loud) return toast("語音和提示音都關了");
+  sample(talk ? warning(500, "fixed", 50) : [], loud);
+  toast("沒聽到的話，先關掉 iPhone 的靜音模式，再調高音量");
 };
 
 for (const b of document.querySelectorAll(".step button")) {

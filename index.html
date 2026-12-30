@@ -182,6 +182,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 @keyframes radar-turn { to { transform: rotate(1turn); } }
 #drive.wide #head { justify-content: flex-end; }
 #top:empty { display: none; }
+/* iPhone 橫拿時沒有系統時間，放在左上角 */
+#clock { display: none; position: absolute; left: max(var(--m), env(safe-area-inset-left)); top: max(var(--m), env(safe-area-inset-top)); font: 600 20px/40px system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+.wide #clock { display: block; }
+/* 這幾種風格的左上角有字或圖：旁邊有卡片時，改放在圖示那一排的最左邊；「我在高架」出現時讓位 */
+.wide:not(.clear):is([data-style=lcd], [data-style=tesla], [data-style=f1], [data-style=gta]) #clock { position: static; margin-right: auto; }
+.wide:is([data-style=lcd], [data-style=tesla], [data-style=f1], [data-style=gta]) #head:has(#level:not([hidden])) #clock { display: none; }
 /* GPS 訊號：誤差越小格數越多，沒訊號時畫一條斜線 */
 #gps { flex: none; width: 50px; height: 28px; fill: var(--ink); }
 #gps .bar { opacity: .25; }
@@ -389,6 +395,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #drive.clear #panel { visibility: hidden; }
 #drive.clear #gauge { transform: translateY(calc((var(--ph) + var(--m)) / 2)); }
 #drive.wide.clear #gauge { transform: translateX(calc(var(--m) + 47.6%)); }
+#drive.wide.clear:is([data-style=lcd], [data-style=f1]) #gauge { transform: translateX(calc(var(--m) + 47.6%)) scale(.88); transform-origin: 50% 100%; } /* 這兩種上面是一整排燈，縮一點才不會碰到右上角的圖示 */
 #card { display: grid; grid-template-columns: calc(148 * var(--u)) minmax(0, 1fr); column-gap: calc(18 * var(--u)); align-items: center; }
 #sign { width: 100%; display: block; }
 #sign g { display: none; fill: #1b171d; }
@@ -465,7 +472,7 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 #rest { padding-left: 16px; border-left: 2px solid var(--rule); }
 .pick .icon { display: block; width: 36px; height: 27px; margin: 0 auto 4px; stroke-width: 2; pointer-events: none; }
 .pick[data-key=car] button { min-height: 72px; font-size: 17px; }
-#sheet .line small { display: block; font-size: 15px; font-weight: 500; color: var(--soft); }
+#sheet h3 small, #sheet .line small { display: block; font-size: 15px; font-weight: 500; color: var(--soft); }
 #mine:not(:empty) { margin-top: 16px; }
 .switch { width: 76px; height: 44px; padding: 4px; border-radius: 22px; background: var(--ctl); box-shadow: inset 0 0 0 2px var(--rule); transition: background-color .15s; }
 .switch::before { content: ""; display: block; width: 36px; height: 36px; border-radius: 18px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35); transition: transform .15s; }
@@ -473,6 +480,7 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 .switch[aria-checked=true]::before { transform: translateX(32px); }
 .pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--ctl); }
 .pick button { min-height: 48px; border-radius: 10px; font-size: 18px; }
+.pick[data-key=alert] button { font-size: min(18px, 4.6vw); white-space: nowrap; }
 .pick [aria-pressed=true] { background: var(--blue); color: #fff; }
 #sheet .plain { margin-top: 0; font-size: 18px; background: var(--ctl); }
 #sheet .plain + .plain { margin-top: 12px; }
@@ -558,6 +566,7 @@ a { color: inherit; }
   <div id="fx" aria-hidden="true"><i class="base"></i><i class="o pat"></i><i class="edge"></i><i class="o glow"></i><i class="o ring"></i><i class="o ring"></i><i class="o burst"></i></div>
   <div id="scene" aria-hidden="true"></div>
   <div id="head">
+    <time id="clock"></time>
     <svg id="gps" viewBox="0 0 50 28" role="img"><path d="M1 15L21 4L13 25L10.500 17Z"/><path class="bar" d="M26 20h4v5h-4z"/><path class="bar" d="M32 15h4v10h-4z"/><path class="bar" d="M38 10h4v15h-4z"/><path class="bar" d="M44 5h4v20h-4z"/><path class="none" d="M28 6L48 26"/></svg>
     <svg id="net" class="icon" role="img" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/><path class="bad" d="M14 11.800v4.400M14 19v.01"/></svg>
     <svg id="busy" class="icon" role="img" aria-label="正在更新測速點" viewBox="0 0 28 28"><path d="M22.800 12A9 9 0 1 0 23 15.500M23.500 5.500V12H17"/></svg>
@@ -607,10 +616,11 @@ a { color: inherit; }
     <section data-name="車種"><h3>我的車</h3>
       <div class="pick" data-key="car"><button value="0"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M6 17H3v-4.500l3.500-1.500L10 6h9.500l5 5 4.500 1.500V17h-3M12.500 17h7M15 6.500V11M7 11h17"/><circle cx="9.250" cy="17.500" r="2.750"/><circle cx="22.750" cy="17.500" r="2.750"/></svg>小客車</button><button value="1"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M10 17.500h8.500c0-4 1.500-6 4.500-6.500L21 4.500h-3.500M23 11l1.800 3.800M4 14.500c0-3 2-4.500 5-4.500h6.500v4c0 1.500.8 3.500 3 3.500M7.500 10V7.500h6"/><circle cx="7" cy="17.500" r="3"/><circle cx="25.500" cy="17.500" r="3"/></svg>機車</button><button value="2"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><circle cx="6.500" cy="16.500" r="4.250"/><circle cx="25.500" cy="16.500" r="4.250"/><path d="M6.500 16.500l5-4.500h9M25.500 16.500L21.500 7.500l-3.500-1.500M2.500 8.500l6 .5 3 2.500M11.500 9.500c2-2.800 5.500-3.300 10-2l2 4.500-4 4.500h-6l-2-4.500"/></svg>重機</button><button value="3"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M16 3.500l11 5.250-11 5.250L5 8.750ZM5 13l11 5.250L27 13M5 17.250l11 5.250 11-5.250"/></svg>全車種</button></div>
     </section>
-    <section data-name="提醒"><h3>提前多遠提醒</h3>
-      <div class="pick" data-key="alert"><button value="300">300 公尺</button><button value="500">500 公尺</button><button value="1000">1 公里</button></div>
+    <section data-name="提醒"><h3>提前多遠提醒<small>自動會看車速，大約提早 25 秒</small></h3>
+      <div class="pick" data-key="alert"><button value="0">自動</button><button value="300">300 公尺</button><button value="500">500 公尺</button><button value="1000">1 公里</button></div>
       <div class="line"><h3 id="voice-name">語音播報</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
-      <div class="line"><h3 id="beep-name">接近提示音<small>越近嗶得越快</small></h3><button id="beep" class="switch" role="switch" aria-labelledby="beep-name"></button></div>
+      <div class="line"><h3 id="beep-name">接近提示音<small>越近嗶得越快</small></h3><button id="hear" class="tiny">試聽</button></div>
+      <div class="pick" data-key="beep" role="group" aria-labelledby="beep-name"><button value="0">關</button><button value="2">小</button><button value="1">中</button><button value="3">大</button></div>
       <button id="more" class="line" aria-expanded="false" aria-controls="rest"><span><b>更多提醒</b><small id="more-on"></small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div id="rest" hidden>
       <div class="line"><h3 id="mobile-name">移動測速</h3><button id="mobile" class="switch" role="switch" aria-labelledby="mobile-name"></button></div>

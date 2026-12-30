@@ -14,13 +14,20 @@ const ONE = [
 ].map((s) => new RegExp(s, "g"));
 // 兩個方向速限不同的寫法，例如「北向70南向60」。
 const PER = new RegExp(D + "向(\\d{2,3})", "g");
+const EACH = new RegExp(D, "g");
+const TURN = new RegExp(`(?<from>${D}(?:[、及與]${D})*)[往向至](?<to>${D})${END}`, "g");
 const COMPASS = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
 
 /** 往前看多遠（公尺）。 */
 export const AHEAD = 2000;
+/** 科技執法和闖紅燈照相多在市區路口，近一點才提醒。 */
+export const SPOT = 200;
 const EARTH = 6371000;
 const ROAD = 18; // 離道路中線多少公尺內算在路上，GPS 誤差另外加
 const RAD = Math.PI / 180;
+const STILL = 2; // 時速低於這個就當作停著
+const MOVING = 4; // 停著時，連續兩筆到這個時速才算開動
+const PUSH = 1.5; // 估車速時，假設車子每秒加減速大約這麼多（公尺/秒）
 
 export function dist(lat1, lon1, lat2, lon2) {
   const x = (lon2 - lon1) * RAD * Math.cos(((lat1 + lat2) / 2) * RAD);
@@ -41,6 +48,7 @@ export class Engine {
   points = [];
   alert = 500; // 提前幾公尺提醒
   mobile = true; // 要不要提醒移動式
+  spots = true; // 要不要提醒科技執法和闖紅燈
 
   constructor() {
     this.reset();
@@ -51,21 +59,21 @@ export class Engine {
     this.anchored = false;
     this.head = -1; // 行車方向（度），還不知道時是 -1
     this.kmh = 0;
+    this.rolling = false;
+    this.quick = 0;
+    this.seen = null; // 最近提醒過的測速點，和當時的方向
   }
 
-  /** 收一筆定位。speed（公尺/秒）和 course（度）沒有時傳負值，改用位移推算。 */
+  /** 收一筆定位。speed（公尺/秒）和 course（度）沒有時傳負值，改從位置估。 */
   take(lat, lon, speed, course, accuracy, ms) {
-    let v = speed;
-    if (speed < 0) {
-      const dt = this.has ? (ms - this.t) / 1000 : 0;
-      v = dt > 0.4 && dt < 10 && accuracy < 50 ? dist(this.lat, this.lon, lat, lon) / dt : this.kmh / 3.6;
-    }
+    const guess = this.track(lat, lon, accuracy, ms);
+    const v = speed < 0 ? guess : speed;
     this.lat = lat;
     this.lon = lon;
     this.acc = accuracy;
     this.t = ms;
     this.has = true;
-    this.kmh = 3.6 * v < 2 ? 0 : 3.6 * v;
+    this.kmh = this.settle(3.6 * v);
 
     if (course >= 0 && v > 1.5) {
       this.head = course;
@@ -76,6 +84,60 @@ export class Engine {
       this.head = bearing(this.aLat, this.aLon, lat, lon);
       this.anchor();
     }
+  }
+
+  /**
+   * 從位置估車速（公尺/秒），卡爾曼濾波。停著時定位也會飄，要夠確定車在動才給數字，不然是 0。
+   * px, py：估計的位置，離最新一筆定位幾公尺；vx, vy：速度；a, b, c：位置和速度有多不確定。
+   */
+  track(lat, lon, accuracy, ms) {
+    const noise = Math.max(accuracy, 3) ** 2 / 2;
+    const dt = this.has ? (ms - this.t) / 1000 : 0;
+    if (!(dt > 0 && dt < 10)) {
+      this.px = this.py = this.vx = this.vy = 0;
+      this.unsure(noise);
+      return 0;
+    }
+    const x = (lon - this.lon) * RAD * Math.cos(lat * RAD) * EARTH;
+    const y = (lat - this.lat) * RAD * EARTH;
+    const q = PUSH * PUSH * dt * dt;
+    this.a += dt * (2 * this.b + dt * this.c) + (q * dt * dt) / 4;
+    this.b += dt * this.c + (q * dt) / 2;
+    this.c += q;
+    const total = this.a + noise;
+    const ex = x - this.px - this.vx * dt; // 跟預測的位置差多少
+    const ey = y - this.py - this.vy * dt;
+    if (ex * ex + ey * ey > 16 * total) {
+      // 差太多是定位跳點，不是車在動：位置換過去，速度重新確認。
+      this.px = this.py = 0;
+      this.unsure(noise);
+      return 0;
+    }
+    const k = this.a / total;
+    const g = this.b / total;
+    this.px = (k - 1) * ex;
+    this.py = (k - 1) * ey;
+    this.vx += g * ex;
+    this.vy += g * ey;
+    this.c -= g * this.b;
+    this.b *= 1 - k;
+    this.a *= 1 - k;
+    const v = Math.hypot(this.vx, this.vy);
+    return v > 2 * Math.sqrt(2 * this.c) ? v : 0;
+  }
+
+  unsure(noise) {
+    this.a = noise;
+    this.b = 0;
+    this.c = 25;
+  }
+
+  /** 停著時的小雜訊顯示 0；開動之後，慢慢滑也照樣顯示。 */
+  settle(kmh) {
+    this.quick = kmh >= MOVING ? this.quick + 1 : 0;
+    if (kmh < STILL) this.rolling = false;
+    else if (kmh >= 10 || this.quick > 1) this.rolling = true;
+    return this.rolling ? kmh : 0;
   }
 
   anchor() {
@@ -92,19 +154,25 @@ export class Engine {
     let front = null;
     let maybe = null; // 移動式另外記，固定的優先
     let maybeAhead = 1e12;
+    let spot = null; // 科技執法和闖紅燈，測速優先
+    let spotAhead = SPOT;
     const keep = (p, d) => {
-      if (p.mobile) {
+      if (p.spot) {
+        if (d < spotAhead) [spot, spotAhead] = [p, d];
+      } else if (p.mobile) {
         if (d < maybeAhead) [maybe, maybeAhead] = [p, d];
       } else if (d < nearestAhead) [front, nearestAhead] = [p, d];
     };
     for (const p of this.points) {
       if (p.mobile && !this.mobile) continue;
+      if (p.spot && !this.spots) continue;
       const d = dist(this.lat, this.lon, p.lat, p.lon);
+      if (p.spot && d > SPOT) continue;
       if (d < nearest) {
         nearest = d;
         near = p;
       }
-      if (this.head < 0 || d > AHEAD || (d >= (p.mobile ? maybeAhead : nearestAhead) && !p.roads)) continue;
+      if (this.head < 0 || d > AHEAD || (d >= (p.spot ? spotAhead : p.mobile ? maybeAhead : nearestAhead) && !p.roads)) continue;
       if (p.roads) {
         const left = this.along(p); // 沿著路還要開多遠
         if (left >= 0 && left <= AHEAD) keep(p, left);
@@ -123,8 +191,19 @@ export class Engine {
       front = maybe;
       nearestAhead = maybeAhead;
     }
+    if (front && !front.mobile && nearestAhead <= this.alert) this.seen = { p: front, head: this.head };
+    if (spot && !(front && nearestAhead <= Math.max(this.alert, spotAhead + 300)) && !this.covered(spot)) {
+      front = spot;
+      nearestAhead = spotAhead;
+    }
     if (!near) return null;
     return front ? { p: front, d: nearestAhead, ahead: true } : { p: near, d: nearest, ahead: false };
+  }
+
+  /** 同一個路口的測速點剛提醒過，就不另外提醒。 */
+  covered(spot) {
+    const { seen } = this;
+    return !!seen && dist(spot.lat, spot.lon, seen.p.lat, seen.p.lon) < 100 && diff(seen.head, this.head) < 90;
   }
 
   /** 車在通往這支測速點的路上時，回傳還要開幾公尺；不在就回傳 -1。 */
@@ -221,7 +300,7 @@ export function parse(text) {
   if (!header) return [];
   const col = (name) => header.findIndex((h) => h.toLowerCase() === name);
   const at = Object.fromEntries(
-    ["longitude", "latitude", "limit", "direct", "cityname", "address", "type"].map((k) => [k, col(k)]));
+    ["longitude", "latitude", "limit", "direct", "cityname", "address", "type", "item"].map((k) => [k, col(k)]));
   if (at.longitude < 0 || at.latitude < 0) return [];
   const out = [];
   for (const row of rows) {
@@ -234,8 +313,17 @@ export function parse(text) {
     const addr = get("address");
     const p = point(lat, lon, Number(/\d{2,3}/.exec(get("limit"))?.[0] ?? 0), get("direct"),
       addr.startsWith(city) ? addr : city + addr);
-    p.section ||= get("type").includes("區間");
-    p.mobile = get("type").includes("移動"); // 警察常架設的地點，不一定有人在
+    const type = get("type");
+    p.spot = type.includes("科技") ? "tech" : type.includes("闖紅燈") ? "light" : "";
+    if (p.spot) {
+      if (parked(get("item"))) continue;
+      p.lim = 0; // 不抓超速
+      p.per = null;
+      p.section = false;
+      p.heads = turns(p.dir);
+    }
+    p.section ||= type.includes("區間");
+    p.mobile = type.includes("移動"); // 警察常架設的地點，不一定有人在
     out.push(p);
   }
   return out;
@@ -245,10 +333,26 @@ export function point(lat, lon, lim, dir, addr) {
   return { lat, lon, lim, dir, addr, heads: heads(dir), per: perDirection(dir), section: (dir + addr).includes("區間") };
 }
 
+/** 只抓違規停車或大貨車禁行的，開車經過不用提醒。 */
+function parked(item) {
+  const all = item.split(/[、,，;；/\s]+/).filter(Boolean);
+  return all.length > 0 && all.every((s) => /停車|禁行|貨車|砂石車/.test(s) && !/行駛|轉彎/.test(s));
+}
+
+/** 路口的方向常是轉彎，例如「西往北」是從西邊來、往北轉。來的方向和去的方向都算，寧可多提醒。 */
+function turns(s) {
+  const out = new Set();
+  for (const { groups: { from, to } } of (s ?? "").matchAll(TURN)) {
+    for (const [d] of from.matchAll(EACH)) out.add((angle(d) + 180) % 360);
+    out.add(angle(to));
+  }
+  return out.size ? [...out] : BOTH.test(s) ? null : heads(s);
+}
+
 /** 把 roads.json 接到測速點上。每條路從測速點往回走，數字是起點和每一步的差，單位 0.00001 度。 */
 export function join(points, roads) {
   for (const p of points) {
-    const list = roads[`${p.lat},${p.lon},${p.dir}`];
+    const list = roads[`${p.spot ? "+" : ""}${p.lat},${p.lon},${p.dir}`];
     if (!Array.isArray(list)) {
       p.roads = null;
       continue;
@@ -302,6 +406,8 @@ export function pace(m) {
 
 export const demo = () => [
   point(south(700), 120.5, 60, "北往南", "示範路段一"),
+  { ...point(south(1400), 120.5, 0, "北往南", "示範路口一"), spot: "light" },
   point(south(2300), 120.5, 90, "北往南(區間測速)", "示範路段二"),
+  { ...point(south(3200), 120.5, 0, "北往南", "示範路口二"), spot: "tech" },
   point(south(3800), 120.5, 50, "南北雙向", "示範路段三"),
 ];

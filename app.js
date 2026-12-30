@@ -1,4 +1,4 @@
-import { AHEAD, Engine, bearing, dark, demo, diff, dist, join, pace, parse, south } from "./engine.js";
+import { AHEAD, Engine, SPOT, bearing, dark, demo, diff, dist, join, pace, parse, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { hush, ready, resume, say, unlock, warning } from "./voice.js";
 
@@ -176,6 +176,7 @@ function muted(now) {
 // ---- 測速點 ----
 
 const FILE = "cameras.csv";
+const OTHERS = "others.csv"; // 科技執法和闖紅燈照相；沒有也能用
 const ROADS = "roads.json"; // 每支測速點前面 2 公里的路線；沒有也能用，只是判斷比較粗
 let loading = false;
 let tried = 0;
@@ -192,6 +193,12 @@ async function loadSaved() {
     // 沒有路線資料就用方向和角度判斷。
   }
   try {
+    const r = await (await openStore()).match(OTHERS);
+    if (r) spots = parse(await r.text());
+  } catch {
+    // 沒有就只提醒測速點。
+  }
+  try {
     const r = await (await openStore()).match(FILE);
     if (r) use(parse(await r.text()), Number(r.headers.get("x-date")));
   } catch {
@@ -200,12 +207,18 @@ async function loadSaved() {
 }
 
 let roads = {};
+let spots = [];
 
 function use(points, at) {
-  join(points, roads);
   saved = points;
   dataAt = at;
-  if (mode !== "demo") engine.points = saved;
+  mount();
+}
+
+function mount() {
+  join(saved, roads);
+  join(spots, roads);
+  if (mode !== "demo") engine.points = [...saved, ...spots];
 }
 
 /** 路線資料抓不到或壞掉都不算錯，沿用上一份。 */
@@ -216,9 +229,25 @@ async function updateRoads() {
     const text = await r.text();
     const next = JSON.parse(text);
     if (Object.keys(next).length < 300) return;
-    join(saved, next);
     roads = next;
+    mount();
     await (await openStore()).put(ROADS, new Response(text));
+  } catch {
+    // 下次更新再試。
+  }
+}
+
+/** 科技執法和闖紅燈也一樣，抓不到就沿用。 */
+async function updateSpots() {
+  try {
+    const r = await fetch(OTHERS, { cache: "no-cache", signal: AbortSignal.timeout(30000) });
+    if (!r.ok) return;
+    const text = await r.text();
+    const next = parse(text).filter((p) => p.spot);
+    if (!text.endsWith("\n") || next.length < 300 || next.length < spots.length * 0.7) return;
+    spots = next;
+    mount();
+    await (await openStore()).put(OTHERS, new Response(text));
   } catch {
     // 下次更新再試。
   }
@@ -263,6 +292,7 @@ async function update(byHand) {
     use(points, at);
     checked = Date.now();
     updateRoads();
+    updateSpots();
     try {
       await (await openStore()).put(FILE, new Response(text, { headers: { "x-date": at } }));
     } catch {
@@ -357,6 +387,7 @@ function render() {
   if (engine.has) {
     engine.alert = store.get("alert", 500);
     engine.mobile = store.get("mobile", 1) === 1;
+    engine.spots = store.get("spots", 1) === 1;
     hit = engine.find();
     if (!hit) {
       a = "只顯示車速";
@@ -368,15 +399,17 @@ function render() {
   }
   if (hit) {
     const limit = engine.limitOf(hit.p);
+    const { spot } = hit.p;
     zone = limit;
-    if (hit.d <= store.get("alert", 500)) state = limit > 0 && engine.kmh > limit ? "over" : "near";
+    if (hit.d <= reach(hit.p)) state = limit > 0 && engine.kmh > limit ? "over" : "near";
     const metres = hit.d < 995;
     text("limit", limit > 0 ? String(limit) : "？");
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
-    text("lead", { fixed: "前方固定測速", section: "前方區間測速", mobile: "常有移動測速" }[kindOf(hit.p)]);
+    $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
+    text("lead", { fixed: "前方固定測速", section: "前方區間測速", mobile: "常有移動測速", tech: "前方科技執法", light: "前方闖紅燈" }[kindOf(hit.p)]);
     text("dist", metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
     text("unit", metres ? "公尺" : "公里");
-    $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / AHEAD)})`;
+    $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? SPOT : AHEAD))})`;
   }
   $("card").hidden = !hit;
   $("msg").hidden = !!hit;
@@ -385,7 +418,7 @@ function render() {
   text("m2", b);
   dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
   dial.limit(zone);
-  dial.ahead(hit ? hit.d : -1, $("limit").textContent);
+  dial.ahead(hit && !hit.p.spot ? hit.d : -1, $("limit").textContent);
   signal();
   const sleepy = mode === "gps" ? wakeNote(now) : "";
   const mute = muted(now);
@@ -396,12 +429,12 @@ function render() {
   icon("lock", !!sleepy, true, sleepy);
   text("top", mode === "demo" ? "示範行車" : "");
   text("ready", saved.length ? `${saved.length.toLocaleString("en-US")} 個測速點，${day(dataAt)} 更新` : dataLabel());
-  text("data", loading ? "正在更新" : [saved.length ? `共 ${saved.length.toLocaleString("en-US")} 個，${when(dataAt)} 更新` : dataLabel(),
+  text("data", loading ? "正在更新" : [saved.length ? `共 ${saved.length.toLocaleString("en-US")} 個${spots.length ? `，另有科技執法和闖紅燈 ${spots.length.toLocaleString("en-US")} 個` : ""}，${when(dataAt)} 更新` : dataLabel(),
     note, saved.length && now - dataAt > OLD ? "可能過期" : ""].filter(Boolean).join("。"));
   text("awake", sleepy && `螢幕會自動鎖定：${sleepy}`);
 
   if (root.dataset.state !== state) root.dataset.state = state;
-  if (state !== "calm") tempo(1 - hit.d / store.get("alert", 500));
+  if (state !== "calm") tempo(1 - hit.d / reach(hit.p));
   root.toggleAttribute("data-night", night);
   // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
   const front = opened ? $("sheet") : mode ? $("drive") : $("start");
@@ -498,8 +531,10 @@ let overAt = 0;
 
 const speak = (...clips) => store.get("voice", 1) && say(...clips);
 
-const kindOf = (p) => (p.mobile ? "mobile" : p.section ? "section" : "fixed");
-const same = (p, q) => p === q || (kindOf(p) === kindOf(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
+const kindOf = (p) => p.spot || (p.mobile ? "mobile" : p.section ? "section" : "fixed");
+const group = (p) => (p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
+const reach = (p) => (p.spot ? SPOT : store.get("alert", 500)); // 多近開始提醒
+const same = (p, q) => p === q || (group(p) === group(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
 
 let alerted = null; // 正在提醒的測速點，和最後看到時還有多遠
 
@@ -513,17 +548,17 @@ function pass(hit, now) {
     return [];
   }
   const p = was.p;
-  const reach = Math.max(60, (engine.kmh / 3.6) * 3); // 3 秒內開得到，才算是開過去的
+  const soon = Math.max(60, (engine.kmh / 3.6) * 3); // 3 秒內開得到，才算是開過去的
   const away = dist(engine.lat, engine.lon, p.lat, p.lon);
   const behind = away < 30 || diff(bearing(engine.lat, engine.lon, p.lat, p.lon), engine.head) > 60;
-  if (was.d > reach || away > reach + 60) {
+  if (was.d > soon || away > soon + 60) {
     if (!hit) alerted = null;
     return [];
   }
   if (!behind) return []; // 只是 GPS 飄了一下，等下一筆
   if (!hit) alerted = null;
-  if (p.mobile) return []; // 移動式不一定有人在，過了不用講
-  const known = told.find((t) => t.kind === kindOf(p) && dist(t.lat, t.lon, p.lat, p.lon) < 150);
+  if (p.mobile || p.spot) return []; // 移動式不一定有人在，路口又太多，過了不用講
+  const known = told.find((t) => t.kind === group(p) && dist(t.lat, t.lon, p.lat, p.lon) < 150);
   if (known?.passed) return [];
   if (known) known.passed = true;
   return [p.section ? "passzone" : "passed"];
@@ -534,11 +569,11 @@ function announce({ p, d }, state, now) {
   const limit = engine.limitOf(p);
   told = told.filter((t) => now - t.at < AGAIN);
   // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
-  const known = told.some((t) => t.kind === kindOf(p) && t.limit === limit && dist(t.lat, t.lon, p.lat, p.lon) < 150);
+  const known = told.some((t) => t.kind === group(p) && t.limit === limit && dist(t.lat, t.lon, p.lat, p.lon) < 150);
   const over = state === "over" && (!known || now - overAt > NAG);
   if (over) overAt = now;
   if (!known) {
-    told.push({ lat: p.lat, lon: p.lon, kind: kindOf(p), limit, at: now });
+    told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now });
     return [...warning(d, kindOf(p), limit), ...(over ? ["over"] : [])];
   }
   return over ? ["over", `l${limit}`] : [];
@@ -584,7 +619,7 @@ function enter(next, tapped = true) {
     driving = setInterval(drive, 200);
     drive();
   } else {
-    engine.points = saved;
+    mount();
     navigator.storage?.persist?.().catch(() => {});
     startGps();
     if (tapped) speak("start");
@@ -605,7 +640,7 @@ function leave() {
   stopGps();
   letSleep();
   hush();
-  engine.points = saved;
+  mount();
   $("drive").hidden = $("sheet").hidden = true;
   opened = false;
   $("start").hidden = false;
@@ -644,7 +679,7 @@ function mark() {
     const value = store.get(box.dataset.key, USUAL[box.dataset.key]);
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
-  for (const id of ["voice", "mobile"]) $(id).setAttribute("aria-checked", store.get(id, 1) === 1);
+  for (const id of ["voice", "mobile", "spots"]) $(id).setAttribute("aria-checked", store.get(id, 1) === 1);
   for (const b of document.querySelectorAll(".looks button")) b.setAttribute("aria-pressed", b.dataset.style === style.key);
   const row = document.querySelector("#start .looks"); // 選到的風格捲到中間
   const on = row.querySelector("[aria-pressed=true]");
@@ -753,11 +788,13 @@ for (const box of document.querySelectorAll(".pick")) {
   };
 }
 
-$("mobile").onclick = () => {
-  store.set("mobile", 1 - store.get("mobile", 1));
-  mark();
-  render();
-};
+for (const id of ["mobile", "spots"]) {
+  $(id).onclick = () => {
+    store.set(id, 1 - store.get(id, 1));
+    mark();
+    render();
+  };
+}
 
 $("voice").onclick = () => {
   store.set("voice", 1 - store.get("voice", 1));

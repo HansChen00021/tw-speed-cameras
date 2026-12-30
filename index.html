@@ -313,6 +313,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #drive.wide.clear #gauge { transform: translateX(calc(var(--m) + 47.6%)); }
 #card { display: grid; grid-template-columns: calc(148 * var(--u)) minmax(0, 1fr); column-gap: calc(18 * var(--u)); align-items: center; }
 #sign { width: 100%; display: block; }
+#sign g { display: none; fill: #1b171d; }
+#sign[data-kind=tech] .tech, #sign[data-kind=light] .light { display: block; }
+#sign:is([data-kind=tech], [data-kind=light]) text { display: none; }
+#sign:is([data-kind=tech], [data-kind=light]) > circle:nth-of-type(2) { fill: #1b4f9c; }
 #sign text { font: 900 47px Overpass, sans-serif; text-anchor: middle; fill: #1b171d; }
 #lead { font-size: calc(27 * var(--u)); line-height: 1.2; color: var(--soft); white-space: nowrap; }
 #far { font-size: calc(30 * var(--u)); line-height: 1.1; white-space: nowrap; padding-top: calc(8 * var(--u)); }
@@ -444,6 +448,8 @@ a { color: inherit; }
       <svg id="sign" viewBox="0 0 118 118" role="img" aria-label="速限">
         <circle cx="59" cy="59" r="59" fill="#fff"/><circle cx="59" cy="59" r="56" fill="#c8102e"/><circle cx="59" cy="59" r="43" fill="#fff"/>
         <text id="limit" x="59" y="76"></text>
+        <g class="tech"><path d="M33 50l44-12 6 22-44 12z"/><path d="M84 42l7-2 3 11-7 2z"/><path d="M55 70v13H37" fill="none" stroke="#1b171d" stroke-width="7" stroke-linejoin="round"/><circle cx="45" cy="59" r="5" fill="#fff"/></g>
+        <g class="light"><rect x="44" y="26" width="30" height="66" rx="10"/><circle cx="59" cy="39" r="8.500" fill="#ff3b30"/><circle cx="59" cy="59" r="8.500" fill="#5a5560"/><circle cx="59" cy="79" r="8.500" fill="#5a5560"/></g>
       </svg>
       <div><p id="lead"></p><p id="far"><span id="dist"></span><span id="unit"></span></p></div>
       <div id="bar"><i></i></div>
@@ -462,6 +468,7 @@ a { color: inherit; }
     <section data-name="提醒">
       <div class="line"><h3 id="voice-name">語音播報</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
       <div class="line"><h3 id="mobile-name">移動測速</h3><button id="mobile" class="switch" role="switch" aria-labelledby="mobile-name"></button></div>
+      <div class="line"><h3 id="spots-name">科技執法、闖紅燈</h3><button id="spots" class="switch" role="switch" aria-labelledby="spots-name"></button></div>
       <h3>提前多遠提醒</h3>
       <div class="pick" data-key="alert"><button value="300">300 公尺</button><button value="500">500 公尺</button><button value="1000">1 公里</button></div>
     </section>
@@ -471,7 +478,7 @@ a { color: inherit; }
     <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><button id="update" class="plain">立即更新測速點</button></section>
     <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
     <section data-name="說明" class="small soft">
-    <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。</p>
+    <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。科技執法和闖紅燈照相 200 公尺內才提醒，只變黃，不看車速。</p>
     <ul class="legend">
       <li><svg class="icon" aria-hidden="true" viewBox="22 0 30 28"><path class="fill" stroke="none" opacity=".25" d="M26 20h4v5h-4zM32 15h4v10h-4zM38 10h4v15h-4zM44 5h4v20h-4z"/><path d="M28 6L48 26"/></svg>沒有 GPS 訊號，車速會顯示 0，訊號回來自動恢復</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/></svg>測速點是最新的</li>

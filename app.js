@@ -392,6 +392,29 @@ function dataLabel() {
   return Date.now() - dataAt > OLD ? `測速點是 ${day(dataAt)} 的，可能過期` : `測速點 ${day(dataAt)} 更新`;
 }
 
+// ---- 車種：決定「更多提醒」有哪些開關、預設開不開 ----
+
+const RIDES = ["car", "moto", "heavy", "all"];
+const CARS = [
+  { mobile: 1, spots: 1, rail: 1, hov: 1, noise: 0, other: 0, weak: 0 }, // 小客車
+  { mobile: 1, spots: 1, rail: 1, moto: 1, noise: 0, other: 0, weak: 0 }, // 機車
+  { mobile: 1, spots: 1, rail: 1, moto: 1, noise: 0, other: 0, weak: 0 }, // 重機
+  { mobile: 1, spots: 1, rail: 1, hov: 1, moto: 1, truck: 1, weigh: 1, noise: 0, other: 0, weak: 0 }, // 全車種
+];
+/** 每個開關管哪幾種點（代號見 engine.js 的 SPOTS）。移動測速和未確認的另外判斷。 */
+const KINDS = { spots: ["tech", "light"], rail: ["rail"], hov: ["hov"], moto: ["air", "bike"], truck: ["truck"], weigh: ["weigh"], noise: ["noise"], other: ["park", "tax", "litter"] };
+const car = () => (CARS[store.get("car", 0)] ? store.get("car", 0) : 0);
+const keep = (id) => (car() ? `${RIDES[car()]}-${id}` : id); // 每種車分開記
+// 舊版的停車格、欠稅、亂丟垃圾各有一個開關，開過的就把「其他照相」打開。
+if (store.get("other", -1) < 0 && KINDS.other.some((k) => store.get(k, 0) === 1)) store.set("other", 1);
+// 舊版開過大貨車或地磅的，改成全車種，其他開關照舊。
+if (store.get("car", -1) < 0 && (store.get("truck", 0) === 1 || store.get("weigh", 0) === 1)) {
+  for (const id in CARS[3]) if (store.get(id, -1) >= 0) store.set(`all-${id}`, store.get(id, 0));
+  store.set("car", 3);
+}
+/** 這個開關現在是不是開的；這種車沒有的開關一律算關。 */
+const wants = (id) => id in CARS[car()] && store.get(keep(id), CARS[car()][id]) === 1;
+
 // ---- 畫面 ----
 
 let dial;
@@ -501,9 +524,10 @@ function render() {
   let b = hint;
   if (engine.has) {
     engine.alert = store.get("alert", 500);
-    engine.mobile = store.get("mobile", 1) === 1;
-    engine.spots = new Set([...SAFE, ...EXTRAS].filter((k) => store.get(k, ON[k]) === 1).concat(store.get("spots", 1) === 1 ? COMMON : []));
-    engine.weak = store.get("weak", 0) === 1;
+    engine.ride = RIDES[car()];
+    engine.mobile = wants("mobile");
+    engine.weak = wants("weak");
+    engine.spots = new Set(Object.keys(KINDS).filter(wants).flatMap((id) => KINDS[id]));
     hit = engine.find();
     if (!hit) {
       a = "只顯示車速";
@@ -680,7 +704,7 @@ const speak = (...clips) => store.get("voice", 1) && say(...clips);
 
 const COMMON = ["tech", "light"]; // 科技執法和闖紅燈共用一個開關
 const SAFE = ["rail", "hov"]; // 不是拍照的，預設提醒
-const EXTRAS = ["truck", "noise", "air", "weigh", "tax", "park", "litter", "bike"]; // 預設不提醒的種類，各有一個開關
+const EXTRAS = ["truck", "noise", "air", "weigh", "tax", "park", "litter", "bike"]; // 開小客車預設不提醒的種類
 const soon = (p) => !!p.start && p.start > new Date().toLocaleDateString("sv"); // 還沒到開罰日
 const kindOf = (p) => p.spot || (p.mobile ? "mobile" : p.section ? "section" : "fixed");
 const group = (p) => (p.weak ? "weak" : [...SAFE, "truck"].includes(p.spot) ? p.spot : p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
@@ -824,15 +848,21 @@ function tick() {
   render();
 }
 
-const USUAL = { alert: 500, night: 0 };
-const ON = { voice: 1, mobile: 1, spots: 1, rail: 1, hov: 1, weak: 0, ...Object.fromEntries(EXTRAS.map((k) => [k, 0])) }; // 開關的預設值
+const USUAL = { alert: 500, night: 0, car: 0 };
 
 function mark() {
   for (const box of document.querySelectorAll(".pick")) {
     const value = store.get(box.dataset.key, USUAL[box.dataset.key]);
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
-  for (const id of Object.keys(ON)) $(id).setAttribute("aria-checked", store.get(id, ON[id]) === 1);
+  $("voice").setAttribute("aria-checked", store.get("voice", 1) === 1);
+  const names = [];
+  for (const id of ["mobile", ...Object.keys(KINDS), "weak"]) {
+    $(id).setAttribute("aria-checked", wants(id));
+    $(id).parentElement.hidden = !(id in CARS[car()]);
+    if (wants(id)) names.push($(`${id}-name`).firstChild.data);
+  }
+  text("more-on", names.join("、") || "全部關閉");
   const w = nextCarpool(hov, Date.now());
   const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
   text("hov-when", w ? `${w.from ? md(w.from) + (w.to > w.from ? `–${md(w.to)}` : "") : `每週${"日一二三四五六"[w.day]}`} ${w.start}–${w.end} 時，國${w.road}${w.way}` : "目前沒有公告");
@@ -850,6 +880,7 @@ let drag = null;
 function peek() {
   if (!$("sheet").hidden) return;
   mark();
+  unfold(false);
   text("demo", mode === "demo" ? "回到 GPS" : "看示範行車");
   $("sheet").hidden = false;
   $("body").scrollTop = 0;
@@ -1043,9 +1074,15 @@ for (const box of document.querySelectorAll(".pick")) {
   };
 }
 
-for (const id of ["mobile", "spots", "weak", ...SAFE, ...EXTRAS]) {
+function unfold(open) {
+  $("more").setAttribute("aria-expanded", open);
+  $("rest").hidden = !open;
+}
+$("more").onclick = () => unfold($("rest").hidden);
+
+for (const id of ["mobile", ...Object.keys(KINDS), "weak"]) {
   $(id).onclick = () => {
-    store.set(id, 1 - store.get(id, ON[id]));
+    store.set(keep(id), wants(id) ? 0 : 1);
     mark();
     render();
   };

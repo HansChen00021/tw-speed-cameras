@@ -58,6 +58,7 @@ export class Engine {
   spots = new Set(["tech", "light"]); // 要提醒哪幾種不抓超速的，種類見 SPOTS
   now = 0; // 現在幾點（毫秒），看時段用；沒給就用手機的時間
   weak = false; // 要不要提醒未確認的：舊名單和民眾回報
+  ride = "car"; // 車種：car 小客車、moto 機車、heavy 大型重機、all 全車種
 
   constructor() {
     this.reset();
@@ -158,7 +159,7 @@ export class Engine {
   /** 前方 2 公里內最近的測速點；沒有就回傳最近的一支（ahead = false）。 */
   /** 照設定和時段，這一支現在要不要提醒 */
   wants(p, now = this.now || Date.now()) {
-    return (!p.mobile || this.mobile) && (!p.spot || this.spots.has(p.spot)) && (!p.weak || this.weak) && (!p.when || p.when.some((w) => during(w, now)));
+    return (!p.mobile || this.mobile) && (!p.spot || this.spots.has(p.spot)) && (!p.weak || this.weak) && this.fits(p) && (!p.when || p.when.some((w) => during(w, now)));
   }
 
   find() {
@@ -262,6 +263,15 @@ export class Engine {
     return left;
   }
 
+  /** 這種車會不會遇到：只抓別種車的點，和這種車不能走的路，都不提醒。 */
+  fits(p) {
+    if (p.only === "truck") return this.spots.has("truck");
+    if (this.ride === "all") return true;
+    if (this.ride === "car") return !p.only;
+    if (this.ride === "heavy") return p.only !== "two" && p.road !== "free"; // 大型重機比照小型車，但不能上國道
+    return !p.road;
+  }
+
   limitOf(p) {
     if (!p.per || this.head < 0) return p.lim;
     let best = p.per[0];
@@ -327,6 +337,18 @@ export function table(s) {
 const number = (s) => (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s || "") ? Number(s) : NaN);
 
 /** 讀 cameras.csv。讀不懂的列略過；找不到經緯度欄位就回傳空清單。 */
+// 機車不能走的國道和快速道路，大型重機只有國道不能走。地址寫的是路口、側車道、高架下這種平面道路就不算。
+const FAST = /國道|高速公路|快速?道路|快速公路|中投公路|環東大道|高架道|市民大道高架|環河高架|[台臺]\s*(?:62甲|(?:2己|6[1234568]|7[2468]|8[2468])(?![\d甲乙]))/;
+const BESIDE = /[路街巷段線]口|側車道|慢車道|專用道|便道|橋下|下方|道路?下[方（(]|高架下|橋墩|匝道口|[東西]側|[路街段][與、/]|與[^，（(]{1,12}[路街線]|\d號[前對旁]|往.{0,8}快速|[左右]轉/;
+const LEVEL = /[台臺]\s*(?:61|8[246])(?!\d)|西濱/; // 有平面路段、機車可能走得到的快速公路，速限 90 以上才算
+
+/** 在國道上是 free，在快速道路上是 fast，都不是就空的。 */
+function roadOf(addr, limit) {
+  const s = addr.replace(/國道\s*\S號/g, "國道");
+  if (!FAST.test(s) || BESIDE.test(s) || (LEVEL.test(s) && limit < 90 && !s.includes("高架"))) return "";
+  return /國道|高速公路/.test(s) && !/國道\s*[3三]\s*號?甲/.test(addr) ? "free" : "fast"; // 國道3甲是快速公路
+}
+
 export function parse(text) {
   const [header, ...rows] = table(text.replace(/^\ufeff/, ""));
   if (!header) return [];
@@ -350,6 +372,8 @@ export function parse(text) {
     p.weak = get("confidence") === "低" || get("source_type").includes("民眾"); // 舊名單和民眾回報的，不一定還在
     p.spot = spotOf(type, get("item"), addr);
     p.when = hoursOf(get("hours"));
+    p.only = p.spot !== "tech" ? "" : only(get("item"), (s) => s.includes("機車")) ? (get("item").includes("兩段式") ? "two" : "moto") : only(get("item"), (s) => s.includes("大型車")) ? "truck" : ""; // 只抓某一種車
+    p.road = p.only || ["air", "bike"].includes(p.spot) ? "" : roadOf(p.addr, p.lim);
     p.start = get("start_date"); // 這天才開始開罰，之前只是宣導
     p.doubt = get("item").includes("未確認有鏡頭");
     if (p.spot) {

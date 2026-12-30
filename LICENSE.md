@@ -10,7 +10,7 @@
 | 內政部警政署 | 2026 | [國道公路固定式測速照相地點](https://data.gov.tw/dataset/13940) | 2026-07-22 |
 | 內政部警政署 | 2026 | [國道公路警察局交流道區重點違規錄影地點](https://data.gov.tw/dataset/100855) | 2026-12-07 |
 | 內政部警政署 | 2026 | [國道公路警察局闖紅燈照相地點](https://data.gov.tw/dataset/100856) | 2026-12-16 |
-| 內政部警政署 | 2026 | [測速執法設置點](https://data.gov.tw/dataset/7320) | 2026-12-29 |
+| 內政部警政署 | 2026 | [測速執法設置點](https://data.gov.tw/dataset/7320) | 2026-12-30 |
 | 南投縣政府 | 2026 | [南投縣政府警察局固定式區間平均速率執法設備設置地點](https://data.gov.tw/dataset/171261) | 2026-07-28 |
 | 南投縣政府 | 2026 | [南投縣政府警察局固定式自動測速照相桿](https://data.gov.tw/dataset/38357) | 2026-07-28 |
 | 嘉義市政府 | 2026 | [嘉義市固定式測速照相及闖紅燈照相設置地點](https://data.gov.tw/dataset/52544) | 2026-04-23 |
@@ -172,7 +172,7 @@
 
 | 來源 | 筆數 |
 | --- | ---: |
-| [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 381 |
+| [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 379 |
 | [環保局噪音車裁罰紀錄反推（GitHub 整理）](https://github.com/kousakiyui/tw-speed-cameras-data) | 142 |
 | [南投縣警察局 易肇事路段非固定式測照地點（奇奇筆記轉載 2026-12-23）](https://kikinote.net/155524) | 63 |
 | [嘉義縣移動式測速地點（奇奇筆記整理 2026-12-23）](https://kikinote.net/56868) | 40 |

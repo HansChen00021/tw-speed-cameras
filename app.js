@@ -1,4 +1,4 @@
-import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, dark, demo, diff, dist, heads, join, nextCarpool, pace, parse, reachOf, south } from "./engine.js";
+import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, chosen, dark, demo, diff, dist, heads, join, nextCarpool, pace, parse, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
@@ -801,7 +801,7 @@ function render() {
     $("lead").classList.toggle("long", words.length > 6); // 多一個字，字要小一點才放得下
     text("dist", hit.inside ? { 只有路段: "這條路" }[hit.p.hint] ?? (hit.p.hint ? "這一帶" : "路段中") : metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
     text("unit", hit.inside ? "" : metres ? "公尺" : "公里");
-    $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? reachOf(hit.p) : AHEAD))})`;
+    $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? engine.reach(hit.p) : AHEAD))})`;
   }
   if (atlas.picked && state === "calm") {
     hit = trip = null; // 在地圖上點了哪一支，先看那一支；有提醒時還是提醒優先
@@ -974,13 +974,13 @@ const EXTRAS = ["truck", "noise", "air", "weigh", "tax", "park", "litter", "bike
 const soon = (p) => !!p.start && p.start > new Date().toLocaleDateString("sv"); // 還沒到開罰日
 const kindOf = (p) => p.spot || (p.mobile ? "mobile" : p.section ? "section" : "fixed");
 const group = (p) => (p.hint ? "rough" : p.weak ? "weak" : [...SAFE, "truck"].includes(p.spot) ? p.spot : p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
-const reach = (p) => (p.spot ? reachOf(p) : early); // 多近開始提醒
+const reach = (p) => engine.reach(p); // 多近開始提醒
 
 /** 提前幾公尺提醒。選「自動」就看車速，大約提早 25 秒。正在提醒時只會變遠：踩了煞車，提醒也不會中途消失。 */
 let early = 500;
 function reachNow() {
   const want = Math.round(Math.min(1000, Math.max(300, (engine.kmh / 3.6) * 25)));
-  early = store.get("alert", 500) || (facing && !facing.spot ? Math.max(early, want) : want);
+  early = store.get("alert", 500) || (facing && chosen(facing) ? Math.max(early, want) : want);
   return early;
 }
 const same = (p, q) => p === q || (group(p) === group(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);

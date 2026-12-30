@@ -177,6 +177,8 @@ function muted(now) {
 
 const FILE = "cameras.csv";
 const OTHERS = "others.csv"; // 科技執法和闖紅燈照相；沒有也能用
+const OSM = "cameras-osm.csv"; // OpenStreetMap 民眾標記的，授權不同所以分開放；沒有也能用
+const OWN = "own.csv"; // 自己匯入的，只存在這支手機
 const ROADS = "roads.json"; // 每支測速點前面 2 公里的路線；沒有也能用，只是判斷比較粗
 let loading = false;
 let tried = 0;
@@ -192,11 +194,13 @@ async function loadSaved() {
   } catch {
     // 沒有路線資料就用方向和角度判斷。
   }
-  try {
-    const r = await (await openStore()).match(OTHERS);
-    if (r) spots = parse(await r.text());
-  } catch {
-    // 沒有就只提醒測速點。
+  for (const name of Object.keys(more)) {
+    try {
+      const r = await (await openStore()).match(name);
+      if (r) more[name] = parse(await r.text());
+    } catch {
+      // 沒有就只提醒測速點。
+    }
   }
   try {
     const r = await (await openStore()).match(FILE);
@@ -207,7 +211,8 @@ async function loadSaved() {
 }
 
 let roads = {};
-let spots = [];
+const more = { [OTHERS]: [], [OSM]: [], [OWN]: [] };
+let count = { sure: 0, spots: 0, weak: 0 };
 
 function use(points, at) {
   saved = points;
@@ -216,9 +221,11 @@ function use(points, at) {
 }
 
 function mount() {
-  join(saved, roads);
-  join(spots, roads);
-  if (mode !== "demo") engine.points = [...saved, ...spots];
+  const all = [...saved, ...Object.values(more).flat()];
+  join(all, roads);
+  const many = (test) => all.filter(test).length - more[OWN].filter(test).length;
+  count = { sure: many((p) => !p.weak && !p.spot), spots: many((p) => !p.weak && p.spot), weak: many((p) => p.weak) };
+  if (mode !== "demo") engine.points = all;
 }
 
 /** 路線資料抓不到或壞掉都不算錯，沿用上一份。 */
@@ -237,17 +244,17 @@ async function updateRoads() {
   }
 }
 
-/** 科技執法和闖紅燈也一樣，抓不到就沿用。 */
-async function updateSpots() {
+/** 科技執法、民眾標記的也一樣，抓不到就沿用。 */
+async function updateMore(name, least) {
   try {
-    const r = await fetch(OTHERS, { cache: "no-cache", signal: AbortSignal.timeout(30000) });
+    const r = await fetch(name, { cache: "no-cache", signal: AbortSignal.timeout(30000) });
     if (!r.ok) return;
     const text = await r.text();
-    const next = parse(text).filter((p) => p.spot);
-    if (!text.endsWith("\n") || next.length < 300 || next.length < spots.length * 0.7) return;
-    spots = next;
+    const next = parse(text);
+    if (!text.endsWith("\n") || next.length < least || next.length < more[name].length * 0.7) return;
+    more[name] = next;
     mount();
-    await (await openStore()).put(OTHERS, new Response(text));
+    await (await openStore()).put(name, new Response(text));
   } catch {
     // 下次更新再試。
   }
@@ -292,13 +299,14 @@ async function update(byHand) {
     use(points, at);
     checked = Date.now();
     updateRoads();
-    updateSpots();
+    updateMore(OTHERS, 300);
+    updateMore(OSM, 50);
     try {
       await (await openStore()).put(FILE, new Response(text, { headers: { "x-date": at } }));
     } catch {
       // 手機空間不足或無痕模式：這次照樣能用，只是存不下來。
     }
-    if (byHand) toast(`測速點已更新，共 ${points.length.toLocaleString("en-US")} 個`);
+    if (byHand) toast(`測速點已更新，共 ${comma(count.sure)} 個`);
   } catch (e) {
     if (e.message !== "連不到網路") note = saved.length ? `更新失敗，沿用 ${day(dataAt)} 的測速點` : "測速點下載失敗";
     if (byHand) toast(`更新失敗：${e.message}`);
@@ -307,6 +315,38 @@ async function update(byHand) {
   loading = false;
   render();
 }
+
+/** 匯入自己的檔案：只在手機裡讀、只存在手機裡。Excel 存的 Big5 也讀得懂。 */
+async function bring(file) {
+  const raw = await file.arrayBuffer();
+  let s;
+  try {
+    s = new TextDecoder("utf-8", { fatal: true }).decode(raw);
+  } catch {
+    s = new TextDecoder("big5").decode(raw);
+  }
+  const points = parse(s);
+  if (!points.length) return toast("讀不到測速點，要有 Longitude 和 Latitude 欄位的 CSV");
+  more[OWN] = points;
+  mount();
+  render();
+  try {
+    await (await openStore()).put(OWN, new Response(s));
+    toast(`已匯入 ${comma(points.length)} 個，只存在這支手機`);
+  } catch {
+    toast(`已匯入 ${comma(points.length)} 個，但手機存不下來，關掉就沒了`);
+  }
+}
+
+async function forget() {
+  more[OWN] = [];
+  mount();
+  render();
+  await (await openStore()).delete(OWN);
+  toast("已移除自己匯入的檔案");
+}
+
+const comma = (n) => n.toLocaleString("en-US");
 
 /** 今年的寫「12/29」，不是今年就帶年份。 */
 function day(ms) {
@@ -382,12 +422,14 @@ function render() {
   let state = "calm";
   let zone = 0;
   let hit = null;
+  let weak = false;
   let a = problem;
   let b = hint;
   if (engine.has) {
     engine.alert = store.get("alert", 500);
     engine.mobile = store.get("mobile", 1) === 1;
     engine.spots = store.get("spots", 1) === 1;
+    engine.weak = store.get("weak", 0) === 1;
     hit = engine.find();
     if (!hit) {
       a = "只顯示車速";
@@ -400,13 +442,16 @@ function render() {
   if (hit) {
     const limit = engine.limitOf(hit.p);
     const { spot } = hit.p;
+    weak = hit.p.weak;
     zone = limit;
     if (hit.d <= reach(hit.p)) state = limit > 0 && engine.kmh > limit ? "over" : "near";
     const metres = hit.d < 995;
     text("limit", limit > 0 ? String(limit) : "？");
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
-    text("lead", { fixed: "前方固定測速", section: "前方區間測速", mobile: "常有移動測速", tech: "前方科技執法", light: "前方闖紅燈" }[kindOf(hit.p)]);
+    const [lead, name] = { fixed: ["前方", "固定測速"], section: ["前方", "區間測速"], mobile: ["常有", "移動測速"], tech: ["前方", "科技執法"], light: ["前方", "闖紅燈"] }[kindOf(hit.p)];
+    text("lead", (weak ? "可能有" : lead) + name);
+    $("lead").classList.toggle("long", weak); // 多一個字，字要小一點才放得下
     text("dist", metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
     text("unit", metres ? "公尺" : "公里");
     $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? SPOT : AHEAD))})`;
@@ -428,12 +473,15 @@ function render() {
   icon("sound", store.get("voice", 1), mute, mute ? "還沒有聲音，點一下畫面開啟" : "語音已開啟");
   icon("lock", !!sleepy, true, sleepy);
   text("top", mode === "demo" ? "示範行車" : "");
-  text("ready", saved.length ? `${saved.length.toLocaleString("en-US")} 個測速點，${day(dataAt)} 更新` : dataLabel());
-  text("data", loading ? "正在更新" : [saved.length ? `共 ${saved.length.toLocaleString("en-US")} 個${spots.length ? `，另有科技執法和闖紅燈 ${spots.length.toLocaleString("en-US")} 個` : ""}，${when(dataAt)} 更新` : dataLabel(),
+  text("ready", saved.length ? `${comma(count.sure)} 個測速點，${day(dataAt)} 更新` : dataLabel());
+  text("data", loading ? "正在更新" : [saved.length ? `共 ${comma(count.sure)} 個${count.spots ? `，另有科技執法和闖紅燈 ${comma(count.spots)} 個` : ""}${count.weak ? `、未確認 ${comma(count.weak)} 個` : ""}，${when(dataAt)} 更新` : dataLabel(),
     note, saved.length && now - dataAt > OLD ? "可能過期" : ""].filter(Boolean).join("。"));
   text("awake", sleepy && `螢幕會自動鎖定：${sleepy}`);
 
+  text("mine", more[OWN].length ? `自己匯入 ${comma(more[OWN].length)} 個，只存在這支手機` : "");
+  $("forget").hidden = !more[OWN].length;
   if (root.dataset.state !== state) root.dataset.state = state;
+  root.toggleAttribute("data-weak", weak && state === "near"); // 未確認的用藍色；超速一樣變紅
   if (state !== "calm") tempo(1 - hit.d / reach(hit.p));
   root.toggleAttribute("data-night", night);
   // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
@@ -532,7 +580,7 @@ let overAt = 0;
 const speak = (...clips) => store.get("voice", 1) && say(...clips);
 
 const kindOf = (p) => p.spot || (p.mobile ? "mobile" : p.section ? "section" : "fixed");
-const group = (p) => (p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
+const group = (p) => (p.weak ? "weak" : p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
 const reach = (p) => (p.spot ? SPOT : store.get("alert", 500)); // 多近開始提醒
 const same = (p, q) => p === q || (group(p) === group(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
 
@@ -557,7 +605,7 @@ function pass(hit, now) {
   }
   if (!behind) return []; // 只是 GPS 飄了一下，等下一筆
   if (!hit) alerted = null;
-  if (p.mobile || p.spot) return []; // 移動式不一定有人在，路口又太多，過了不用講
+  if (p.mobile || p.spot || p.weak) return []; // 移動式和未確認的不一定在，路口又太多，過了不用講
   const known = told.find((t) => t.kind === group(p) && dist(t.lat, t.lon, p.lat, p.lon) < 150);
   if (known?.passed) return [];
   if (known) known.passed = true;
@@ -574,7 +622,7 @@ function announce({ p, d }, state, now) {
   if (over) overAt = now;
   if (!known) {
     told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now });
-    return [...warning(d, kindOf(p), limit), ...(over ? ["over"] : [])];
+    return [...warning(d, kindOf(p), limit, p.weak), ...(over ? ["over"] : [])];
   }
   return over ? ["over", `l${limit}`] : [];
 }
@@ -673,13 +721,14 @@ function tick() {
 }
 
 const USUAL = { alert: 500, night: 0 };
+const ON = { voice: 1, mobile: 1, spots: 1, weak: 0 }; // 開關的預設值
 
 function mark() {
   for (const box of document.querySelectorAll(".pick")) {
     const value = store.get(box.dataset.key, USUAL[box.dataset.key]);
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
-  for (const id of ["voice", "mobile", "spots"]) $(id).setAttribute("aria-checked", store.get(id, 1) === 1);
+  for (const id of ["voice", "mobile", "spots", "weak"]) $(id).setAttribute("aria-checked", store.get(id, ON[id]) === 1);
   for (const b of document.querySelectorAll(".looks button")) b.setAttribute("aria-pressed", b.dataset.style === style.key);
   const row = document.querySelector("#start .looks"); // 選到的風格捲到中間
   const on = row.querySelector("[aria-pressed=true]");
@@ -777,6 +826,13 @@ $("menu").onclick = openSheet;
 $("close").onclick = closeSheet;
 $("demo").onclick = () => enter(mode === "demo" ? "gps" : "demo");
 $("stop").onclick = leave;
+$("import").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const [file] = $("file").files;
+  $("file").value = ""; // 同一個檔案改過後可以再選一次
+  if (file) await bring(file).catch(() => toast("這個檔案打不開"));
+};
+$("forget").onclick = forget;
 $("update").onclick = () => (navigator.onLine ? update(true) : toast("沒有網路"));
 for (const box of document.querySelectorAll(".pick")) {
   box.onclick = (e) => {
@@ -788,9 +844,9 @@ for (const box of document.querySelectorAll(".pick")) {
   };
 }
 
-for (const id of ["mobile", "spots"]) {
+for (const id of ["mobile", "spots", "weak"]) {
   $(id).onclick = () => {
-    store.set(id, 1 - store.get(id, 1));
+    store.set(id, 1 - store.get(id, ON[id]));
     mark();
     render();
   };

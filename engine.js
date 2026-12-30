@@ -49,6 +49,7 @@ export class Engine {
   alert = 500; // 提前幾公尺提醒
   mobile = true; // 要不要提醒移動式
   spots = true; // 要不要提醒科技執法和闖紅燈
+  weak = false; // 要不要提醒未確認的：舊名單和民眾回報
 
   constructor() {
     this.reset();
@@ -156,8 +157,12 @@ export class Engine {
     let maybeAhead = 1e12;
     let spot = null; // 科技執法和闖紅燈，測速優先
     let spotAhead = SPOT;
+    let rough = null; // 未確認的，其他的都優先
+    let roughAhead = 1e12;
     const keep = (p, d) => {
-      if (p.spot) {
+      if (p.weak) {
+        if (d < roughAhead) [rough, roughAhead] = [p, d];
+      } else if (p.spot) {
         if (d < spotAhead) [spot, spotAhead] = [p, d];
       } else if (p.mobile) {
         if (d < maybeAhead) [maybe, maybeAhead] = [p, d];
@@ -166,16 +171,17 @@ export class Engine {
     for (const p of this.points) {
       if (p.mobile && !this.mobile) continue;
       if (p.spot && !this.spots) continue;
+      if (p.weak && !this.weak) continue;
       const d = dist(this.lat, this.lon, p.lat, p.lon);
       if (p.spot && d > SPOT) continue;
       if (d < nearest) {
         nearest = d;
         near = p;
       }
-      if (this.head < 0 || d > AHEAD || (d >= (p.spot ? spotAhead : p.mobile ? maybeAhead : nearestAhead) && !p.roads)) continue;
+      if (this.head < 0 || d > AHEAD || (d >= (p.weak ? roughAhead : p.spot ? spotAhead : p.mobile ? maybeAhead : nearestAhead) && !p.roads)) continue;
       if (p.roads) {
         const left = this.along(p); // 沿著路還要開多遠
-        if (left >= 0 && left <= AHEAD) keep(p, left);
+        if (left >= 0 && left <= (p.spot ? SPOT : AHEAD)) keep(p, left);
         continue;
       }
       // 拍的是對向車道就跳過。
@@ -195,6 +201,10 @@ export class Engine {
     if (spot && !(front && nearestAhead <= Math.max(this.alert, spotAhead + 300)) && !this.covered(spot)) {
       front = spot;
       nearestAhead = spotAhead;
+    }
+    if (rough && !(front && nearestAhead <= Math.max(this.alert, roughAhead + 300)) && !this.covered(rough)) {
+      front = rough;
+      nearestAhead = roughAhead;
     }
     if (!near) return null;
     return front ? { p: front, d: nearestAhead, ahead: true } : { p: near, d: nearest, ahead: false };
@@ -300,7 +310,7 @@ export function parse(text) {
   if (!header) return [];
   const col = (name) => header.findIndex((h) => h.toLowerCase() === name);
   const at = Object.fromEntries(
-    ["longitude", "latitude", "limit", "direct", "cityname", "address", "type", "item"].map((k) => [k, col(k)]));
+    ["longitude", "latitude", "limit", "direct", "cityname", "address", "type", "item", "confidence", "source_type"].map((k) => [k, col(k)]));
   if (at.longitude < 0 || at.latitude < 0) return [];
   const out = [];
   for (const row of rows) {
@@ -314,6 +324,8 @@ export function parse(text) {
     const p = point(lat, lon, Number(/\d{2,3}/.exec(get("limit"))?.[0] ?? 0), get("direct"),
       addr.startsWith(city) ? addr : city + addr);
     const type = get("type");
+    if (/聲音|終點/.test(type)) continue; // 不抓超速，或只是區間測速的終點
+    p.weak = get("confidence") === "低" || get("source_type").includes("民眾"); // 舊名單和民眾回報的，不一定還在
     p.spot = type.includes("科技") ? "tech" : type.includes("闖紅燈") ? "light" : "";
     if (p.spot) {
       if (parked(get("item"))) continue;
@@ -410,4 +422,5 @@ export const demo = () => [
   point(south(2300), 120.5, 90, "北往南(區間測速)", "示範路段二"),
   { ...point(south(3200), 120.5, 0, "北往南", "示範路口二"), spot: "tech" },
   point(south(3800), 120.5, 50, "南北雙向", "示範路段三"),
+  { ...point(south(4400), 120.5, 60, "北往南", "示範路段四"), weak: true },
 ];

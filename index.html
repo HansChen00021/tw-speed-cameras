@@ -109,6 +109,20 @@
   --path: #fff; --road: #740819; --lane: #d9808d; --car: #f1e6e8; --car2: #a98b90; --glass: #361a20; --glass2: #14060a; --tyre: #1c0106; --tail: #ff3b4e; --plate: #c9b3b7;
 }
 
+/* 未確認的點（舊名單、民眾回報）：接近時是藍色，一眼就跟確認過的分得開 */
+[data-state=near][data-weak] #drive {
+  --g0: #a9d4ff; --g1: #4f9dff; --g2: #1f6fe5; --g3: #0d3f9c; --gl: #6fb1ff; --gp: rgb(255 255 255 / .22);
+  --bg: #1f66d6; --ink: #fff; --soft: #dcebff; --line: #7fb0f5; --needle: #fff; --zone: #fff;
+  --face: #1a57b8; --rim: #0a2a66; --rim2: #9cc6ff; --off: rgb(255 255 255 / .2);
+  --path: #fff; --road: #1a57b8; --lane: #9cc6ff; --car: #fff; --car2: #c3d0e4; --glass: #22344f; --glass2: #0b1424; --tyre: #06142e; --tail: #c8102e; --plate: #cfd9e8;
+}
+[data-night][data-state=near][data-weak] #drive {
+  --g0: #4f8fe0; --g1: #1b4f9e; --g2: #123a7a; --g3: #0a2350; --gl: #2f6fc4; --gp: rgb(140 190 255 / .16);
+  --bg: #10336b; --ink: #cfe4ff; --soft: #a9c6ea; --line: #345f9e; --needle: #fff; --zone: #fff;
+  --face: #143d7d; --rim: #051530; --rim2: #6f9fdc; --off: rgb(207 228 255 / .15);
+  --path: #cfe4ff; --road: #143d7d; --lane: #6f9fdc; --car: #dde6f3; --car2: #8795ab; --glass: #1a2940; --glass2: #070d18; --tyre: #030a18; --tail: #ff3b4e; --plate: #9fb0c8;
+}
+
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -245,6 +259,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-state=near] #drive[data-style=tesla] { --face: rgb(255 255 255 / .38); --road: rgb(110 60 0 / .2); }
 [data-state=over] #drive[data-style=tesla] { --face: rgb(50 0 10 / .34); --road: rgb(50 0 10 / .42); }
 [data-night][data-state=near] #drive[data-style=tesla] { --face: rgb(20 12 0 / .4); --road: rgb(20 12 0 / .42); }
+[data-state=near][data-weak] #drive[data-style=tesla] { --face: rgb(0 20 60 / .34); --road: rgb(0 20 60 / .38); }
 /* F1：速度線往後飛 */
 [data-style=f1] #fx .pat { left: 0; top: 0; width: calc(100% + 480px); height: 100%; border-radius: 0; background: repeating-linear-gradient(105deg, transparent 0 40px, var(--gp) 40px 46px, transparent 46px 120px, var(--gp) 120px 150px, transparent 150px 232px); animation: rush .9s linear infinite; }
 /* 科幻：雷達掃描 */
@@ -261,6 +276,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-state=near] #drive[data-style=gta] { --beam: rgb(255 250 205 / .8); --s1: #ffcf2e; --s2: #ffa51f; --s3: #ff7a1a; --sil: #6b2c00; }
 [data-state=over] #drive[data-style=gta] { --beam: rgb(255 82 80 / .95); --bg: #8f0a22; --s1: #a00b27; --s2: #c4182f; --s3: #ff5a45; --sil: #2c0310; }
 [data-night][data-state=near] #drive[data-style=gta] { --beam: rgb(255 186 60 / .42); --s1: #5e4200; --s2: #7d4a00; --s3: #a35208; --sil: #1c0f00; }
+[data-state=near][data-weak] #drive[data-style=gta] { --beam: rgb(190 222 255 / .7); --s1: #2b6fdc; --s2: #4f8ff0; --s3: #8fc0ff; --sil: #0a2a66; }
+[data-night][data-state=near][data-weak] #drive[data-style=gta] { --beam: rgb(120 175 255 / .4); --s1: #143d7d; --s2: #1f559f; --s3: #3a78c4; --sil: #051530; }
 [data-night][data-state=over] #drive[data-style=gta] { --beam: rgb(255 48 62 / .7); --bg: #5a0616; --s1: #7a0a1e; --s2: #a01428; --s3: #c93636; --sil: #1a0208; }
 #scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(var(--bg) 6%, var(--s1) 30%, var(--s2) 50%, var(--s3) 62%, var(--s2) 70%, var(--bg) 92%); }
 #scene:empty { display: none; }
@@ -337,6 +354,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 /* 從主畫面打開時畫面很長，錶盤受寬度限制不能再大，多出來的高度給下面的字 */
 #drive.tall { --ph: calc(248 * var(--w)); }
 #drive.tall #lead { font-size: calc(30 * var(--u)); }
+#drive #lead.long { font-size: calc(25 * var(--u)); }
 #drive.tall #bar { height: calc(14 * var(--u)); margin-top: calc(20 * var(--u)); }
 #drive.tall #m1 { font-size: calc(50 * var(--u)); }
 #drive.tall #m2 { font-size: calc(23 * var(--u)); }
@@ -369,6 +387,8 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 #body section + section { border-top: 1px solid var(--rule); }
 #sheet .line { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: 20px; }
 #sheet .line h3 { margin: 0; }
+#sheet .line small { display: block; font-size: 15px; font-weight: 500; color: var(--soft); }
+#mine:not(:empty) { margin-top: 16px; }
 .switch { width: 76px; height: 44px; padding: 4px; border-radius: 22px; background: var(--ctl); box-shadow: inset 0 0 0 2px var(--rule); transition: background-color .15s; }
 .switch::before { content: ""; display: block; width: 36px; height: 36px; border-radius: 18px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35); transition: transform .15s; }
 .switch[aria-checked=true] { background: var(--blue); box-shadow: none; }
@@ -469,16 +489,17 @@ a { color: inherit; }
       <div class="line"><h3 id="voice-name">語音播報</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
       <div class="line"><h3 id="mobile-name">移動測速</h3><button id="mobile" class="switch" role="switch" aria-labelledby="mobile-name"></button></div>
       <div class="line"><h3 id="spots-name">科技執法、闖紅燈</h3><button id="spots" class="switch" role="switch" aria-labelledby="spots-name"></button></div>
+      <div class="line"><h3 id="weak-name">未確認的點<small>舊名單和民眾回報，可能已拆除</small></h3><button id="weak" class="switch" role="switch" aria-labelledby="weak-name"></button></div>
       <h3>提前多遠提醒</h3>
       <div class="pick" data-key="alert"><button value="300">300 公尺</button><button value="500">500 公尺</button><button value="1000">1 公里</button></div>
     </section>
     <section data-name="日夜配色"><h3>日夜配色</h3>
       <div class="pick" data-key="night"><button value="0">自動</button><button value="1">白天</button><button value="2">夜晚</button></div>
     </section>
-    <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><button id="update" class="plain">立即更新測速點</button></section>
+    <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><button id="update" class="plain">立即更新測速點</button><button id="import" class="plain">匯入自己的檔案</button><input id="file" type="file" accept=".csv,text/csv,text/plain" hidden><p id="mine" class="small soft"></p><button id="forget" class="plain" hidden>移除自己匯入的</button></section>
     <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
     <section data-name="說明" class="small soft">
-    <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。科技執法和闖紅燈照相 200 公尺內才提醒，只變黃，不看車速。</p>
+    <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。科技執法和闖紅燈照相 200 公尺內才提醒，只變黃，不看車速。「未確認的點」打開後，接近時變藍色，超速一樣變紅。</p>
     <ul class="legend">
       <li><svg class="icon" aria-hidden="true" viewBox="22 0 30 28"><path class="fill" stroke="none" opacity=".25" d="M26 20h4v5h-4zM32 15h4v10h-4zM38 10h4v15h-4zM44 5h4v20h-4z"/><path d="M28 6L48 26"/></svg>沒有 GPS 訊號，車速會顯示 0，訊號回來自動恢復</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/></svg>測速點是最新的</li>
@@ -487,10 +508,10 @@ a { color: inherit; }
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="bad" d="M18.500 11l6 6M24.500 11l-6 6"/></svg>還沒有聲音，點一下畫面就會開</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>螢幕會自動鎖定，點一下畫面保持常亮</li>
     </ul>
-    <p>距離大多沿著道路計算。高架和正下方的平面道路分不清楚，可能會多提醒。車速來自 GPS，通常比儀表板低一點。「常有移動測速」是警方公告過的取締地點，位置由地址推算，不一定有人在，目前只有臺中。速限以現場標誌為準，請停車時再操作。</p>
+    <p>距離大多沿著道路計算。高架和正下方的平面道路分不清楚，可能會多提醒。車速來自 GPS，通常比儀表板低一點。「常有移動測速」是警方公告過的取締地點，位置由地址推算，不一定有人在。速限以現場標誌為準，請停車時再操作。</p>
     <p>接近測速點、超速，還有開過測速點時都會播報，移動測速開過去不會講。開過區間測速的測速點，會提醒你留意平均車速。</p>
     <p>聽不到語音時，先把 iPhone 的靜音模式關掉，再調高音量。語音由微軟的「曉臻」合成，存在手機裡，沒網路也會播。</p>
-    <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。道路路線整理自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © 貢獻者，採 ODbL 授權。數字字型 <a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a> 和 <a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>，採 SIL Open Font License 1.1。</p>
+    <p>測速點整理自警政署和各縣市政府的開放資料（政府資料開放授權條款第 1 版），以及機關公告、新聞和取得授權的民間資料，<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。同一點速限不一致時採用較低的。道路路線和一部分未確認的點來自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>，採 ODbL 授權。數字字型 <a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a> 和 <a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>，採 SIL Open Font License 1.1。</p>
     </section>
   </div>
 </div>

@@ -1,6 +1,6 @@
 // 把網頁存在手機裡，沒網路也能打開。測速點由 app.js 自己存，檢查過才換。
-const VERSION = "shell-cb5c941b17";
-const VOICE = ["start", "fixed", "section", "mobile", "tech", "light", "over", "lost", "passed", "passzone",
+const VERSION = "shell-ed14db708d";
+const VOICE = ["start", "fixed", "section", "mobile", "tech", "light", "maybe", "over", "lost", "passed", "passzone",
   ...[0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((n) => `d${n}`),
   ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120].map((n) => `l${n}`)];
 const FILES = ["./", "early.js", "app.js", "engine.js", "styles.js", "voice.js", "manifest.webmanifest", "icons/180.png", "icons/192.png",
@@ -20,7 +20,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || /\/(cameras\.csv|others\.csv|roads\.json)$/.test(url.pathname)) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || /\/(cameras\.csv|cameras-osm\.csv|others\.csv|roads\.json)$/.test(url.pathname)) return;
   const home = new URL("./", self.registration.scope);
   const page = e.request.mode === "navigate" && [home.pathname, home.pathname + "index.html"].includes(url.pathname);
   e.respondWith(caches.open(VERSION)

@@ -331,9 +331,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #card { display: grid; grid-template-columns: calc(148 * var(--u)) minmax(0, 1fr); column-gap: calc(18 * var(--u)); align-items: center; }
 #sign { width: 100%; display: block; }
 #sign g { display: none; fill: #1b171d; }
-#sign[data-kind=tech] .tech, #sign[data-kind=light] .light { display: block; }
-#sign:is([data-kind=tech], [data-kind=light]) text { display: none; }
-#sign:is([data-kind=tech], [data-kind=light]) > circle:nth-of-type(2) { fill: #1b4f9c; }
+#sign[data-kind=tech] .tech, #sign[data-kind=light] .light, #sign[data-kind=noise] .noise, #sign[data-kind=air] .air, #sign[data-kind=weigh] .weigh, #sign[data-kind=park] .park, #sign[data-kind=litter] .litter, #sign[data-kind=bike] .bike, #sign[data-kind=rail] .rail, #sign[data-kind=hov] .hov, #sign[data-kind=truck] .truck, #sign[data-kind=tax] .tax { display: block; }
+#sign:not([data-kind=speed]) text { display: none; }
+#sign:not([data-kind=speed]) > circle:nth-of-type(2) { fill: #1b4f9c; }
 #sign text { font: 900 47px Overpass, sans-serif; text-anchor: middle; fill: #1b171d; }
 #lead { font-size: calc(27 * var(--u)); line-height: 1.2; color: var(--soft); white-space: nowrap; }
 #far { font-size: calc(30 * var(--u)); line-height: 1.1; white-space: nowrap; padding-top: calc(8 * var(--u)); }
@@ -343,6 +343,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=tesla] #dist { font-size: calc(92 * var(--u)); }
 [data-style=lcd] #dist { position: relative; width: 1.86em; text-align: right; font-size: calc(90 * var(--u)); }
 [data-style=lcd] #dist::before { content: "888"; position: absolute; inset: 0 0 auto auto; color: var(--off); }
+#card[data-inside] #dist { width: auto; text-align: left; font-family: system-ui, sans-serif; font-weight: 700; font-size: calc(56 * var(--u)); letter-spacing: 0; }
+#card[data-inside] #dist::before { content: none; }
 #bar { grid-column: 1 / -1; height: calc(12 * var(--u)); margin-top: calc(14 * var(--u)); border-radius: 99px; background: var(--line); overflow: hidden; }
 #bar { position: relative; }
 #bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: 0 50%; transition: transform 1s linear; }
@@ -398,6 +400,7 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 .pick [aria-pressed=true] { background: var(--blue); color: #fff; }
 #sheet .plain { margin-top: 0; font-size: 18px; background: var(--ctl); }
 #sheet .plain + .plain { margin-top: 12px; }
+#sheet a.plain { display: grid; place-items: center; color: inherit; text-decoration: none; }
 #sheet .looks button { font-weight: 500; box-shadow: 0 0 0 1px var(--rule); }
 #sheet .looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px var(--blue); }
 #side { display: none; }
@@ -470,6 +473,16 @@ a { color: inherit; }
         <text id="limit" x="59" y="76"></text>
         <g class="tech"><path d="M33 50l44-12 6 22-44 12z"/><path d="M84 42l7-2 3 11-7 2z"/><path d="M55 70v13H37" fill="none" stroke="#1b171d" stroke-width="7" stroke-linejoin="round"/><circle cx="45" cy="59" r="5" fill="#fff"/></g>
         <g class="light"><rect x="44" y="26" width="30" height="66" rx="10"/><circle cx="59" cy="39" r="8.500" fill="#ff3b30"/><circle cx="59" cy="59" r="8.500" fill="#5a5560"/><circle cx="59" cy="79" r="8.500" fill="#5a5560"/></g>
+        <g class="noise"><path d="M34 50h10l15-13v44L44 68H34z"/><path d="M68 50q6 9 0 18M76 42q11 17 0 34" fill="none" stroke="#1b171d" stroke-width="6" stroke-linecap="round"/></g>
+        <g class="air"><path d="M43 78a13 13 0 0 1-1-26 18 18 0 0 1 34-3 14.500 14.500 0 0 1 1 29z"/></g>
+        <g class="weigh"><path d="M30 42h33v27H30zM66 50h11l10 11v8H66z"/><circle cx="42" cy="72" r="6.500" stroke="#fff" stroke-width="3"/><circle cx="76" cy="72" r="6.500" stroke="#fff" stroke-width="3"/><path d="M30 83h58v5H30z"/></g>
+        <g class="park"><path fill-rule="evenodd" d="M44 33h19a16 16 0 0 1 0 32H54v21H44zM54 42v14h8a7 7 0 0 0 0-14z"/></g>
+        <g class="litter"><path d="M41 47h36l-4 39H45zM36 37h46v6H36zM52 30h14v7H52z"/></g>
+        <g class="bike" style="fill:none;stroke:#1b171d;stroke-width:5;stroke-linejoin:round;stroke-linecap:round"><circle cx="41" cy="70" r="12"/><circle cx="77" cy="70" r="12"/><path d="M41 70l11-21h17l8 21M52 49l8 21 9-21M47 43h9M66 41h7"/></g>
+        <g class="rail"><path fill-rule="evenodd" d="M46 29h26a8 8 0 0 1 8 8v31a8 8 0 0 1-8 8H46a8 8 0 0 1-8-8V37a8 8 0 0 1 8-8zM45 38v14h28V38zM49 60a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM69 60a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M47 77l-8 12M71 77l8 12M43 83h32" fill="none" stroke="#1b171d" stroke-width="5" stroke-linecap="round"/></g>
+        <g class="hov"><circle cx="59" cy="42" r="8"/><path d="M46 78V64a13 13 0 0 1 26 0v14z"/><circle cx="38" cy="48" r="6"/><path d="M28 78V66a10 10 0 0 1 14-9q-2 4-2 8v13z"/><circle cx="80" cy="48" r="6"/><path d="M90 78V66a10 10 0 0 0-14-9q2 4 2 8v13z"/></g>
+        <g class="truck"><path d="M29 43h35v27H29zM67 51h11l11 11v8H67z"/><circle cx="42" cy="74" r="7" stroke="#fff" stroke-width="3"/><circle cx="77" cy="74" r="7" stroke="#fff" stroke-width="3"/><path d="M30 86L88 32" stroke="#fff" stroke-width="11"/><path d="M30 86L88 32" stroke="#c8102e" stroke-width="6"/></g>
+        <g class="tax"><path fill-rule="evenodd" d="M34 41h50a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V47a6 6 0 0 1 6-6zM35 48v22h48V48z"/><path d="M66 54q-6-4-11-1t0 6 8 3-1 6-11-2M59 49v21" fill="none" stroke="#1b171d" stroke-width="3.500" stroke-linecap="round"/></g>
       </svg>
       <div><p id="lead"></p><p id="far"><span id="dist"></span><span id="unit"></span></p></div>
       <div id="bar"><i></i></div>
@@ -489,6 +502,16 @@ a { color: inherit; }
       <div class="line"><h3 id="voice-name">語音播報</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
       <div class="line"><h3 id="mobile-name">移動測速</h3><button id="mobile" class="switch" role="switch" aria-labelledby="mobile-name"></button></div>
       <div class="line"><h3 id="spots-name">科技執法、闖紅燈</h3><button id="spots" class="switch" role="switch" aria-labelledby="spots-name"></button></div>
+      <div class="line"><h3 id="rail-name">平交道</h3><button id="rail" class="switch" role="switch" aria-labelledby="rail-name"></button></div>
+      <div class="line"><h3 id="hov-name">高乘載管制<small id="hov-when"></small></h3><button id="hov" class="switch" role="switch" aria-labelledby="hov-name"></button></div>
+      <div class="line"><h3 id="truck-name">我開大貨車<small>提醒大貨車、砂石車禁行</small></h3><button id="truck" class="switch" role="switch" aria-labelledby="truck-name"></button></div>
+      <div class="line"><h3 id="noise-name">聲音照相</h3><button id="noise" class="switch" role="switch" aria-labelledby="noise-name"></button></div>
+      <div class="line"><h3 id="air-name">空品車辨<small>沒定檢的機車、老舊柴油車</small></h3><button id="air" class="switch" role="switch" aria-labelledby="air-name"></button></div>
+      <div class="line"><h3 id="weigh-name">動態地磅<small>大貨車</small></h3><button id="weigh" class="switch" role="switch" aria-labelledby="weigh-name"></button></div>
+      <div class="line"><h3 id="tax-name">欠稅車辨<small>沒繳牌照稅、註銷牌照</small></h3><button id="tax" class="switch" role="switch" aria-labelledby="tax-name"></button></div>
+      <div class="line"><h3 id="park-name">停車格車辨</h3><button id="park" class="switch" role="switch" aria-labelledby="park-name"></button></div>
+      <div class="line"><h3 id="litter-name">亂丟垃圾監錄</h3><button id="litter" class="switch" role="switch" aria-labelledby="litter-name"></button></div>
+      <div class="line"><h3 id="bike-name">自行車道<small>抓機車騎入</small></h3><button id="bike" class="switch" role="switch" aria-labelledby="bike-name"></button></div>
       <div class="line"><h3 id="weak-name">未確認的點<small>舊名單和民眾回報，可能已拆除</small></h3><button id="weak" class="switch" role="switch" aria-labelledby="weak-name"></button></div>
       <h3>提前多遠提醒</h3>
       <div class="pick" data-key="alert"><button value="300">300 公尺</button><button value="500">500 公尺</button><button value="1000">1 公里</button></div>
@@ -496,7 +519,7 @@ a { color: inherit; }
     <section data-name="日夜配色"><h3>日夜配色</h3>
       <div class="pick" data-key="night"><button value="0">自動</button><button value="1">白天</button><button value="2">夜晚</button></div>
     </section>
-    <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><button id="update" class="plain">立即更新測速點</button><button id="import" class="plain">匯入自己的檔案</button><input id="file" type="file" accept=".csv,text/csv,text/plain" hidden><p id="mine" class="small soft"></p><button id="forget" class="plain" hidden>移除自己匯入的</button></section>
+    <section data-name="測速點"><h3>測速點</h3><p id="data" class="small soft"></p><button id="update" class="plain">立即更新測速點</button><a href="map.html" class="plain">在地圖上看全部</a><button id="import" class="plain">匯入自己的檔案</button><input id="file" type="file" accept=".csv,text/csv,text/plain" hidden><p id="mine" class="small soft"></p><button id="forget" class="plain" hidden>移除自己匯入的</button></section>
     <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
     <section data-name="說明" class="small soft">
     <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。科技執法和闖紅燈照相 200 公尺內才提醒，只變黃，不看車速。「未確認的點」打開後，接近時變藍色，超速一樣變紅。</p>

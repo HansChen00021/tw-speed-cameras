@@ -2,7 +2,7 @@
 
 const LIMITS = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120];
 const AHEAD = [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
-export const CLIPS = ["start", "fixed", "section", "mobile", "tech", "light", "maybe", "over", "lost", "passed", "passzone", ...AHEAD.map((n) => `d${n}`), ...LIMITS.map((n) => `l${n}`)];
+export const CLIPS = ["start", "fixed", "section", "mobile", "tech", "light", "noise", "air", "weigh", "park", "litter", "bike", "rail", "hov", "truck", "tax", "maybe", "over", "lost", "passed", "passzone", ...AHEAD.map((n) => `d${n}`), ...LIMITS.map((n) => `l${n}`)];
 
 const GAP = 0.05; // 每段之間停幾秒
 const buffers = new Map();
@@ -73,6 +73,6 @@ export function hush() {
   playing = [];
 }
 
-/** 「五百公尺，測速，限五十」；未確認的說「可能有」測速。kind：fixed、section、mobile、tech、light。 */
+/** 「五百公尺，測速，限五十」；未確認的說「可能有」測速。kind：fixed、section、mobile，或 engine.js 的 SPOTS。 */
 export const warning = (metres, kind, limit, weak) => [`d${Math.min(1000, Math.round(metres / 100) * 100)}`,
   ...(weak ? ["maybe"] : []), kind, ...(LIMITS.includes(limit) ? [`l${limit}`] : [])];

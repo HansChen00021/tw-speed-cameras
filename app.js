@@ -1,4 +1,4 @@
-import { AHEAD, Engine, SPOT, bearing, dark, demo, diff, dist, join, pace, parse, south } from "./engine.js";
+import { AHEAD, Engine, SPOTS, bearing, carpool, dark, demo, diff, dist, join, nextCarpool, pace, parse, reachOf, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { hush, ready, resume, say, unlock, warning } from "./voice.js";
 
@@ -178,6 +178,8 @@ function muted(now) {
 const FILE = "cameras.csv";
 const OTHERS = "others.csv"; // 科技執法和闖紅燈照相；沒有也能用
 const OSM = "cameras-osm.csv"; // OpenStreetMap 民眾標記的，授權不同所以分開放；沒有也能用
+const CROSS = "crossings-osm.csv"; // 平交道，也是 OpenStreetMap 的
+const HOV = "hov.json"; // 高乘載管制：每天從高速公路局的公告整理，日期時段都在裡面
 const OWN = "own.csv"; // 自己匯入的，只存在這支手機
 const ROADS = "roads.json"; // 每支測速點前面 2 公里的路線；沒有也能用，只是判斷比較粗
 let loading = false;
@@ -193,6 +195,12 @@ async function loadSaved() {
     if (r) roads = await r.json();
   } catch {
     // 沒有路線資料就用方向和角度判斷。
+  }
+  try {
+    const r = await (await openStore()).match(HOV);
+    if (r) hov = await r.json();
+  } catch {
+    // 沒有就不提醒高乘載。
   }
   for (const name of Object.keys(more)) {
     try {
@@ -211,8 +219,9 @@ async function loadSaved() {
 }
 
 let roads = {};
-const more = { [OTHERS]: [], [OSM]: [], [OWN]: [] };
-let count = { sure: 0, spots: 0, weak: 0 };
+let hov = { windows: [], ramps: [] };
+const more = { [OTHERS]: [], [OSM]: [], [CROSS]: [], [OWN]: [] };
+let count = { sure: 0, spots: 0, rest: 0, rail: 0, weak: 0 };
 
 function use(points, at) {
   saved = points;
@@ -221,10 +230,10 @@ function use(points, at) {
 }
 
 function mount() {
-  const all = [...saved, ...Object.values(more).flat()];
+  const all = [...saved, ...Object.values(more).flat(), ...carpool(hov)];
   join(all, roads);
   const many = (test) => all.filter(test).length - more[OWN].filter(test).length;
-  count = { sure: many((p) => !p.weak && !p.spot), spots: many((p) => !p.weak && p.spot), weak: many((p) => p.weak) };
+  count = { sure: many((p) => !p.weak && !p.spot), spots: many((p) => !p.weak && COMMON.includes(p.spot)), rest: many((p) => !p.weak && EXTRAS.includes(p.spot)), rail: more[CROSS].length, weak: many((p) => p.weak) };
   if (mode !== "demo") engine.points = all;
 }
 
@@ -239,6 +248,22 @@ async function updateRoads() {
     roads = next;
     mount();
     await (await openStore()).put(ROADS, new Response(text));
+  } catch {
+    // 下次更新再試。
+  }
+}
+
+async function updateHov() {
+  try {
+    const r = await fetch(HOV, { cache: "no-cache", signal: AbortSignal.timeout(30000) });
+    if (!r.ok) return;
+    const text = await r.text();
+    const next = JSON.parse(text);
+    carpool(next); // 格式不對會在這裡出錯，就沿用上一份
+    hov = next;
+    mount();
+    mark();
+    await (await openStore()).put(HOV, new Response(text));
   } catch {
     // 下次更新再試。
   }
@@ -301,6 +326,8 @@ async function update(byHand) {
     updateRoads();
     updateMore(OTHERS, 300);
     updateMore(OSM, 50);
+    updateMore(CROSS, 100);
+    updateHov();
     try {
       await (await openStore()).put(FILE, new Response(text, { headers: { "x-date": at } }));
     } catch {
@@ -428,7 +455,7 @@ function render() {
   if (engine.has) {
     engine.alert = store.get("alert", 500);
     engine.mobile = store.get("mobile", 1) === 1;
-    engine.spots = store.get("spots", 1) === 1;
+    engine.spots = new Set([...SAFE, ...EXTRAS].filter((k) => store.get(k, ON[k]) === 1).concat(store.get("spots", 1) === 1 ? COMMON : []));
     engine.weak = store.get("weak", 0) === 1;
     hit = engine.find();
     if (!hit) {
@@ -449,12 +476,15 @@ function render() {
     text("limit", limit > 0 ? String(limit) : "？");
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
-    const [lead, name] = { fixed: ["前方", "固定測速"], section: ["前方", "區間測速"], mobile: ["常有", "移動測速"], tech: ["前方", "科技執法"], light: ["前方", "闖紅燈"] }[kindOf(hit.p)];
-    text("lead", (weak ? "可能有" : lead) + name);
-    $("lead").classList.toggle("long", weak); // 多一個字，字要小一點才放得下
-    text("dist", metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
-    text("unit", metres ? "公尺" : "公里");
-    $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? SPOT : AHEAD))})`;
+    const [lead, name] = { fixed: ["前方", "固定測速"], section: ["前方", "區間測速"], mobile: ["常有", "移動測速"], }[kindOf(hit.p)]
+      ?? [soon(hit.p) ? "宣導中" : "前方", SPOTS[spot].replace("亂丟", "")]; // 還沒開罰的寫宣導中
+    const words = hit.p.doubt ? "未確認有鏡頭" : (weak ? "可能有" : lead) + name;
+    text("lead", words);
+    $("lead").classList.toggle("long", words.length > 6); // 多一個字，字要小一點才放得下
+    text("dist", hit.inside ? "路段中" : metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
+    text("unit", hit.inside ? "" : metres ? "公尺" : "公里");
+    $("card").toggleAttribute("data-inside", hit.inside);
+    $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? reachOf(hit.p) : AHEAD))})`;
   }
   $("card").hidden = !hit;
   $("msg").hidden = !!hit;
@@ -474,7 +504,7 @@ function render() {
   icon("lock", !!sleepy, true, sleepy);
   text("top", mode === "demo" ? "示範行車" : "");
   text("ready", saved.length ? `${comma(count.sure)} 個測速點，${day(dataAt)} 更新` : dataLabel());
-  text("data", loading ? "正在更新" : [saved.length ? `共 ${comma(count.sure)} 個${count.spots ? `，另有科技執法和闖紅燈 ${comma(count.spots)} 個` : ""}${count.weak ? `、未確認 ${comma(count.weak)} 個` : ""}，${when(dataAt)} 更新` : dataLabel(),
+  text("data", loading ? "正在更新" : [saved.length ? `共 ${comma(count.sure)} 個${count.spots ? `，另有科技執法和闖紅燈 ${comma(count.spots)} 個` : ""}${count.rest ? `、其他執法 ${comma(count.rest)} 個` : ""}${count.rail ? `、平交道 ${comma(count.rail)} 個` : ""}${count.weak ? `、未確認 ${comma(count.weak)} 個` : ""}，${when(dataAt)} 更新` : dataLabel(),
     note, saved.length && now - dataAt > OLD ? "可能過期" : ""].filter(Boolean).join("。"));
   text("awake", sleepy && `螢幕會自動鎖定：${sleepy}`);
 
@@ -579,9 +609,13 @@ let overAt = 0;
 
 const speak = (...clips) => store.get("voice", 1) && say(...clips);
 
+const COMMON = ["tech", "light"]; // 科技執法和闖紅燈共用一個開關
+const SAFE = ["rail", "hov"]; // 不是拍照的，預設提醒
+const EXTRAS = ["truck", "noise", "air", "weigh", "tax", "park", "litter", "bike"]; // 預設不提醒的種類，各有一個開關
+const soon = (p) => !!p.start && p.start > new Date().toLocaleDateString("sv"); // 還沒到開罰日
 const kindOf = (p) => p.spot || (p.mobile ? "mobile" : p.section ? "section" : "fixed");
-const group = (p) => (p.weak ? "weak" : p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
-const reach = (p) => (p.spot ? SPOT : store.get("alert", 500)); // 多近開始提醒
+const group = (p) => (p.weak ? "weak" : [...SAFE, "truck"].includes(p.spot) ? p.spot : p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
+const reach = (p) => (p.spot ? reachOf(p) : store.get("alert", 500)); // 多近開始提醒
 const same = (p, q) => p === q || (group(p) === group(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
 
 let alerted = null; // 正在提醒的測速點，和最後看到時還有多遠
@@ -617,9 +651,10 @@ function announce({ p, d }, state, now) {
   const limit = engine.limitOf(p);
   told = told.filter((t) => now - t.at < AGAIN);
   // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
-  const known = told.some((t) => t.kind === group(p) && t.limit === limit && dist(t.lat, t.lon, p.lat, p.lon) < 150);
+  const known = told.some((t) => t.kind === group(p) && t.limit === limit && dist(t.lat, t.lon, p.lat, p.lon) < (p.spot === "hov" ? 1500 : 150)); // 一個交流道常有好幾個入口
   const over = state === "over" && (!known || now - overAt > NAG);
   if (over) overAt = now;
+  if (p.wide) for (const t of told) if (t.lat === p.lat && t.lon === p.lon) t.at = now; // 一長段路開到底只講一次
   if (!known) {
     told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now });
     return [...warning(d, kindOf(p), limit, p.weak), ...(over ? ["over"] : [])];
@@ -721,14 +756,17 @@ function tick() {
 }
 
 const USUAL = { alert: 500, night: 0 };
-const ON = { voice: 1, mobile: 1, spots: 1, weak: 0 }; // 開關的預設值
+const ON = { voice: 1, mobile: 1, spots: 1, rail: 1, hov: 1, weak: 0, ...Object.fromEntries(EXTRAS.map((k) => [k, 0])) }; // 開關的預設值
 
 function mark() {
   for (const box of document.querySelectorAll(".pick")) {
     const value = store.get(box.dataset.key, USUAL[box.dataset.key]);
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
-  for (const id of ["voice", "mobile", "spots", "weak"]) $(id).setAttribute("aria-checked", store.get(id, ON[id]) === 1);
+  for (const id of Object.keys(ON)) $(id).setAttribute("aria-checked", store.get(id, ON[id]) === 1);
+  const w = nextCarpool(hov, Date.now());
+  const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+  text("hov-when", w ? `${w.from ? md(w.from) + (w.to > w.from ? `–${md(w.to)}` : "") : `每週${"日一二三四五六"[w.day]}`} ${w.start}–${w.end} 時，國${w.road}${w.way}` : "目前沒有公告");
   for (const b of document.querySelectorAll(".looks button")) b.setAttribute("aria-pressed", b.dataset.style === style.key);
   const row = document.querySelector("#start .looks"); // 選到的風格捲到中間
   const on = row.querySelector("[aria-pressed=true]");
@@ -844,7 +882,7 @@ for (const box of document.querySelectorAll(".pick")) {
   };
 }
 
-for (const id of ["mobile", "spots", "weak"]) {
+for (const id of ["mobile", "spots", "weak", ...SAFE, ...EXTRAS]) {
   $(id).onclick = () => {
     store.set(id, 1 - store.get(id, ON[id]));
     mark();

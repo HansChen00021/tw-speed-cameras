@@ -956,13 +956,15 @@ $("show").onclick = () => {
 };
 $("whole").onclick = () => (atlas.free ? atlas.follow() : atlas.whole());
 
-// 地圖上的手指：兩指縮放；自己拖著看的時候一指移動、點一下看是哪一支。跟車時一指照樣是滑出設定。
+// 地圖上的手指：兩指縮放和移動；自己拖著看的時候一指也能移動，點一下看是哪一支。
+// 一指往右滑永遠是打開設定，所以往右拖不算移動地圖（由下面設定頁的手勢先判斷）。
 const fingers = new Map();
 let still = null;
 $("scene").addEventListener("pointerdown", (e) => {
   if (style.key !== "map") return;
+  if (e.isPrimary) fingers.clear(); // iPhone 有時不說手指離開了，別把新的當成第二指
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (fingers.size > 1 || atlas.free) {
+  if (fingers.size > 1) {
     if (drag?.on) closeSheet();
     drag = null;
     e.stopPropagation();
@@ -980,7 +982,7 @@ $("scene").addEventListener("pointermove", (e) => {
     const [a, b] = [old, now].map(([p, q]) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, d: Math.hypot(p.x - q.x, p.y - q.y) }));
     atlas.zoom(b.x, b.y, a.d / Math.max(1, b.d));
     atlas.move((a.x - b.x) * atlas.view.mpp, (a.y - b.y) * atlas.view.mpp);
-  } else if (now.length === 1 && atlas.free && !still) atlas.move((old[0].x - f.x) * atlas.view.mpp, (old[0].y - f.y) * atlas.view.mpp);
+  } else if (now.length === 1 && atlas.free && !still && !drag) atlas.move((old[0].x - f.x) * atlas.view.mpp, (old[0].y - f.y) * atlas.view.mpp);
 });
 for (const name of ["pointerup", "pointercancel"]) {
   addEventListener(name, (e) => {

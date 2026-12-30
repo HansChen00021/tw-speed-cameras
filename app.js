@@ -547,8 +547,8 @@ function render() {
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
     const [lead, name] = { fixed: ["前方", "固定測速"], section: ["前方", "區間測速"], mobile: ["常有", "移動測速"], }[kindOf(hit.p)]
-      ?? [soon(hit.p) ? "宣導中" : "前方", SPOTS[spot].replace("亂丟", "")]; // 還沒開罰的寫宣導中
-    const words = hit.p.doubt ? "未確認有鏡頭" : (weak ? "可能有" : lead) + name;
+      ?? ["前方", SPOTS[spot].replace("亂丟", "")];
+    const words = hit.p.doubt ? "未確認有鏡頭" : (weak ? "可能有" : soon(hit.p) ? "宣導中" : lead) + name; // 還沒開罰的寫宣導中
     text("lead", words);
     $("lead").classList.toggle("long", words.length > 6); // 多一個字，字要小一點才放得下
     text("dist", hit.inside ? "路段中" : metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
@@ -960,8 +960,12 @@ $("whole").onclick = () => (atlas.free ? atlas.follow() : atlas.whole());
 // 一指往右滑永遠是打開設定，所以往右拖不算移動地圖（由下面設定頁的手勢先判斷）。
 const fingers = new Map();
 let still = null;
+let tapped = { at: 0 };
+$("scene").addEventListener("click", (e) => {
+  if (style.key === "map" && e.target.localName === "button") atlas.visit(e.target.textContent);
+});
 $("scene").addEventListener("pointerdown", (e) => {
-  if (style.key !== "map") return;
+  if (style.key !== "map" || e.target.localName === "button") return;
   if (e.isPrimary) fingers.clear(); // iPhone 有時不說手指離開了，別把新的當成第二指
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (fingers.size > 1) {
@@ -987,7 +991,12 @@ $("scene").addEventListener("pointermove", (e) => {
 for (const name of ["pointerup", "pointercancel"]) {
   addEventListener(name, (e) => {
     if (!fingers.delete(e.pointerId)) return;
-    if (name === "pointerup" && still && atlas.free) atlas.pick(e.clientX, e.clientY);
+    if (name === "pointerup" && still && (atlas.free || !atlas.car)) { // 跟車時點到沒有作用
+      const twice = e.timeStamp - tapped.at < 350 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 40;
+      tapped = twice ? { at: 0 } : { at: e.timeStamp, x: e.clientX, y: e.clientY };
+      if (twice) atlas.closer(e.clientX, e.clientY);
+      else if (atlas.free) atlas.pick(e.clientX, e.clientY);
+    }
     still = null;
   }, { capture: true });
 }

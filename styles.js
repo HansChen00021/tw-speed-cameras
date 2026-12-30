@@ -256,7 +256,7 @@ export const TAIWAN = [[24.973, 121.014], [24.853, 120.916], [24.748, 120.903], 
 const map = {
   name: "地圖",
   view: "0 0 156 126",
-  scene: '<canvas></canvas><i class="cover"></i><i class="rim"></i><canvas></canvas><small>© OpenStreetMap contributors</small>',
+  scene: '<canvas></canvas><i class="cover"></i><i class="rim"></i><canvas></canvas><nav><button>馬祖</button><button>金門</button><button>澎湖</button></nav><small>© OpenStreetMap contributors</small>',
   draw: () => `<text class="num" x="78" y="84" font-size="88"></text><text class="cjk" x="78" y="111" font-size="17">公里 / 小時</text>`,
   size: (s) => (s.length > 2 ? 74 : 88),
   mini: () => {

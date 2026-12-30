@@ -350,10 +350,10 @@ export function parse(text) {
     p.weak = get("confidence") === "低" || get("source_type").includes("民眾"); // 舊名單和民眾回報的，不一定還在
     p.spot = spotOf(type, get("item"), addr);
     p.when = hoursOf(get("hours"));
+    p.start = get("start_date"); // 這天才開始開罰，之前只是宣導
     p.doubt = get("item").includes("未確認有鏡頭");
     if (p.spot) {
       if (p.spot === "tech" && parked(get("item"))) continue;
-      p.start = get("start_date"); // 這天才開始開罰，之前只是宣導
       p.lim = 0; // 不抓超速
       p.per = null;
       p.section = false;

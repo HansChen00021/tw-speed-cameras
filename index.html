@@ -84,7 +84,7 @@
 }
 
 [data-style=map] { --bg: #e7eae5; --ink: #171a20; --soft: #4d535c; --line: #bcc4c8; --zone: #c8102e; --face: #fff; --land: #f4f6f3; }
-[data-night] [data-style=map] { --bg: #1f2329; --ink: #f2f3f5; --soft: #a9adb4; --line: #3a4049; --zone: #ff4d5e; --face: #2c3138; --land: #59616e; }
+[data-night] [data-style=map] { --bg: #2a2f36; --ink: #f2f3f5; --soft: #a9adb4; --line: #3a4049; --zone: #ff4d5e; --face: #383e47; --land: #69727f; }
 
 /* 接近變黃、超速變紅：每種風格都一樣 */
 [data-state=near] #drive {
@@ -328,6 +328,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #whole .back, .roam #whole .all { display: none; }
 .roam #whole .back { display: inline; }
 .roam #scene { touch-action: none; cursor: grab; }
+/* 離島：看全台時放在左邊的海上 */
+#scene nav { display: none; }
+#scene.far nav { position: absolute; left: max(var(--m), env(safe-area-inset-left)); top: calc(max(var(--m), env(safe-area-inset-top)) + 52px); display: grid; gap: 8px; }
+.wide #scene.far nav { top: max(var(--m), env(safe-area-inset-top)); }
+#scene nav button { min-width: 64px; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--face); color: var(--ink); font-size: 17px; box-shadow: 0 1px 3px rgb(0 0 0 / .16), 0 4px 12px rgb(0 0 0 / .12); }
+:is([data-state=near], [data-state=over]) #scene nav { display: none; }
 :is([data-state=near], [data-state=over]) #whole { visibility: hidden; } /* 有提醒時一定跟著車 */
 #drive[data-style=gta] #panel { padding: calc(12 * var(--w)) calc(18 * var(--w)); border-radius: calc(20 * var(--w)); background: var(--face); }
 :is([data-state=near], [data-state=over]) #drive[data-style=gta] #panel { background: none; }

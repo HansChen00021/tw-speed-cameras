@@ -9,7 +9,9 @@ const KX = 111320 * Math.cos(24 * RAD); // 一度經度幾公尺
 const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
 const toX = (lon) => (lon - 121) * KX;
 const toY = (lat) => (merc(23.7) - merc(lat)) * KX;
-const WHOLE = [toX(119.95), toY(25.35), toX(122.05), toY(21.85)]; // 全台範圍，含澎湖
+const WHOLE = [toX(119.95), toY(25.35), toX(122.05), toY(21.85)]; // 看全台時的範圍：本島
+const EDGE = [toX(118.1), toY(26.45), toX(122.1), toY(21.8)]; // 可以拖到的範圍，含金門和馬祖
+const ISLES = { 馬祖: [26.13, 119.88, 26.25, 120.02], 金門: [24.38, 118.2, 24.53, 118.49], 澎湖: [23.5, 119.45, 23.7, 119.7] }; // 主要的島：南、西、北、東
 
 // 道路等級：0 國道、1 快速道路、2 省道、3 縣道、4 區道、5 匝道、6 一般道路、7 巷弄
 const SEEN = [1e9, 1e9, 420, 90, 26, 12, 7, 4.5]; // 一個像素超過這麼多公尺，就不畫這一級
@@ -17,7 +19,7 @@ const WIDE = [9, 8, 7.5, 6.5, 5.2, 4.5, 3.6, 2.8]; // 一像素 1.5 公尺時的
 const NAMED = [40, 40, 30, 9, 4];
 
 const DAY = { sea: "#c5d9e8", land: "#e7eae5", edge: "#bcc4c8", road: ["#6c8fc4", "#8fabd3", "#fff", "#fff", "#fff", "#fff", "#fff", "#f8f9f7"], ink: "#2a2f37", halo: "#f4f6f3" };
-const DARK = { sea: "#0b1620", land: "#1f2329", edge: "#14171b", road: ["#5c82c4", "#5474a8", "#626b79", "#565f6c", "#4b535f", "#4b535f", "#3f4650", "#353b44"], ink: "#e6e9ee", halo: "#1b1f24" };
+const DARK = { sea: "#08131c", land: "#2a2f36", edge: "#1b1f24", road: ["#5c82c4", "#5474a8", "#6c7585", "#606978", "#555d6a", "#555d6a", "#4a515c", "#404650"], ink: "#e9ecf0", halo: "#20242a" };
 // 接近變黃、超速變紅、未確認的是藍色：整張地圖一起換色，跟其他風格一樣。
 const TINT = {
   near: [["multiply", "#ffcf33", "#1b1708", "#ffe27a"], ["screen", "#5a4100", "#ffe9a3", "#4a3500"]],
@@ -201,9 +203,17 @@ export class Atlas {
     this.changed();
   }
 
+  /** 看離島：主要的島剛好放滿畫面 */
+  visit(name) {
+    const [s, w, n, e] = ISLES[name], r = this.area().whole;
+    this.whole();
+    this.picked = null;
+    this.view = { ax: (r.left + r.right) / 2, ay: (r.top + r.bottom) / 2, x: toX((w + e) / 2), y: (toY(s) + toY(n)) / 2, mpp: Math.max((toX(e) - toX(w)) / (r.right - r.left), (toY(s) - toY(n)) / (r.bottom - r.top)), rot: 0 };
+  }
+
   /** 差太遠就直接換過去，淡入，不用慢慢飛。 */
   jump() {
-    this.view = null;
+    this.view = this.glide = null;
     if (!this.scene) return;
     this.scene.animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
     this.wake();
@@ -268,6 +278,15 @@ export class Atlas {
       view.mpp *= (goal.mpp / view.mpp) ** near(0.5);
       busy ||= Math.abs(goal.ay - view.ay) > 0.5 || Math.abs(goal.mpp / view.mpp - 1) > 0.005;
     } else if (!this.free) Object.assign(view, goal);
+    else if (this.glide) {
+      const g = this.glide, k = near(0.11);
+      view.x += (g.x - view.x) * k;
+      view.y += (g.y - view.y) * k;
+      view.mpp *= (g.mpp / view.mpp) ** k;
+      if (Math.abs(g.mpp / view.mpp - 1) < 0.01 && Math.hypot(g.x - view.x, g.y - view.y) < view.mpp) this.glide = null;
+      else busy = true;
+    }
+    this.scene.classList.toggle("far", (this.free || !this.car) && view.mpp > 300); // 看得到全台時才放離島的按鈕
     this.cos = Math.cos(view.rot * RAD);
     this.sin = Math.sin(view.rot * RAD);
     const want = this.state === "calm" ? 0 : 1;
@@ -510,8 +529,19 @@ export class Atlas {
 
   // ---- 手指：兩指縮放，自己拖著看的時候一指移動 ----
 
+  /** 點兩下：把那個地方移到中間並放大 */
+  closer(sx, sy) {
+    this.picked = null;
+    this.take();
+    this.changed();
+    const [x, y] = this.from(sx, sy);
+    this.glide = { x: clamp(x, EDGE[0], EDGE[2]), y: clamp(y, EDGE[1], EDGE[3]), mpp: Math.max(0.6, this.view.mpp / 3) };
+    this.wake();
+  }
+
   /** 開始自己拖著看：從現在的畫面接手，北方朝上。 */
   take() {
+    this.glide = null;
     if (!this.view) return;
     this.touched = performance.now();
     if (this.free) return;
@@ -532,9 +562,10 @@ export class Atlas {
   }
 
   move(dx, dy) {
+    this.glide = null;
     const v = this.view;
-    v.x = clamp(v.x + dx, WHOLE[0], WHOLE[2]);
-    v.y = clamp(v.y + dy, WHOLE[1], WHOLE[3]);
+    v.x = clamp(v.x + dx, EDGE[0], EDGE[2]);
+    v.y = clamp(v.y + dy, EDGE[1], EDGE[3]);
     this.touched = performance.now();
     this.wake();
   }

@@ -145,7 +145,7 @@ function show(list, i) {
   const today = new Date().toLocaleDateString("sv");
   fact("開罰", r.start_date ? `${r.start_date} 起${r.start_date > today ? "，現在是宣導期" : ""}` : "");
   fact("單位", [r.DeptNm, r.BranchNm].filter(Boolean).join(" "));
-  fact("座標", r.approx ? "由地址推算，可能差幾十公尺" : "");
+  fact("座標", r.approx ? "由地址推算的大概位置，可能差幾十到 300 公尺" : "");
   const urls = r.source_url.split(" ").filter(Boolean);
   fact("來源", urls[0] ? link(urls[0], r.source) : r.source, `，可信度${r.confidence}`);
   $("go").append(...steps(i, list.length, (n) => show(list, n)), link(`https://www.google.com/maps?q=${p.lat},${p.lon}`, "Google 地圖"),

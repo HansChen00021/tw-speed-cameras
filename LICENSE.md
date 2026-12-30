@@ -17,7 +17,7 @@
 | 嘉義市政府 | 2026 | [嘉義市固定式科技執法自動偵測系統設置地點](https://data.gov.tw/dataset/161852) | 2026-04-23 |
 | 嘉義縣警察局 | 2026 | [嘉義縣警察局固定式測速照相設置地點](https://data.gov.tw/dataset/178143) | 2026-12-03 |
 | 嘉義縣警察局 | 2026 | [嘉義縣警察局固定式科技執法設置地點](https://data.gov.tw/dataset/178140) | 2026-11-11 |
-| 基隆市警察局 | 2026 | [基隆市科技執法取締地點](https://data.gov.tw/dataset/178159) | 2026-07-23 |
+| 基隆市警察局 | 2026 | [基隆市科技執法取締地點](https://data.gov.tw/dataset/178159) | 2026-12-30 |
 | 屏東縣政府警察局 | 2026 | [屏東縣區間測速照相系統設置地點一覽表](https://data.gov.tw/dataset/144579) | 2026-01-03 |
 | 屏東縣政府警察局 | 2026 | [屏東縣科技執法路段及項目](https://data.gov.tw/dataset/159972) | 2026-10-21 |
 | 屏東縣政府警察局 | 2026 | [屏東縣轄內固定測速照相系統設置地點一覽表](https://data.gov.tw/dataset/146681) | 2026-10-21 |
@@ -81,18 +81,19 @@
 | 來源 | 筆數 |
 | --- | ---: |
 | [臺南市環保局 聲音照相執法點位](https://data.gov.tw/dataset/156743) | 268 |
-| [臺中市開放資料舊版（kao273183 備份）](https://github.com/kao273183/taiwan-speed-cameras) | 129 |
+| [臺中市開放資料舊版（kao273183 備份）](https://github.com/kao273183/taiwan-speed-cameras) | 124 |
 | [交通部智慧道路設施平臺](https://digiroad.transportdata.tw/api/v1/Digiroad/Facility/TrafficEnforcementCamera) | 66 |
 | [舊版官方清單（GitHub 備份）](https://github.com/kao273183/taiwan-speed-cameras) | 48 |
 | [環保局聲音照相公告（GitHub 整理）](https://github.com/kousakiyui/tw-speed-cameras-data) | 44 |
-| [舊版官方清單（GitHub 備份）](https://github.com/binomial0418/roadradar) | 22 |
+| [臺南市環保局 聲音照相執法點位＋人工核對](https://data.gov.tw/dataset/156743) | 22 |
+| [舊版官方清單（GitHub 備份）](https://github.com/binomial0418/roadradar) | 21 |
 | [高雄市警察局開放資料舊版](https://data.gov.tw/dataset/118231) | 18 |
-| [警政署 測速執法點取締件數資料](https://data.gov.tw/dataset/13908) | 15 |
+| [臺南市環保局 聲音照相執法點位＋Google 地圖](https://data.gov.tw/dataset/156743) | 16 |
+| [警政署 測速執法點取締件數資料](https://data.gov.tw/dataset/13908) | 14 |
 | [高雄市警察局開放資料](https://data.gov.tw/dataset/169077) | 5 |
 | [舊版官方清單（GitHub 備份）＋人工核對](https://github.com/kao273183/taiwan-speed-cameras) | 4 |
 | [高雄市警察局開放資料舊版](https://data.gov.tw/dataset/142927) | 2 |
 | [交通部智慧道路設施平臺＋人工核對＋臺南市政府警察局 臺南市固定式交通違規照相設備設置地點](https://digiroad.transportdata.tw/api/v1/Digiroad/Facility/TrafficEnforcementCamera) | 1 |
-| [舊版官方清單（GitHub 備份）＋人工核對](https://github.com/binomial0418/roadradar) | 1 |
 | [高雄市警察局開放資料舊版](https://data.gov.tw/dataset/102878) | 1 |
 | [高雄市警察局開放資料舊版](https://data.gov.tw/dataset/102879) | 1 |
 | [高雄市警察局開放資料舊版](https://data.gov.tw/dataset/104514) | 1 |
@@ -100,9 +101,9 @@
 | [高雄市警察局開放資料舊版](https://data.gov.tw/dataset/104521) | 1 |
 | [高雄市警察局開放資料舊版](https://data.gov.tw/dataset/104531) | 1 |
 | [高雄市警察局開放資料舊版](https://data.gov.tw/dataset/139428) | 1 |
-| [臺中市開放資料舊版（kao273183 備份）＋人工核對](https://github.com/kao273183/taiwan-speed-cameras) | 1 |
+| [警政署 測速執法點取締件數資料＋Google 地圖](https://data.gov.tw/dataset/13908) | 1 |
+| [警政署 測速執法點取締件數資料＋人工核對](https://data.gov.tw/dataset/13908) | 1 |
 | [高雄市警察局開放資料](https://data.gov.tw/dataset/176553) | 1 |
-| [臺南市環保局 聲音照相執法點位＋人工核對](https://data.gov.tw/dataset/156743) | 1 |
 
 ## 機關網站公告
 
@@ -110,30 +111,44 @@
 
 | 來源 | 筆數 |
 | --- | ---: |
-| [新北市警察局 移動式科學儀器執法設備設置地點](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 308 |
+| [新北市警察局 移動式科學儀器執法設備設置地點](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 300 |
 | [臺北市警察局 移動式測速照相執法地點一覽表](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 139 |
 | [屏東縣政府警察局 測速照相及各類科技執法地圖](https://map-pingtung.shvdp.com/device-list) | 87 |
+| [新北市警察局 移動式科學儀器執法設備設置地點＋人工核對](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 80 |
+| [臺北市警察局 移動式測速照相執法地點一覽表＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 67 |
 | [新竹市警察局 科學儀器（移動式）取締地點](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/新竹市警察局/20260909_新竹市警察局科學儀器(移動式)取締地點一覽表(1150909更新).pdf) | 56 |
-| [新北市警察局 交通科技執法設備設置地點一覽表（2025-11-20）](https://www.xizhi.police.ntpc.gov.tw/dl-39586-2438ec3f-ef74-4956-9bdc-8cb9f500e927.html) | 39 |
+| [新北市警察局 移動式科學儀器執法設備設置地點＋Google 地圖](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 39 |
+| [新北市警察局 交通科技執法設備設置地點一覽表（2025-11-20）](https://www.xizhi.police.ntpc.gov.tw/dl-39586-2438ec3f-ef74-4956-9bdc-8cb9f500e927.html) | 38 |
+| [新北市警察局 移動式科學儀器執法設備設置地點＋新北市路燈管理系統](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 36 |
+| [臺北市警察局 移動式測速照相執法地點一覽表＋Google 地圖](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 35 |
 | [基隆市警察局 移動式測速照相設備執行地點](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/%E5%9F%BA%E9%9A%86%E5%B8%82%E8%AD%A6%E5%AF%9F%E5%B1%80/20260723_%E7%A7%BB%E5%8B%95%E5%BC%8F%E6%B8%AC%E9%80%9F%E7%85%A7%E7%9B%B8%E8%A8%AD%E5%82%99%E5%9F%B7%E8%A1%8C%E5%9C%B0%E9%BB%9E.pdf) | 33 |
 | [新北市警察局 固定式照相設備設置地點（2025-02-05）](https://www.traffic.police.ntpc.gov.tw/dl-35520-5a17d984-5553-45da-9370-8b55b20f3b74.html) | 29 |
-| [屏東縣政府警察局 測速照相及各類科技執法地圖＋人工核對](https://map-pingtung.shvdp.com/device-list) | 23 |
+| [新北市警察局 交通科技執法設備設置地點一覽表（2025-11-20）＋Google 地圖](https://www.xizhi.police.ntpc.gov.tw/dl-39586-2438ec3f-ef74-4956-9bdc-8cb9f500e927.html) | 25 |
+| [新北市警察局 交通科技執法設備設置地點一覽表（2025-11-20）＋人工核對](https://www.xizhi.police.ntpc.gov.tw/dl-39586-2438ec3f-ef74-4956-9bdc-8cb9f500e927.html) | 24 |
+| [屏東縣政府警察局 測速照相及各類科技執法地圖＋人工核對](https://map-pingtung.shvdp.com/device-list) | 22 |
 | [桃園市 科技執法設置地點清單（2025-06-30）](https://www.traffic.police.ntpc.gov.tw/dl-39001-e6c5a2d7-e16e-47dc-9b84-98010400b08b.html) | 22 |
 | [高雄市岡山分局 移動式測速照相取締路段](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/高雄市政府警察局/20260401_高雄市政府警察局岡山分局執行「移動式測速照相取締路段一覽表」(115年4月1日).pdf) | 13 |
 | [臺北市空氣品質維護區 固定式車牌辨識位置表](https://www.nwoodb.com.tw/linkufu5rymm) | 13 |
 | [臺北市空氣污染防制計畫 表2.3-6 環保車牌辨識系統](https://www.lsjh.tp.edu.tw/uploads/1731642600691b6IRdYh4.pdf) | 13 |
-| [新北市警察局 交通科技執法設備設置地點一覽表（2025-11-20）＋人工核對](https://www.xizhi.police.ntpc.gov.tw/dl-39586-2438ec3f-ef74-4956-9bdc-8cb9f500e927.html) | 13 |
-| [新北市警察局 移動式科學儀器執法設備設置地點＋人工核對](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 7 |
-| [臺北市警察局 移動式測速照相執法地點一覽表＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 4 |
+| [新竹市警察局 科學儀器（移動式）取締地點＋Google 地圖](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/新竹市警察局/20260909_新竹市警察局科學儀器(移動式)取締地點一覽表(1150909更新).pdf) | 9 |
+| [新竹市警察局 科學儀器（移動式）取締地點＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/新竹市警察局/20260909_新竹市警察局科學儀器(移動式)取締地點一覽表(1150909更新).pdf) | 6 |
+| [基隆市警察局 移動式測速照相設備執行地點＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/%E5%9F%BA%E9%9A%86%E5%B8%82%E8%AD%A6%E5%AF%9F%E5%B1%80/20260723_%E7%A7%BB%E5%8B%95%E5%BC%8F%E6%B8%AC%E9%80%9F%E7%85%A7%E7%9B%B8%E8%A8%AD%E5%82%99%E5%9F%B7%E8%A1%8C%E5%9C%B0%E9%BB%9E.pdf) | 6 |
+| [臺北市空氣品質維護區 固定式車牌辨識位置表＋Google 地圖](https://www.nwoodb.com.tw/linkufu5rymm) | 5 |
+| [高雄市岡山分局 移動式測速照相取締路段＋Google 地圖](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/高雄市政府警察局/20260401_高雄市政府警察局岡山分局執行「移動式測速照相取締路段一覽表」(115年4月1日).pdf) | 4 |
+| [基隆市警察局 移動式測速照相設備執行地點＋Google 地圖](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/%E5%9F%BA%E9%9A%86%E5%B8%82%E8%AD%A6%E5%AF%9F%E5%B1%80/20260723_%E7%A7%BB%E5%8B%95%E5%BC%8F%E6%B8%AC%E9%80%9F%E7%85%A7%E7%9B%B8%E8%A8%AD%E5%82%99%E5%9F%B7%E8%A1%8C%E5%9C%B0%E9%BB%9E.pdf) | 3 |
 | [臺中市環保局 亂丟垃圾科技執法（2025-02）](https://www.taichung.gov.tw/2905223/post) | 3 |
 | [新北市交通局 通學巷專區](https://www.traffic.ntpc.gov.tw/home.jsp?id=757069ec69f57bd3) | 3 |
-| [高雄市岡山分局 移動式測速照相取締路段＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/高雄市政府警察局/20260401_高雄市政府警察局岡山分局執行「移動式測速照相取締路段一覽表」(115年4月1日).pdf) | 1 |
+| [高雄市岡山分局 移動式測速照相取締路段＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/高雄市政府警察局/20260401_高雄市政府警察局岡山分局執行「移動式測速照相取締路段一覽表」(115年4月1日).pdf) | 2 |
+| [桃園市 科技執法設置地點清單（2025-06-30）＋人工核對](https://www.traffic.police.ntpc.gov.tw/dl-39001-e6c5a2d7-e16e-47dc-9b84-98010400b08b.html) | 2 |
+| [臺北市空氣品質維護區 固定式車牌辨識位置表＋人工核對](https://www.nwoodb.com.tw/linkufu5rymm) | 2 |
+| [桃園市 科技執法設置地點清單（2025-06-30）＋Google 地圖](https://www.traffic.police.ntpc.gov.tw/dl-39001-e6c5a2d7-e16e-47dc-9b84-98010400b08b.html) | 2 |
 | [屏東縣政府警察局 測速照相及各類科技執法地圖＋交通部智慧道路設施平臺](https://map-pingtung.shvdp.com/device-list) | 1 |
 | [新竹市稅務局 車牌自動辨識系統](https://www.hcct.gov.tw/ch/home.jsp?id=173&parentpath=0,98,103&mcustomize=taxnews_view.jsp&dataserno=202405210001&t=TaxNews&mserno=201509250009) | 1 |
 | [新北市環保局 空維區](https://wedid.ntpc.gov.tw/Governance/Detail/4kdqlJeqLQje) | 1 |
 | [新竹市警察局 科技執法公告（2026-10）](https://www.hccp.gov.tw/) | 1 |
 | [桃園市環保局 靜桃計畫聲音照相熱區＋人工核對](https://tydep.tycg.gov.tw/News_Content.aspx?n=20082&s=1359548) | 1 |
-| [桃園市 科技執法設置地點清單（2025-06-30）＋人工核對](https://www.traffic.police.ntpc.gov.tw/dl-39001-e6c5a2d7-e16e-47dc-9b84-98010400b08b.html) | 1 |
+| [新北市警察局 固定式照相設備設置地點（2025-02-05）＋Google 地圖](https://www.traffic.police.ntpc.gov.tw/dl-35520-5a17d984-5553-45da-9370-8b55b20f3b74.html) | 1 |
+| [新北市警察局 固定式照相設備設置地點（2025-02-05）＋人工核對](https://www.traffic.police.ntpc.gov.tw/dl-35520-5a17d984-5553-45da-9370-8b55b20f3b74.html) | 1 |
 
 ## 新聞報導
 
@@ -145,19 +160,23 @@
 | [Yahoo 新聞：花蓮台9、台11線移動式測速 10 處](https://tw.news.yahoo.com/%E8%8A%B1%E8%93%AE-%E5%8F%B09%E7%B7%9A-%E5%8F%B011%E7%B7%9A-%E8%A8%AD10%E8%99%95%E7%A7%BB%E5%8B%95%E6%B8%AC%E9%80%9F%E7%85%A7%E7%9B%B8-201000551.html) | 10 |
 | [自由時報：北市 10 處公車站區科技執法（2026-09-29）](https://news.ltn.com.tw/news/society/breakingnews/5590097) | 10 |
 | [風傳媒：白河分局機動測速 17 處（2026-11-29 起）](https://www.storm.mg/lifestyle/11185928) | 9 |
-| [自由時報：麻豆分局移動式測速 17 處＋人工核對](https://news.ltn.com.tw/news/Tainan/breakingnews/5160302) | 8 |
+| [自由時報：麻豆分局移動式測速 17 處＋人工核對](https://news.ltn.com.tw/news/Tainan/breakingnews/5160302) | 9 |
+| [風傳媒：白河分局機動測速 17 處（2026-11-29 起）＋人工核對](https://www.storm.mg/lifestyle/11185928) | 8 |
 | [自由時報：麻豆分局移動式測速 17 處](https://news.ltn.com.tw/news/Tainan/breakingnews/5160302) | 7 |
 | [中央社：布袋分局移動式測速（2024-10-23）](https://www.cna.com.tw/news/ahel/202410230219.aspx) | 7 |
-| [風傳媒：白河分局機動測速 17 處（2026-11-29 起）＋人工核對](https://www.storm.mg/lifestyle/11185928) | 6 |
-| [自由時報：台西分局移動式測速 11 處＋人工核對](https://news.ltn.com.tw/news/society/breakingnews/5056981) | 5 |
+| [自由時報：台西分局移動式測速 11 處＋人工核對](https://news.ltn.com.tw/news/society/breakingnews/5056981) | 6 |
 | [etaiwan.news：臺東分局移動式測速 5 處](https://etaiwan.news/2025/02/11/%E9%A7%95%E9%A7%9B%E4%BA%BA%E8%A6%81%E5%B0%8F%E5%BF%83%E5%96%94%EF%BD%9C%E8%87%BA%E6%9D%B1%E8%AD%A6%E5%88%86%E5%B1%80%E8%BD%84%E5%8D%80%E7%A7%BB%E5%8B%95%E5%BC%8F%E6%B8%AC%E9%80%9F%E7%85%A7%E7%9B%B8/) | 4 |
 | [自由時報：台西分局移動式測速 11 處](https://news.ltn.com.tw/news/society/breakingnews/5056981) | 4 |
 | [自由時報：桃園稅務局車牌辨識器（2012-04）](https://news.ltn.com.tw/news/local/paper/575087) | 4 |
 | [自由時報：北港分局移動式測速 5 處](https://news.ltn.com.tw/news/life/breakingnews/4470012) | 3 |
+| [ETtoday：民雄分局移動式測速 9 處＋Google 地圖](https://www.ettoday.net/news/20260731/3211291.htm) | 3 |
+| [ETtoday：民雄分局移動式測速 9 處＋人工核對](https://www.ettoday.net/news/20260731/3211291.htm) | 3 |
+| [馬祖日報：固定式測速照相 4 處＋Google 地圖](https://www.matsu-news.gov.tw/news/article/246080) | 3 |
 | [聯合報：彰化市中山路 3 段常態移動式測速（2025-06）](https://udn.com/news/story/7325/8800042) | 2 |
 | [中央社：布袋分局移動式測速（2024-10-23）＋人工核對](https://www.cna.com.tw/news/ahel/202410230219.aspx) | 2 |
 | [自由時報：國道 AI 抓未繫安全帶](https://news.ltn.com.tw/news/life/breakingnews/5254234) | 2 |
 | [風傳媒：台61線彰化地磅站（2026-06-02 起取締）](https://www.storm.mg/lifestyle/11103582) | 2 |
+| [中央社：桃機違停科技執法（2026-08-01 起）＋Google 地圖](https://www.cna.com.tw/news/ahel/202607300074.aspx) | 2 |
 | [etaiwan.news：臺東分局移動式測速 5 處＋人工核對](https://etaiwan.news/2025/02/11/%E9%A7%95%E9%A7%9B%E4%BA%BA%E8%A6%81%E5%B0%8F%E5%BF%83%E5%96%94%EF%BD%9C%E8%87%BA%E6%9D%B1%E8%AD%A6%E5%88%86%E5%B1%80%E8%BD%84%E5%8D%80%E7%A7%BB%E5%8B%95%E5%BC%8F%E6%B8%AC%E9%80%9F%E7%85%A7%E7%9B%B8/) | 1 |
 | [自由時報：北港分局移動式測速 5 處＋人工核對](https://news.ltn.com.tw/news/life/breakingnews/4470012) | 1 |
 | [華視：北市 2 路口新增科技執法](https://news.cts.com.tw/cts/life/202610/202610303095641.html) | 1 |
@@ -165,6 +184,7 @@
 | [南投日月潭空維區整理](https://www.taiwanhomecare.com/archives/19961) | 1 |
 | [聯合報：嘉義市 3 處固定監錄（2026-10）](https://udn.com/news/story/7326/9841251) | 1 |
 | [聯合報：國6 雙冬段新設監測與車牌辨識（2024-02）](https://udn.com/news/story/7266/7763242) | 1 |
+| [風傳媒：嘉義縣預告式科技執法（2026-08）＋人工核對](https://www.storm.mg/lifestyle/11160033) | 1 |
 
 ## 經授權使用的民間資料
 
@@ -172,21 +192,23 @@
 
 | 來源 | 筆數 |
 | --- | ---: |
-| [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 379 |
+| [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 347 |
 | [環保局噪音車裁罰紀錄反推（GitHub 整理）](https://github.com/kousakiyui/tw-speed-cameras-data) | 142 |
 | [南投縣警察局 易肇事路段非固定式測照地點（奇奇筆記轉載 2026-12-23）](https://kikinote.net/155524) | 63 |
 | [嘉義縣移動式測速地點（奇奇筆記整理 2026-12-23）](https://kikinote.net/56868) | 40 |
 | [cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）](https://cctvs.doitwell.tw/speedCameras/) | 28 |
-| [南投縣警察局 易肇事路段非固定式測照地點（奇奇筆記轉載 2026-12-23）＋人工核對](https://kikinote.net/155524) | 14 |
+| [南投縣警察局 易肇事路段非固定式測照地點（奇奇筆記轉載 2026-12-23）＋人工核對](https://kikinote.net/155524) | 18 |
+| [嘉義縣移動式測速地點（奇奇筆記整理 2026-12-23）＋人工核對](https://kikinote.net/56868) | 17 |
 | [iwiki 國道移動式測速整理（網友）](https://speed.iwiki.tw/info/75690) | 9 |
-| [嘉義縣移動式測速地點（奇奇筆記整理 2026-12-23）＋人工核對](https://kikinote.net/56868) | 7 |
-| [cctvs.doitwell.tw（民間網站）＋人工核對](https://cctvs.doitwell.tw/speedCameras/) | 5 |
+| [cctvs.doitwell.tw（民間網站）＋人工核對](https://cctvs.doitwell.tw/speedCameras/) | 6 |
 | [motorblog 北宜公路測速整理（網友）](https://www.motorblog.com.tw/blog/posts/17301924471-(2022%E5%B9%B42%E6%9C%8823%E6%97%A5%E6%9B%B4%E6%96%B0)%E8%B8%A2%E7%88%86%E5%8C%97%E5%AE%9C%E5%85%AC%E8%B7%AF%E5%8D%80%E9%96%93%E6%B8%AC%E9%80%9F%E5%8F%8A%E7%A7%BB) | 5 |
 | [gonews 各縣市聲音照相整理（2025-02）](https://gonews.com.tw/law/road/7985/) | 4 |
+| [gonews 各縣市聲音照相整理（2025-02）＋Google 地圖](https://gonews.com.tw/law/road/7985/) | 3 |
 | [環保局噪音車裁罰紀錄反推（GitHub 整理）＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data) | 2 |
 | [cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）＋人工核對](https://cctvs.doitwell.tw/speedCameras/) | 1 |
 | [cctvs.doitwell.tw（民間網站）＋警政署 測速執法設置點＋臺中市政府警察局 臺中市科學儀器執法設備取締地點(固定式)](https://cctvs.doitwell.tw/speedCameras/) | 1 |
-| [環保局噪音車裁罰紀錄反推（GitHub 整理）＋gonews 各縣市聲音照相整理（2025-02）](https://github.com/kousakiyui/tw-speed-cameras-data) | 1 |
+| [motorblog 北宜公路測速整理（網友）＋Google 地圖](https://www.motorblog.com.tw/blog/posts/17301924471-(2022%E5%B9%B42%E6%9C%8823%E6%97%A5%E6%9B%B4%E6%96%B0)%E8%B8%A2%E7%88%86%E5%8C%97%E5%AE%9C%E5%85%AC%E8%B7%AF%E5%8D%80%E9%96%93%E6%B8%AC%E9%80%9F%E5%8F%8A%E7%A7%BB) | 1 |
+| [嘉義縣移動式測速地點（奇奇筆記整理 2026-12-23）＋Google 地圖](https://kikinote.net/56868) | 1 |
 
 ## OpenStreetMap（cameras-osm.csv）
 
@@ -194,11 +216,11 @@
 
 | 來源 | 筆數 |
 | --- | ---: |
-| OpenStreetMap（民眾標記） | 179 |
-| [OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 64 |
+| OpenStreetMap（民眾標記） | 164 |
+| [OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 45 |
 | [OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）](https://github.com/kao273183/taiwan-speed-cameras) | 22 |
-| [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 13 |
 | [OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）](https://cctvs.doitwell.tw/speedCameras/) | 11 |
+| [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 11 |
 | [新北市警察局 固定式照相設備設置地點（2025-02-05）](https://www.traffic.police.ntpc.gov.tw/dl-35520-5a17d984-5553-45da-9370-8b55b20f3b74.html) | 10 |
 | [OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）](https://github.com/binomial0418/roadradar) | 4 |
 | [舊版官方清單（GitHub 備份）](https://github.com/kao273183/taiwan-speed-cameras) | 4 |
@@ -230,8 +252,21 @@
 
 網頁「地圖」風格的底圖：道路、海岸線和地名取自 © OpenStreetMap contributors 的資料，簡化後每月更新一次，整個檔案以開放資料庫授權 (ODbL) 1.0 釋出：https://opendatacommons.org/licenses/odbl/1-0/
 
+## 只有大概位置的點（map-only.csv）
+
+公告只寫了路名或大範圍，座標是那條路或那一帶的中間點，不是照相機的位置。位置由 © OpenStreetMap contributors 的道路資料算出來，以開放資料庫授權 (ODbL) 1.0 釋出：https://opendatacommons.org/licenses/odbl/1-0/ 。`source` 寫著下面「經授權使用的座標」的列除外。
+
+## 經授權使用的座標
+
+`source` 寫著下列名稱的，位置取自該服務，是取得授權後使用的，**不適用上面的政府資料開放授權條款，也不適用 ODbL**。要再利用這些列，請自行取得授權。
+
+| 座標來源 | 筆數 |
+| --- | ---: |
+| Google 地圖 | 237 |
+| 新北市路燈管理系統 | 36 |
+
 ## 使用限制
 
 這是自動整理的非官方資料，可能有錯誤、遺漏或過時。各機關沒有為它背書，也不負責。測速點和速限以現場標誌、標線及主管機關公告為準。
 
-引用時請依上述條款標示原提供機關。除了 `roads.json`、`cameras-osm.csv`、`crossings-osm.csv`、`hov.json`、`map-base.bin` 和經授權使用的民間資料，整理後的部分採相同條款釋出。
+引用時請依上述條款標示原提供機關。除了 `roads.json`、`cameras-osm.csv`、`crossings-osm.csv`、`hov.json`、`map-base.bin`、`map-only.csv` 和經授權使用的資料，整理後的部分採相同條款釋出。

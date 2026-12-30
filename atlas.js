@@ -183,7 +183,7 @@ export class Atlas {
   }
 
   /** 每次有新的位置或狀態就呼叫。 */
-  update({ demo, has, lat, lon, head, kmh, points, state, night, target, wants, hidden }) {
+  update({ demo, has, lat, lon, head, kmh, points, state, night, target, wants, maybe, rough, hidden }) {
     if (!this.scene) return;
     const now = performance.now();
     if (points !== this.source || demo !== this.demo) {
@@ -206,6 +206,9 @@ export class Atlas {
     this.lost = !has;
     this.kmh = kmh;
     this.wants = wants;
+    if (maybe !== this.maybe || rough !== this.rough) this.picked = null;
+    this.maybe = maybe; // 未確認和大概位置的點，打開開關才畫
+    this.rough = rough;
     this.hidden = hidden;
     if (night !== this.night) {
       this.night = night;
@@ -469,14 +472,14 @@ export class Atlas {
     let aim = null;
     const taken = [];
     for (const q of this.points) {
-      if (Math.abs(q.x - view.x) > r || Math.abs(q.y - view.y) > r) continue;
+      if (this.off(q.p) || Math.abs(q.x - view.x) > r || Math.abs(q.y - view.y) > r) continue;
       const on = this.wants(q.p);
       if (!on && !this.free) continue; // 開車時只畫會提醒的
       const [x, y] = this.to(q.x, q.y);
       if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
       if (size > 16) taken.push([x - size / 2, y - size / 2, x + size / 2, y + size / 2]);
       if (q.p === hit) aim = [q, x, y];
-      else this.icon(c, q, x, y, size, on && !q.p.weak ? 1 : 0.5);
+      else this.icon(c, q, x, y, size, q.p.hint || (on && !q.p.weak) ? 1 : 0.5);
     }
     const busy = this.write(c, step, taken);
     if (this.picked) {
@@ -602,10 +605,15 @@ export class Atlas {
   }
 
   /** 點一下：選最近的測速點，點空白處取消。 */
+  off(p) {
+    return (p.weak && !this.maybe) || (p.hint && !this.rough);
+  }
+
   pick(sx, sy) {
     let best = 26;
     this.picked = null;
     for (const q of this.points) {
+      if (this.off(q.p)) continue;
       const [x, y] = this.to(q.x, q.y), d = Math.hypot(x - sx, y - sy);
       if (d < best) [best, this.picked] = [d, q];
     }

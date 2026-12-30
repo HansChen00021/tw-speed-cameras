@@ -621,6 +621,8 @@ a { color: inherit; }
       <div class="line"><h3 id="voice-name">語音播報</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
       <div class="line"><h3 id="beep-name">接近提示音<small>越近嗶得越快</small></h3><button id="hear" class="tiny">試聽</button></div>
       <div class="pick" data-key="beep" role="group" aria-labelledby="beep-name"><button value="0">關</button><button value="2">小</button><button value="1">中</button><button value="3">大</button></div>
+      <div class="line"><h3 id="weak-name">未確認的點<small>可能已拆除，打開會加入地圖和提醒</small></h3><button id="weak" class="switch" role="switch" aria-labelledby="weak-name"></button></div>
+      <div class="line"><h3 id="rough-name">大概位置的點<small>只知道哪條路或哪一帶，開進去提醒一次</small></h3><button id="rough" class="switch" role="switch" aria-labelledby="rough-name"></button></div>
       <button id="more" class="line" aria-expanded="false" aria-controls="rest"><span><b>更多提醒</b><small id="more-on"></small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div id="rest" hidden>
       <div class="line"><h3 id="mobile-name">移動測速</h3><button id="mobile" class="switch" role="switch" aria-labelledby="mobile-name"></button></div>
@@ -632,7 +634,6 @@ a { color: inherit; }
       <div class="line"><h3 id="weigh-name">動態地磅<small>大貨車</small></h3><button id="weigh" class="switch" role="switch" aria-labelledby="weigh-name"></button></div>
       <div class="line"><h3 id="noise-name">聲音照相</h3><button id="noise" class="switch" role="switch" aria-labelledby="noise-name"></button></div>
       <div class="line"><h3 id="other-name">其他照相<small>停車格、欠稅、亂丟垃圾</small></h3><button id="other" class="switch" role="switch" aria-labelledby="other-name"></button></div>
-      <div class="line"><h3 id="weak-name">未確認的點<small>舊名單和民眾回報，可能已拆除</small></h3><button id="weak" class="switch" role="switch" aria-labelledby="weak-name"></button></div>
       <div class="line"><h3 id="quiet-name">沒超速就不出聲<small>測速點照樣變黃，超速才講</small></h3><button id="quiet" class="switch" role="switch" aria-labelledby="quiet-name"></button></div>
       <div class="line"><h3 id="fast-name">車速提醒<small>開超過就講一聲</small></h3><div class="step" role="group" aria-labelledby="fast-name"><button value="-10" aria-label="降低">−</button><b id="fast" aria-live="polite"></b><button value="10" aria-label="提高">+</button></div></div>
       </div>
@@ -644,7 +645,7 @@ a { color: inherit; }
     <section data-name="我的點"><h3>我的點</h3><p class="small soft">看到新的測速，按行車畫面右上角的圖釘存下。提醒時按同一個按鈕，以後不再提醒那一支。都只存在這支手機。</p><div id="book"></div><button id="backup" class="plain">備份</button><button id="restore" class="plain">還原</button><input id="saved" type="file" accept=".json,application/json" hidden><p id="fragile" class="small soft">在 Safari 裡超過 7 天沒打開這個網頁，存的點可能會被清掉。先備份，加入主畫面後再還原。</p></section>
     <section data-name="行車"><h3>行車</h3><p id="awake" class="small soft"></p><button id="project" class="plain">HUD 抬頭顯示</button><button id="demo" class="plain">看示範行車</button><button id="stop" class="plain">結束，停止定位</button></section>
     <section data-name="說明" class="small soft">
-    <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。科技執法和闖紅燈照相 200 公尺內才提醒，只變黃，不看車速。選了車種，就不會提醒只抓別種車的點：機車不提醒國道和快速道路，重機（250 cc 以上）不提醒國道，全車種都提醒。嫌吵可以在「更多提醒」關掉，每種車分開記。「未確認的點」打開後，接近時變藍色，超速一樣變紅。</p>
+    <p>底色平常跟著風格，接近測速點變黃，超過該點速限變紅。只提醒前方 2 公里內、同方向的測速點，過了就消失。科技執法和闖紅燈照相 200 公尺內才提醒，只變黃，不看車速。選了車種，就不會提醒只抓別種車的點：機車不提醒國道和快速道路，重機（250 cc 以上）不提醒國道，全車種都提醒。嫌吵可以在「更多提醒」關掉，每種車分開記。「未確認的點」來自舊名單和民眾回報，打開才會出現在地圖上並提醒，接近時變藍色，超速一樣變紅。「大概位置的點」公告只寫了路名或範圍，開進那條路或那一帶時提醒 15 秒，不會顯示距離。</p>
     <ul class="legend">
       <li><svg class="icon" aria-hidden="true" viewBox="22 0 30 28"><path class="fill" stroke="none" opacity=".25" d="M26 20h4v5h-4zM32 15h4v10h-4zM38 10h4v15h-4zM44 5h4v20h-4z"/><path d="M28 6L48 26"/></svg>沒有 GPS 訊號，車速會顯示 0，訊號回來自動恢復</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/></svg>測速點是最新的</li>

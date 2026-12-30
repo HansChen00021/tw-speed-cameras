@@ -1,7 +1,7 @@
 // 全台測速地圖：把測速、科技執法、平交道的每一點畫在地圖上。不取用定位。
 // 底圖跟「地圖」風格是同一份道路檔、同一種畫法，存在手機裡，不連別的網站。
 import { Atlas, loadBase, perPixel, spot } from "./atlas.js";
-import { spotOf, table } from "./engine.js";
+import { HINTS, spotOf, table } from "./engine.js";
 import { KINDS, ORDER, mark, nameOf, sizeAt, stamp } from "./marks.js";
 
 const $ = (id) => document.getElementById(id);
@@ -35,17 +35,20 @@ function point(r) {
   const lat = Number(r.Latitude), lon = Number(r.Longitude);
   const place = [r.CityName, r.RegionName].filter((s, i, a) => s && !r.Address.startsWith(s) && a.indexOf(s) === i).join("");
   const [x, y] = world(lat, lon);
-  return { lat, lon, x, y, kind: { bike: "自行車道", truck: "大貨車禁行" }[spotOf(r.type, r.item ?? "", r.Address)] ?? r.type, limit: Number(r.limit) || 0, place, title: place + r.Address, r,
-    weak: r.confidence === "低" || r.source_type.includes("民眾"), area: plain(r.CityName + r.RegionName) + (r.CityName === "連江縣" ? "馬祖" : ""), text: plain(r.CityName + r.RegionName + r.Address) + (r.CityName === "連江縣" ? "馬祖" : "") };
+  return { lat, lon, x, y, kind: HINTS.includes(r.status) ? r.status : { bike: "自行車道", truck: "大貨車禁行" }[spotOf(r.type, r.item ?? "", r.Address)] ?? r.type, limit: Number(r.limit) || 0, place, title: place + r.Address, r,
+    hint: HINTS.includes(r.status), weak: r.status ? r.status === "未確認" : r.confidence === "低" || r.source_type.includes("民眾"), area: plain(r.CityName + r.RegionName) + (r.CityName === "連江縣" ? "馬祖" : ""), text: plain(r.CityName + r.RegionName + r.Address) + (r.CityName === "連江縣" ? "馬祖" : "") };
 }
 
 let points = [], shown = [], group = [], at = 0;
 const review = { sets: {}, on: "", list: [], i: -1 }; // 要核對的座標，只有本地有
 const off = new Set(JSON.parse(localStorage.getItem("mapoff") || "[]"));
+const WEAK = "未確認", ROUGH = "大概位置"; // ROUGH：只有路段、區域、位置只能參考，合成一顆按鈕
+// 這兩種跟著設定的開關：沒打開就先不畫，在這裡按只是暫時看。
+for (const [name, on] of [[WEAK, localStorage.getItem("weak") === "1"], [ROUGH, localStorage.getItem("rough") !== "0"]]) on ? off.delete(name) : off.add(name);
 let words = [];
 
 function filter() {
-  shown = points.filter((p) => !off.has(p.kind) && !(p.weak && off.has("未確認")) && words.every((w) => p.text.includes(w)));
+  shown = points.filter((p) => !off.has(p.hint ? ROUGH : p.kind) && !(p.weak && off.has(WEAK)) && words.every((w) => p.text.includes(w)));
   $("n").textContent = points.length ? `${comma(shown.length)} 個` : "";
   layer.draw();
 }
@@ -179,7 +182,8 @@ function card(kind, limit, weak, small, title) {
 function show(list, i) {
   group = list; at = i; review.i = -1;
   const p = list[i], r = p.r;
-  card(p.kind, p.limit, p.weak, nameOf(p.kind) + (p.weak ? "，未確認" : ""), p.title);
+  card(p.kind, p.limit, p.weak, nameOf(p.kind) + (p.hint ? "，大概位置" : p.weak ? "，未確認" : ""), p.title);
+  if (p.hint) fact("類型", nameOf(r.type));
   fact("速限", p.limit ? `${p.limit} 公里` : "");
   fact("方向", r.direct);
   fact("取締", r.item);
@@ -187,7 +191,8 @@ function show(list, i) {
   const today = new Date().toLocaleDateString("sv");
   fact("開罰", r.start_date ? `${r.start_date} 起${r.start_date > today ? "，現在是宣導期" : ""}` : "");
   fact("單位", [r.DeptNm, r.BranchNm].filter(Boolean).join(" "));
-  fact("座標", r.approx ? "由地址推算的大概位置，可能差幾十到 300 公尺" : "");
+  fact("停用", r.end_date ? `${r.end_date} 起` : "");
+  fact("座標", { 只有路段: "公告只寫路名，這是那條路的中間", 區域: "一整區都會抓，這是那一區的位置", 位置只能參考: "只知道大概，可能差 1 公里以上" }[r.status] ?? (r.approx ? "由地址推算的大概位置，可能差幾十到 300 公尺" : ""));
   const urls = r.source_url.split(" ").filter(Boolean);
   fact("來源", urls[0] ? link(urls[0], r.source) : r.source, `，可信度${r.confidence}`);
   $("go").append(...steps(i, list.length, (n) => show(list, n)), link(`https://www.google.com/maps?q=${p.lat},${p.lon}`, "Google 地圖"),
@@ -243,10 +248,11 @@ function buttons() {
     return b;
   };
   const icon = (kind, limit, faint) => { const c = el("canvas", { width: 60, height: 60 }), g = c.getContext("2d"); g.globalAlpha = faint ? .45 : 1; mark(g, kind, limit, 30, 30, 52, outline); return c; };
-  const flip = (k) => { off.has(k) ? off.delete(k) : off.add(k); localStorage.setItem("mapoff", JSON.stringify([...off])); shut(); buttons(); filter(); };
+  const flip = (k) => { off.has(k) ? off.delete(k) : off.add(k); localStorage.setItem("mapoff", JSON.stringify([...off].filter((x) => x !== WEAK && x !== ROUGH))); shut(); buttons(); filter(); };
   $("kinds").replaceChildren(
     ...ORDER.map((k) => button(nameOf(k), count((p) => p.kind === k), !off.has(k), icon(k, { 固定: 50, 區間: 70, 移動: 50 }[k]), () => flip(k))),
-    button("未確認", count((p) => p.weak), !off.has("未確認"), icon("固定", 50, true), () => flip("未確認")),
+    ...(points.some((p) => p.hint) ? [button(ROUGH, count((p) => p.hint), !off.has(ROUGH), icon("只有路段"), () => flip(ROUGH))] : []),
+    button(WEAK, count((p) => p.weak), !off.has(WEAK), icon("固定", 50, true), () => flip(WEAK)),
     ...Object.entries(review.sets).filter(([, l]) => l.length).map(([name, list]) => button(name, list.length, review.on === name, null, () => {
       const on = review.on === name;
       review.on = on ? "" : name; review.list = on ? [] : list; shut(); buttons();
@@ -273,10 +279,10 @@ loadBase(0, (base) => { paper.base = base; ground.draw(); layer.draw(); }, () =>
   if (!at) $("load").textContent = "道路下載失敗，連上網路後再打開";
 });
 try {
-  const [a, b, c, d] = await Promise.all([rows("cameras.csv"), ...["others.csv", "cameras-osm.csv", "crossings-osm.csv"].map((f) => rows(f).catch(() => [])), document.fonts.load("700 16px Overpass", "50").catch(() => {}),
+  const [a, b, c, d, e] = await Promise.all([rows("cameras.csv"), ...["others.csv", "cameras-osm.csv", "crossings-osm.csv", "map-only.csv"].map((f) => rows(f).catch(() => [])), document.fonts.load("700 16px Overpass", "50").catch(() => {}),
     ["localhost", "127.0.0.1"].includes(location.hostname) ? loadReview() : 0]);
   const rank = Object.keys(KINDS);
-  points = [...a, ...b, ...c, ...d].filter((r) => KINDS[r.type] && Number(r.Latitude)).map(point)
+  points = [...a, ...b, ...c, ...d, ...e].filter((r) => KINDS[r.type] && Number(r.Latitude)).map(point)
     .sort((p, q) => q.weak - p.weak || rank.indexOf(p.kind) - rank.indexOf(q.kind));
   $("say").hidden = true;
   buttons(); filter();

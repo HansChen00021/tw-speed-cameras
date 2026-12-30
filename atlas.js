@@ -1,5 +1,5 @@
 // 主畫面的地圖：道路檔存在手機裡，畫面全部在手機上畫，位置不會送出去。
-// 平常跟著車走、車頭朝上；按「全台」或用兩指縮放，就能自己拖著看。
+// 平常跟著車走、車頭朝上；按「全台」或用兩指縮放，就能自己拖著看。map.html 的底圖也是用這裡的 paint 和 write 畫的。
 import { south } from "./engine.js";
 import { kindOf, sizeAt, stamp } from "./marks.js";
 import { TAIWAN } from "./styles.js";
@@ -9,6 +9,8 @@ const KX = 111320 * Math.cos(24 * RAD); // 一度經度幾公尺
 const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
 const toX = (lon) => (lon - 121) * KX;
 const toY = (lat) => (merc(23.7) - merc(lat)) * KX;
+export const spot = (lat, lon) => ({ x: toX(lon), y: toY(lat) });
+export const perPixel = (zoom) => (KX * 360) / 256 / 2 ** zoom; // 網路地圖的縮放級數 → 一個像素幾公尺
 const WHOLE = [toX(119.95), toY(25.35), toX(122.05), toY(21.85)]; // 看全台時的範圍：本島
 const EDGE = [toX(118.1), toY(26.45), toX(122.1), toY(21.8)]; // 可以拖到的範圍，含金門和馬祖
 const ISLES = { 馬祖: [26.13, 119.88, 26.25, 120.02], 金門: [24.38, 118.2, 24.53, 118.49], 澎湖: [23.5, 119.45, 23.7, 119.7] }; // 主要的島：南、西、北、東
@@ -83,6 +85,35 @@ export function decode(buffer) {
   if (i !== bytes.length || total < 1000) throw new Error("地圖檔不完整");
   base.xy = base.xy.slice(0, at);
   return base;
+}
+
+const FILE = "map-base.bin";
+/** 道路檔約 2.7 MB，用到地圖才下載，存在手機裡；一個月換一次新的。at 是手上這份什麼時候下載的，傳回新的時間。 */
+export async function loadBase(at, use, downloading) {
+  const open = () => caches.open("cameras");
+  try {
+    const r = at ? null : await (await open()).match(FILE);
+    if (r) {
+      use(decode(await r.arrayBuffer()));
+      at = Number(r.headers.get("x-date")) || 1;
+    }
+  } catch {
+    // 存的那份壞了，重新下載。
+  }
+  if (Date.now() - at > 30 * 86400000 && navigator.onLine) {
+    downloading();
+    try {
+      const r = await fetch(FILE, { cache: "no-cache", signal: AbortSignal.timeout(120000) });
+      if (!r.ok) throw new Error(String(r.status));
+      const data = await r.arrayBuffer();
+      use(decode(data)); // 檔案不完整會在這裡出錯，就沿用上一份
+      at = Date.now();
+      await (await open()).put(FILE, new Response(data, { headers: { "x-date": at } }));
+    } catch {
+      // 先用簡單的輪廓，下次再試。
+    }
+  }
+  return at;
 }
 
 /** 道路檔還沒下載時，只有簡單的台灣輪廓。 */

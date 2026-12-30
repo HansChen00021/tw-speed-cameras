@@ -1,6 +1,6 @@
 import { AHEAD, Engine, SPOTS, bearing, carpool, dark, demo, diff, dist, join, nextCarpool, pace, parse, reachOf, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
-import { Atlas, decode } from "./atlas.js";
+import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
 import { hush, ready, resume, say, unlock, warning } from "./voice.js";
 
@@ -413,7 +413,6 @@ function dress(index) {
 
 // ---- 地圖風格 ----
 
-const BASE = "map-base.bin";
 const atlas = new Atlas(room, () => {
   roam();
   render();
@@ -439,35 +438,13 @@ function roam() {
   $("whole").setAttribute("aria-label", atlas.free ? "回到車子的位置" : "看全台");
 }
 
-/** 道路檔約 2.7 MB，選了地圖風格才下載，存在手機裡；一個月換一次新的。 */
 async function prepare() {
   if (mapping) return;
   mapping = true;
-  try {
-    if (!mapAt) {
-      const r = await (await openStore()).match(BASE);
-      if (r) {
-        atlas.use(decode(await r.arrayBuffer()));
-        mapAt = Number(r.headers.get("x-date")) || 1;
-      }
-    }
-  } catch {
-    // 存的那份壞了，重新下載。
-  }
-  if (Date.now() - mapAt > 30 * 86400000 && navigator.onLine) {
+  mapAt = await loadBase(mapAt, (base) => atlas.use(base), () => {
     mapTried = Date.now();
     render();
-    try {
-      const r = await fetch(BASE, { cache: "no-cache", signal: AbortSignal.timeout(120000) });
-      if (!r.ok) throw new Error(String(r.status));
-      const data = await r.arrayBuffer();
-      atlas.use(decode(data)); // 檔案不完整會在這裡出錯，就沿用上一份
-      mapAt = Date.now();
-      await (await openStore()).put(BASE, new Response(data, { headers: { "x-date": mapAt } }));
-    } catch {
-      // 先用簡單的輪廓，下次再試。
-    }
-  }
+  });
   mapping = false;
   if (style.key === "map") render();
 }
@@ -607,6 +584,10 @@ function render() {
   const clips = [...pass(state === "calm" ? null : hit, now), ...(hit && state !== "calm" ? announce(hit, state, now) : [])];
   if (clips.length) speak(...clips);
   frame ||= requestAnimationFrame(turn);
+  if (board && mode === "gps" && state !== "calm" && engine.kmh >= 10 && hit.p !== boardFrom) {
+    closeBoard(); // 正在看全部的地圖，前方有新的提醒：回到車速表
+    closeSheet();
+  }
 }
 
 /** 左上角的 GPS 訊號格：誤差 10 公尺內滿格。 */
@@ -946,14 +927,41 @@ $("file").onchange = async () => {
   if (file) await bring(file).catch(() => toast("這個檔案打不開"));
 };
 $("forget").onclick = forget;
-$("show").onclick = () => {
-  const i = STYLES.findIndex((s) => s.key === "map");
-  store.set("style", i);
-  if (style !== STYLES[i]) dress(i);
-  mark();
-  closeSheet();
-  atlas.whole();
-};
+
+// ---- 在地圖上看全部：有搜尋和篩選的 map.html，蓋在設定上面，定位和語音照常 ----
+
+let board = null;
+let boardFrom = null; // 打開時就在提醒的那一支，不用為了它關掉
+
+function openBoard() {
+  board = document.createElement("iframe");
+  board.title = "全台測速地圖";
+  board.src = "map.html";
+  board.toggleAttribute("data-night", night);
+  board.addEventListener("load", trim);
+  board.addEventListener("leave", closeBoard);
+  boardFrom = root.dataset.state === "calm" ? null : engine.find()?.p;
+  $("board").replaceChildren(board);
+  $("board").hidden = false;
+  board.focus();
+}
+
+function closeBoard() {
+  board = null;
+  $("board").hidden = true;
+  $("board").replaceChildren(); // 地圖很吃記憶體，看完就丟掉
+}
+
+/** 瀏海和底部橫條的寬度，裡面那一頁自己量不到。 */
+function trim() {
+  const inner = board?.contentDocument?.documentElement;
+  const css = getComputedStyle(root);
+  for (const side of ["top", "bottom", "left", "right"]) {
+    inner?.style.setProperty(`--${side}`, (side === "bottom" && css.getPropertyValue("--below")) || css.getPropertyValue(`--${side}`) || "0px");
+  }
+}
+$("show").onclick = openBoard;
+
 $("whole").onclick = () => (atlas.free ? atlas.follow() : atlas.whole());
 
 // 地圖上的手指：兩指縮放和移動；自己拖著看的時候一指也能移動，點一下看是哪一支。
@@ -1072,6 +1080,7 @@ addEventListener("online", () => {
 addEventListener("resize", () => {
   layout();
   atlas.fit();
+  trim();
 });
 new ResizeObserver(layout).observe(document.body);
 

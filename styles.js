@@ -257,7 +257,8 @@ const LAMB = (() => {
   const dot = (x, y, r, color) => `<circle cx="${round(x)}" cy="${round(y)}" r="${r}" fill="${color}"/>`;
   const ring = (n, x, y, rx, ry, r, color) => Array.from({ length: n }, (_, i) => dot(x + Math.sin((i * 2 * Math.PI) / n) * rx, y - Math.cos((i * 2 * Math.PI) / n) * ry, r, color)).join("");
   const [wool, skin, dark, red, gold] = ["#fff6e4", "#ffdcc0", "#5a2a3a", "#f0424d", "#ffd24a"];
-  const face = `<g fill="none" stroke="${dark}" stroke-linecap="round"><path d="M6 2Q11-4 16 2M-6 2Q-11-4-16 2" stroke-width="3.2"/><path d="M-6 19Q-3 22.5 0 19Q3 22.5 6 19" stroke-width="2.4"/></g><path d="M-4.5 11H4.5Q3 16 0 16Q-3 16-4.5 11Z" fill="#e8596a"/>`;
+  const face = `<g class="calm"><g fill="none" stroke="${dark}" stroke-linecap="round"><path d="M6 2Q11-4 16 2M-6 2Q-11-4-16 2" stroke-width="3.2"/><path d="M-6 19Q-3 22.5 0 19Q3 22.5 6 19" stroke-width="2.4"/></g><path d="M-4.5 11H4.5Q3 16 0 16Q-3 16-4.5 11Z" fill="#e8596a"/></g>
+    <g class="wow">${both((k) => `<g transform="scale(${k} 1)">${dot(11, 1, 6.4, "#fff")}${dot(11, 1.5, 3.4, dark)}${dot(12.3, 0, 1.2, "#fff")}</g>`)}<ellipse cx="0" cy="18" rx="5" ry="6.5" fill="${dark}"/><ellipse cx="0" cy="21" rx="3.2" ry="3" fill="#ff7a86"/></g>`;
   return `${both((k) => `<path transform="scale(${k} 1)" d="M26 0Q44-8 54 5Q42 17 25 12Z" fill="#ffc9a3"/>`)}
     ${ring(11, 0, -4, 31, 29, 13, wool)}<ellipse cx="0" cy="-4" rx="32" ry="30" fill="${wool}"/>
     <path d="M-23-6C-23-22 23-22 23-6C25 14 15 29 0 29C-15 29-25 14-23-6Z" fill="${skin}"/>${dot(-15, -19, 10, wool)}${dot(0, -22, 11.5, wool)}${dot(15, -19, 10, wool)}
@@ -273,12 +274,16 @@ const heat = (i) => {
   return `rgb(${HEAT[n].map((c, k) => Math.round(c + (HEAT[n + 1][k] - c) * (t - n))).join(" ")})`;
 };
 
+const rays = (n, a, b) => `<svg viewBox="-50 -50 100 100"><g fill="none" stroke-width="2.6" stroke-linecap="round">${Array.from({ length: n }, (_, i) => {
+  const [c, s] = [Math.cos((i * 2 * Math.PI) / n), Math.sin((i * 2 * Math.PI) / n)];
+  const at = (k) => `${round(c * k)} ${round(s * k)}`;
+  return `<path d="M${at(12)}L${at(29)}" stroke="${a}"/><path d="M${at(36)}L${at(36.4)}" stroke="${b}" stroke-width="4.2"/>${i % 2 ? "" : `<path d="M${at(45)}L${at(45.4)}" stroke="${a}" stroke-width="3"/>`}`;
+}).join("")}</g></svg>`;
+/** 看起來亂、但每次都一樣的 0～1。 */
+const scatter = (i, k) => (Math.sin(i * 127.1 + k * 311.7) * 43758.5453) % 1 * 0.5 + 0.5;
+const many = (n, name, f) => Array.from({ length: n }, (_, i) => `<i class="${name}" style="${f(i, (k) => scatter(i + 1, k))}"></i>`).join("");
+
 const SCENE = (() => {
-  const burst = (n, a, b) => `<svg viewBox="-50 -50 100 100"><g fill="none" stroke-width="2.600" stroke-linecap="round">${Array.from({ length: n }, (_, i) => {
-    const [c, s] = [Math.cos((i * 2 * Math.PI) / n), Math.sin((i * 2 * Math.PI) / n)];
-    const at = (k) => `${round(c * k)} ${round(s * k)}`;
-    return `<path d="M${at(12)}L${at(29)}" stroke="${a}"/><path d="M${at(36)}L${at(36.4)}" stroke="${b}" stroke-width="4.200"/>${i % 2 ? "" : `<path d="M${at(45)}L${at(45.4)}" stroke="${a}" stroke-width="3"/>`}`;
-  }).join("")}</g></svg>`;
   const wave = ([x, y, r, a, b]) => [[1, a], [0.78, b], [0.56, a], [0.34, "#ffc53d"]].map(([k, color]) => `<circle cx="${x}" cy="${y}" r="${round(r * k)}" fill="${color}"/>`).join("");
   const [red, pink, gold, jade, blue] = [["#e8343f", "#ff8a7a"], ["#ff5f9e", "#ffb3cf"], ["#ff9a2e", "#ffd98a"], ["#12a594", "#8fe6d4"], ["#3550d6", "#93a8ff"]];
   const tile = [[0, 62, 40, blue], [62, 82, 34, pink], [338, 82, 34, gold], [400, 62, 40, blue], [118, 104, 30, jade], [282, 104, 30, red],
@@ -286,24 +291,36 @@ const SCENE = (() => {
   const sea = `<svg viewBox="0 0 400 150"><g stroke="#fff3d0" stroke-width="2">${tile}</g></svg>`;
   const lamp = `<svg viewBox="0 0 80 190"><path d="M40 0V34M40 126V140" stroke="#ffc53d" stroke-width="2.500"/><ellipse cx="40" cy="80" rx="37" ry="40" fill="#e8343f"/>
     <path d="M40 40C14 48 14 112 40 120C66 112 66 48 40 40M40 40V120M3 80H77" fill="none" stroke="#ffc53d" stroke-width="2.200" opacity=".75"/><path d="M24 33H56V44H24ZM24 116H56V127H24Z" fill="#ffc53d"/><circle cx="40" cy="143" r="5" fill="#17a89c"/><path d="M34 149H46L49 188H31Z" fill="#ff7a4d"/><path d="M37 150L35.500 188M43 150L44.500 188" stroke="#ffc53d" stroke-width="1.800"/></svg>`;
-  return `<i class="fire f1">${burst(16, "#ff7fb0", "#ffd24a")}</i><i class="fire f2">${burst(20, "#ffc53d", "#ff7a4d")}</i><i class="fire f3">${burst(12, "#5fe3d0", "#ff7fb0")}</i>
-    <i class="lamp l1">${lamp}</i><i class="lamp l2">${lamp}</i><i class="sea">${sea.repeat(5)}</i><i class="cover"></i>`;
+  const fire = (i, [x, y, d, n, a, b, wx = x], t, wait) => `<i class="rise" style="--x:${x};--wx:${wx};--y:${y};--t:${t}s;--wait:${wait}s;--c:${a}"></i><i class="fire" style="--x:${x};--wx:${wx};--y:${y};--d:${d}vmin;--t:${t}s;--wait:${wait}s">${rays(n, a, b)}</i>`;
+  const sky = [["24%", "20vmin", 34, 20, "#ff7fb0", "#ffd24a", "16%"], ["70%", "16vmin", 46, 26, "#ffc53d", "#ff7a4d", "83%"], ["47%", "34vmin", 28, 16, "#5fe3d0", "#ff7fb0", "24%"], ["86%", "40vmin", 26, 16, "#9fb0ff", "#ffd24a", "76%"], ["10%", "44vmin", 24, 14, "#ffb35c", "#5fe3d0", "7%"]];
+  const big = [["14%", "22%", 62, 26, "var(--p1)", "var(--p2)"], ["84%", "24%", 66, 28, "var(--p2)", "var(--p3)"], ["50%", "13%", 46, 22, "var(--p3)", "var(--p1)"], ["6%", "52%", 50, 22, "var(--p2)", "var(--p1)"], ["94%", "50%", 52, 24, "var(--p1)", "var(--p3)"]];
+  const fall = (r, lo, hi) => `--x:${round(r(1) * 104 - 2)}%;--t:${round(lo + r(2) * (hi - lo))}s;--wait:${round(-r(3) * hi)}s;--s:${round(0.7 + r(4) * 0.6)};--dx:${round(r(5) * 40 - 20)}vmin;--r:${round(360 + r(6) * 720)}deg`;
+  return `<div class="idle">${sky.map((f, i) => fire(i, f, 4.5, -i * 1.9)).join("")}<i class="lamp l1">${lamp}</i><i class="lamp l2">${lamp}</i>
+      <i class="sea back"><b>${sea.repeat(5)}</b></i><i class="sea"><b>${sea.repeat(5)}</b></i><i class="cover"></i>${many(12, "petal", (i, r) => fall(r, 7, 12))}</div>
+    <div class="party">${big.map((f, i) => fire(i, f, 2.4, -i * 0.97)).join("")}${many(9, "gift", (i, r) => fall(r, 2.2, 3.8))}${many(12, "coin", (i, r) => fall(r, 1.8, 3.4))}</div>`;
 })();
+
+// 鞭炮炸開的火花，繞著錶盤一圈
+const BANG = `<svg viewBox="-20 -20 40 40"><path d="${Array.from({ length: 20 }, (_, i) => `${i ? "L" : "M"}${at(i * 18, i % 2 ? 7 : i % 4 ? 14 : 19, 0).replace(/^(\S+)/, (x) => round(x - 200))}`).join("")}Z" fill="#ffe14a"/><circle r="6" fill="#fff"/></svg>`;
+const bangs = Array.from({ length: 10 }, (_, i) => {
+  const a = ((i * 97) % 264) - 132;
+  return `<i class="bang" style="--a:${a}deg;--wait:${round(-i * 0.16)}s">${BANG}</i>`;
+}).join("");
 
 const year = {
   name: "過年",
-  view: "0 0 400 384",
+  view: "0 4 400 392", // 圓心在正中間，旁邊會轉的才對得準
   angle: turn(132),
   scene: SCENE,
-  draw(id) {
+  over: `<i class="hand"><i class="spark">${BANG}</i></i>${bangs}${many(20, "bit", (i, r) => `--a:${i * 18 + round(r(1) * 14)}deg;--far:${round(150 + r(2) * 130)};--wait:${round(-(i % 2) * 0.7 - r(3) * 0.15)}s;--c:${["#ffd24a", "#ff7fb0", "#5fe3d0", "#fff", "#9fb0ff"][i % 5]}`)}<i class="lamb"><svg viewBox="-60 -56 120 110">${LAMB}</svg></i>`,
+  draw(id, small) {
     const a = this.angle;
     const bangs = Array.from({ length: CELLS }, (_, i) =>
-      `<g class="cell" style="--heat:${heat(i)}" transform="rotate(${round(a((i + 0.5) * STEP))} 200 200)"><rect x="190" y="6" width="20" height="38" rx="3.500"/><path class="cap" d="M190 11H210V16H190ZM190 34H210V39H190Z"/></g>`).join("");
+      `<g class="cell" style="--heat:${heat(i)}" transform="rotate(${round(a((i + 0.5) * STEP))} 200 200)"><g class="pop"><rect x="190" y="6" width="20" height="38" rx="3.500"/><path class="cap" d="M190 11H210V16H190ZM190 34H210V39H190Z"/></g></g>`).join("");
     return `<defs><linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:var(--n1)"/><stop offset=".5" style="stop-color:var(--n2)"/><stop offset="1" style="stop-color:var(--n3)"/></linearGradient></defs>
       <path d="${arc(a(0), a(MAX), 153, 200)}" fill="none" stroke="var(--line)" stroke-width="3"/>${bangs}
       <text class="num" x="200" y="220" font-size="142" style="fill:url(#${id}n)"></text>
-      <text class="cjk" x="200" y="252" font-size="19">km/h</text>
-      <g transform="translate(200 322)">${LAMB}</g>`;
+      <text class="cjk" x="200" y="252" font-size="19">km/h</text>${small ? `<g transform="translate(200 322)">${LAMB}</g>` : ""}`;
   },
 };
 
@@ -330,11 +347,11 @@ export const STYLES = Object.entries({ race, lcd, sign, simple, tesla, f1, scifi
 
 let drawn = 0;
 
-/** 在 svg 裡畫出一種風格，回傳更新用的函式。small 是設定裡的小圖。 */
-export function gauge(svg, style, small = false) {
+/** 在 svg 裡畫出一種風格，回傳更新用的函式。small 是設定裡的小圖；hand 是 svg 外面、跟著車速轉的那一層。 */
+export function gauge(svg, style, small = false, hand = null) {
   const tiny = small && style.mini;
   svg.setAttribute("viewBox", tiny ? "0 0 200 152" : style.view);
-  svg.innerHTML = tiny ? tiny() : style.draw(`g${drawn++}`); // 漸層的名字每次都要不同，才不會用到別的錶盤的顏色
+  svg.innerHTML = tiny ? tiny() : style.draw(`g${drawn++}`, small); // 漸層的名字每次都要不同，才不會用到別的錶盤的顏色
   const find = (c) => svg.querySelector(c);
   const [num, zone, needle, bug, run, spin, back, post] = [".num", ".zone", ".needle", ".bug", ".run", ".spin", ".back", ".post"].map(find);
   const cells = [...svg.querySelectorAll(".cell")];
@@ -373,6 +390,10 @@ export function gauge(svg, style, small = false) {
       if (run) run.style.strokeDasharray = `${round((clamp(kmh) / MAX) * 100) / 100} 2`;
       spin?.setAttribute("transform", `rotate(${round(kmh * 1.5)} 200 200)`);
       back?.setAttribute("transform", `rotate(${round(-kmh)} 200 200)`);
+      if (hand) {
+        hand.style.transform = `rotate(${round(style.angle(kmh))}deg)`;
+        hand.style.opacity = kmh < 1 ? 0 : 1;
+      }
       needle?.setAttribute("transform", `rotate(${round(style.angle(kmh))} 200 ${style.pivot})`);
       const n = Math.round(clamp(kmh) / step);
       for (let i = Math.min(n, lit); i < Math.max(n, lit); i++) cells[i]?.classList.toggle("on", i < n);

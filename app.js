@@ -649,8 +649,8 @@ let style;
 function dress(index) {
   style = STYLES[index] ?? STYLES[0];
   $("drive").dataset.style = style.key;
-  dial = gauge($("dial"), style);
-  $("scene").innerHTML = style.scene ?? "";
+  for (const part of ["scene", "over"]) $(part).innerHTML = style[part] ?? "";
+  dial = gauge($("dial"), style, false, $("over").querySelector(".hand"));
   dial.point(shown);
   layout();
   if (style.key === "map") {
@@ -963,6 +963,7 @@ function layout() {
   if (g.offsetWidth) {
     root.style.setProperty("--cx", `${g.offsetLeft + g.offsetWidth / 2}px`);
     root.style.setProperty("--cy", `${g.offsetTop + g.offsetHeight / 2}px`);
+    root.style.setProperty("--ds", `${Math.min(g.offsetWidth / 400, g.offsetHeight / 392)}px`); // 錶盤的一格有多大，疊在上面的裝飾用
   }
 }
 

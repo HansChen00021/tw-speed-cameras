@@ -345,28 +345,79 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 .clear[data-style=gta] .stars { visibility: hidden; }
 
 /* 地圖：鋪滿整個畫面，車速縮成左下角的卡片，提醒也是卡片 */
+/* 會動的每一樣都是自己一層，只動 transform 和 opacity */
+.trim { position: absolute; inset: 0; pointer-events: none; }
+.trim:empty { display: none; }
+.trim i, .party, .idle { position: absolute; }
+.trim svg, .party svg, .idle svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.party, .idle { inset: 0; }
+.party, .bang, .bit { display: none; }
 [data-style=year] #scene { background: radial-gradient(circle at var(--cx) var(--cy), var(--s2), var(--s1) 42vmin, var(--bg) 88vmin); }
-#scene .fire { width: var(--d); height: var(--d); }
-#scene .f1 { --d: 24vmin; left: 20vmin; top: 24vmin; }
-#scene .f2 { --d: 32vmin; right: 20vmin; top: 12vmin; }
-#scene .f3 { --d: 15vmin; left: 47vmin; top: 43vmin; }
-#scene .lamp { top: 15vmin; width: 15vmin; height: 36vmin; }
+#scene .fire { left: var(--x); top: var(--y); width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); opacity: 0; animation: boom var(--t) var(--wait) infinite; }
+#scene .rise { left: var(--x); top: var(--y); width: .9vmin; height: 9vmin; margin-left: -.45vmin; border-radius: 1vmin; background: linear-gradient(#fff, var(--c) 30%, transparent); opacity: 0; animation: soar var(--t) var(--wait) infinite; }
+@keyframes soar { 0% { transform: translateY(52vmin) scaleY(1.3); opacity: 0; } 4% { opacity: 1; } 20% { transform: none; opacity: 1; } 22%, 100% { transform: scaleY(.1); opacity: 0; } }
+@keyframes boom { 0%, 20% { transform: scale(.04); opacity: 0; } 22% { opacity: 1; animation-timing-function: cubic-bezier(.05, .8, .3, 1); } 50% { transform: scale(1); opacity: 1; } 78%, 100% { transform: translateY(7%) scale(1.14); opacity: 0; } }
+#scene .lamp { top: 13vmin; width: 15vmin; height: 36vmin; transform-origin: 50% 0; animation: sway 3.4s ease-in-out infinite; }
 #scene .l1 { left: 4vmin; }
-#scene .l2 { right: 4vmin; }
-#scene .sea { left: 50%; bottom: 0; display: flex; width: 500vmin; height: 37.5vmin; margin-left: -250vmin; }
+#scene .l2 { right: 4vmin; animation-delay: -1.3s; }
+@keyframes sway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+#scene .sea { left: 50%; bottom: -3vmin; width: 500vmin; height: 37.5vmin; margin-left: -250vmin; animation: swell 3.6s ease-in-out infinite; }
+#scene .sea b { display: flex; width: 100%; height: 100%; animation: flow 15s linear infinite; }
 #scene .sea svg { flex: 0 0 100vmin; }
-/* 小螢幕：錶盤上面的空間比較少 */
-#drive:not(.wide):not(.tall) #scene .f3 { display: none; }
-#drive:not(.wide):not(.tall) #scene .lamp { top: 13vmin; width: 13vmin; height: 31vmin; }
-#drive:not(.wide):not(.tall) #scene .f1 { --d: 19vmin; top: 15vmin; }
-#drive:not(.wide):not(.tall) #scene .f2 { --d: 22vmin; right: 23vmin; }
-/* 橫式：燈籠和煙火放到錶盤兩邊，海浪低一點 */
-.wide #scene .sea { bottom: -12vmin; }
-.wide #scene .f1 { left: 24vmin; top: 22vmin; }
-.wide #scene .f2 { right: 22vmin; top: 20vmin; --d: 27vmin; }
-.wide #scene .f3 { left: auto; right: 42vmin; top: 13vmin; --d: 13vmin; }
+#scene .back { bottom: 3vmin; opacity: .45; animation-delay: -1.8s; }
+#scene .back b { animation: flow 24s linear infinite reverse; }
+@keyframes flow { to { transform: translateX(-100vmin); } }
+@keyframes swell { 0%, 100% { transform: translateY(1.6vmin); } 50% { transform: translateY(-1.6vmin); } }
+.wide #scene .sea { bottom: -15vmin; }
+.wide #scene .back { bottom: -10vmin; }
+/* 前方有測速點、還沒變黃：卡片出來了，海浪和燈籠先退場，字才看得清楚 */
+#scene :is(.sea, .lamp) { transition: opacity .4s; }
+#drive:not(.clear) #scene :is(.sea, .lamp) { opacity: 0; }
 [data-style=year] #scene .cover { inset: auto 0 0; height: 7vmin; background: linear-gradient(transparent, var(--bg)); }
-:is([data-state=near], [data-state=over]) [data-style=year] #scene { display: none; }
+#scene :is(.petal, .gift, .coin) { left: var(--x); top: -14vmin; animation: fall var(--t) var(--wait) linear infinite; }
+#scene .petal { width: calc(3.4vmin * var(--s)); height: calc(2.7vmin * var(--s)); border-radius: 90% 12% 90% 30%; background: linear-gradient(120deg, #ffd3e0, #ff7fb0); }
+#scene .gift { width: calc(9vmin * var(--s)); height: calc(13vmin * var(--s)); border-radius: 1vmin; background: radial-gradient(circle at 50% 42%, #ffd24a 1.5vmin, transparent 1.6vmin), linear-gradient(transparent 41%, #ffd24a 41% 43%, transparent 43%), linear-gradient(#f2323f 42%, #c9182a 42%); box-shadow: 0 0 0 .35vmin #ffd24a; }
+#scene .coin { width: calc(7vmin * var(--s)); height: calc(7vmin * var(--s)); border-radius: 50%; background: linear-gradient(#8a4b00, #8a4b00) center / 28% 28% no-repeat, radial-gradient(closest-side, #ffe27a 66%, #f0a018 68% 84%, #ffd24a 86%); box-shadow: 0 0 0 .3vmin #a85c00; animation-name: toss; }
+@keyframes fall { to { transform: translate(var(--dx), 128vmax) rotate(var(--r)); } }
+@keyframes toss { to { transform: translate(var(--dx), 128vmax) rotate(60deg) rotateY(calc(var(--r) * 2)); } }
+
+/* 距離和速限永遠要看得清楚：直式掉到卡片前就消失，橫式只放在錶盤這一邊 */
+.wide #scene :is(.rise, .fire) { left: var(--wx); }
+.wide .party { right: 47%; }
+#drive:not(.wide) .party :is(.gift, .coin) { animation-name: fall, vanish; animation-duration: var(--t); animation-delay: var(--wait); animation-iteration-count: infinite; }
+#drive:not(.wide) .party .coin { animation-name: toss, vanish; }
+@keyframes vanish { 0%, 44% { opacity: 1; } 54%, 100% { opacity: 0; } }
+
+/* 錶盤上：引信、火花和小羊 */
+#over .hand { left: 50%; top: 50%; }
+#over .spark { left: calc(-26 * var(--ds)); top: calc(-201 * var(--ds)); width: calc(52 * var(--ds)); height: calc(52 * var(--ds)); animation: crackle .5s steps(1) infinite; }
+@keyframes crackle { 0% { transform: scale(.75); } 25% { transform: rotate(40deg) scale(1.1); } 50% { transform: rotate(110deg) scale(.6); } 75% { transform: rotate(200deg) scale(1); } }
+[data-style=year] .cell.on .pop { transform-box: fill-box; transform-origin: 50% 50%; animation: pop .45s cubic-bezier(.2, .9, .3, 1.5); }
+@keyframes pop { from { transform: scale(1.7); } }
+#over .lamb { left: calc(50% - 60 * var(--ds)); top: calc(50% + 66 * var(--ds)); width: calc(120 * var(--ds)); height: calc(110 * var(--ds)); transform-origin: 50% 90%; animation: nod 2.2s ease-in-out infinite; }
+@keyframes nod { 0%, 100% { transform: rotate(-5deg); } 50% { transform: translateY(-4%) rotate(5deg); } }
+.wow { display: none; }
+[data-state=over] #over .wow { display: inline; }
+[data-state=over] #over .calm { display: none; }
+[data-state=near] #over .lamb { animation: hop .8s cubic-bezier(.3, 0, .4, 1) infinite; }
+@keyframes hop { 0%, 100% { transform: scale(1.1, .86); } 45% { transform: translateY(-11%) scale(.97, 1.04) rotate(-6deg); } 60% { transform: translateY(-11%) scale(.97, 1.04) rotate(6deg); } }
+[data-state=over] #over .lamb { animation: panic .36s linear infinite; }
+@keyframes panic { 0%, 100% { transform: scale(1.06) rotate(-8deg); } 25% { transform: translate(4%, -3%) scale(1.06); } 50% { transform: scale(1.06) rotate(8deg); } 75% { transform: translate(-4%, -3%) scale(1.06); } }
+
+/* 警示：平常的背景收起來，換大煙火、紅包雨；超速再加鞭炮和彩紙 */
+:is([data-state=near], [data-state=over]) [data-style=year] { --p1: #fff; --p2: #e0162f; --p3: #0f9e92; }
+:is([data-state=over], [data-weak]) [data-style=year] { --p1: #ffd24a; --p2: #ff8a3c; --p3: #ff8fbd; }
+[data-night][data-state=near]:not([data-weak]) [data-style=year] { --p1: #ff6a3d; --p2: #e0202f; --p3: #16a89a; }
+:is([data-state=near], [data-state=over]) [data-style=year] #scene { background: none; }
+:is([data-state=near], [data-state=over]) [data-style=year] .idle { display: none; }
+:is([data-state=near], [data-state=over]) [data-style=year] .party { display: block; }
+.party .fire { opacity: 0; }
+[data-state=over] #scene .gift { display: none; }
+[data-state=over] #over :is(.bang, .bit) { display: block; }
+#over .bang { left: calc(50% - 26 * var(--ds)); top: calc(50% - 26 * var(--ds)); width: calc(52 * var(--ds)); height: calc(52 * var(--ds)); --go: rotate(var(--a)) translateY(calc(-175 * var(--ds))); opacity: 0; animation: bang 1.6s var(--wait) infinite; }
+@keyframes bang { 0% { transform: var(--go) scale(.2); opacity: 1; } 14% { transform: var(--go) scale(1.5) rotate(30deg); opacity: 1; } 24%, 100% { transform: var(--go) scale(1.9) rotate(50deg); opacity: 0; } }
+#over .bit { left: 50%; top: 50%; width: calc(9 * var(--ds)); height: calc(15 * var(--ds)); border-radius: calc(2 * var(--ds)); background: var(--c); animation: burst-bit 1.4s var(--wait) cubic-bezier(.1, .7, .4, 1) infinite; }
+@keyframes burst-bit { 0% { transform: rotate(var(--a)) translateY(calc(-60 * var(--ds))) scale(.3); opacity: 1; } 65% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(calc(var(--far) * -1 * var(--ds))) rotate(540deg); opacity: 0; } }
 [data-style=map] #fx { display: none; }
 [data-style=map] #scene { background: var(--bg); pointer-events: auto; }
 [data-style=map] #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -427,7 +478,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
   #drive, #gauge, #fx { transition: none; }
   #fx :is(.pat, .ring, .burst, .edge) { display: none !important; }
   #scene .beam { display: none !important; }
-  .star.on { animation: none !important; }
+  .star.on, .pop, .trim *, .idle *, .party * { animation: none !important; }
+  .rise, .petal, .gift, .coin, .bang, .bit { display: none !important; }
+  #scene .fire { opacity: 1; }
   #fx .glow, #card, #sign, #dial, #dist, #bar::after, #head .todo { animation: none !important; }
 }
 /* 直式：錶盤往兩邊多撐一點 */
@@ -628,7 +681,7 @@ a { color: inherit; }
     <div id="tools">
       <button id="keep"><svg class="icon" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 25s-8.500-7.600-8.500-13.500a8.500 8.500 0 0 1 17 0C22.500 17.400 14 25 14 25Z"/><path class="add" d="M14 7.800v7.400M10.300 11.500h7.400"/><path class="cut" d="M11.300 8.800l5.400 5.400M16.700 8.800l-5.400 5.400"/></svg></button>
     </div></div>
-  <div id="gauge"><svg id="dial" class="gauge" role="img" aria-label="車速"></svg><button id="whole" aria-label="看全台"><svg viewBox="0 0 30 30" aria-hidden="true"><path class="all" d="M4 11V4h7M19 4h7v7M26 19v7h-7M11 26H4v-7M4.500 4.500l7 7M25.500 4.500l-7 7M25.500 25.500l-7-7M4.500 25.500l7-7"/><path class="back" fill="currentColor" d="M4 14.500L25 5L15.500 26L13.500 16.500Z"/></svg></button></div>
+  <div id="gauge"><svg id="dial" class="gauge" role="img" aria-label="車速"></svg><div id="over" class="trim" aria-hidden="true"></div><button id="whole" aria-label="看全台"><svg viewBox="0 0 30 30" aria-hidden="true"><path class="all" d="M4 11V4h7M19 4h7v7M26 19v7h-7M11 26H4v-7M4.500 4.500l7 7M25.500 4.500l-7 7M25.500 25.500l-7-7M4.500 25.500l7-7"/><path class="back" fill="currentColor" d="M4 14.500L25 5L15.500 26L13.500 16.500Z"/></svg></button></div>
   <section id="panel">
     <div id="card" hidden>
       <svg id="sign" viewBox="0 0 118 118" role="img" aria-label="速限">

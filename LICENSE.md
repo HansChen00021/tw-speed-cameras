@@ -270,6 +270,12 @@
 
 由臺北市政府交通局「[路口號誌時制計畫](https://data.gov.tw/dataset/145720)」整理，依政府資料開放授權條款－第 1 版使用。每個方向的綠燈時間是照時制表和官方時制圖推算的，不是即時資料，請以現場燈號為準。
 
+## 國道路段（freeway.json）
+
+國道每一段的線形、里程和速限，由交通部高速公路局「[交通資料庫](https://tisvcloud.freeway.gov.tw/)」整理，依政府資料開放授權條款－第 1 版使用；旁邊的平面道路取自 © OpenStreetMap contributors 的資料，整個檔案以開放資料庫授權 (ODbL) 1.0 釋出：https://opendatacommons.org/licenses/odbl/1-0/
+
+網頁上的國道即時路況，是手機直接向交通部「[運輸資料流通服務平臺 (TDX)](https://tdx.transportdata.tw/)」查詢的，不存在這裡。
+
 ## 全台道路檔（map-base.bin）
 
 網頁「地圖」風格的底圖：道路、海岸線和地名取自 © OpenStreetMap contributors 的資料，簡化後每月更新一次，整個檔案以開放資料庫授權 (ODbL) 1.0 釋出：https://opendatacommons.org/licenses/odbl/1-0/
@@ -291,4 +297,4 @@
 
 這是自動整理的非官方資料，可能有錯誤、遺漏或過時。各機關沒有為它背書，也不負責。測速點和速限以現場標誌、標線及主管機關公告為準。
 
-引用時請依上述條款標示原提供機關。除了 `roads.json`、`cameras-osm.csv`、`crossings-osm.csv`、`hov.json`、`map-base.bin`、`map-only.csv` 和經授權使用的資料，整理後的部分採相同條款釋出。
+引用時請依上述條款標示原提供機關。除了 `roads.json`、`cameras-osm.csv`、`crossings-osm.csv`、`hov.json`、`map-base.bin`、`freeway.json`、`map-only.csv` 和經授權使用的資料，整理後的部分採相同條款釋出。

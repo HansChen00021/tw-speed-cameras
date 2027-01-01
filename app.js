@@ -2,6 +2,7 @@ import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, chosen, dark, demo, di
 import { MAX, STYLES, gauge } from "./styles.js";
 import { Drive } from "./drive.js";
 import { Lights, NEED, countdown } from "./lights.js";
+import { Freeway, WORDS, events, speeds } from "./freeway.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
 import { approach, check, hush, ready, resume, sample, say, talking, unlock, warning } from "./voice.js";
@@ -120,6 +121,7 @@ function fix({ coords: c, timestamp }) {
   const known = (v) => (typeof v === "number" && v >= 0 ? v : -1);
   engine.take(c.latitude, c.longitude, known(c.speed), known(c.heading), c.accuracy, time);
   lights.take(engine, upstairs());
+  freeway.take(engine, decks());
   render();
 }
 
@@ -220,6 +222,7 @@ const HOV = "hov.json"; // 高乘載管制：每天從高速公路局的公告�
 const HINT = "map-only.csv"; // 只知道路名或大範圍的；沒有也能用
 const OWN = "own.csv"; // 自己匯入的，只存在這支手機
 const ROADS = "roads.json"; // 每支測速點前面 2 公里的路線；沒有也能用，只是判斷比較粗
+const WAY = "freeway.json"; // 國道的線形和里程，用來對即時路況
 const SIGNALS = "signals.json"; // 臺北市的紅綠燈時制；人在附近才下載
 let loading = false;
 let tried = 0;
@@ -354,6 +357,94 @@ async function updateRed(now) {
   redBusy = false;
 }
 
+// 國道即時路況：在國道上才去問交通部，問的是全國道，不會把你的位置傳出去
+const freeway = new Freeway();
+const live = () => store.get("live", 1) === 1;
+const TDX = "https://tdx.transportdata.tw/api/basic/";
+const DAY = 20; // 沒有帳號，交通部一天只讓問這麼多次
+let wayAt = 0; // 路段線形最後一次下載成功
+let wayTried = 0;
+let wayBusy = false;
+let liveAt = 0; // 路況最後一次更新
+let liveNext = 0;
+let liveBusy = false;
+let liveDone = ""; // 哪一天問完了
+
+async function updateWay(now) {
+  if (wayBusy || mode !== "gps" || !engine.has || !live()) return;
+  if (freeway.parts.length && (!navigator.onLine || now - wayAt < 24 * FRESH || now - wayTried < RETRY)) return;
+  if (!freeway.parts.length && now - wayTried < 60000) return;
+  wayBusy = true;
+  try {
+    if (!freeway.parts.length) {
+      const r = await (await openStore()).match(WAY);
+      if (r) freeway.load(await r.json());
+    }
+  } catch {
+    // 存的壞了就重新下載。
+  }
+  try {
+    wayTried = now;
+    if (navigator.onLine) {
+      const r = await fetch(WAY, { cache: "no-cache", signal: AbortSignal.timeout(30000) });
+      if (r.ok) {
+        const text = await r.text();
+        freeway.load(JSON.parse(text));
+        wayAt = now;
+        await (await openStore()).put(WAY, new Response(text));
+      }
+    }
+  } catch {
+    // 下次再試，先用上一份。
+  }
+  wayBusy = false;
+}
+
+/** 今天問過幾次。一天只有 20 次，前半小時問得勤，之後慢慢問。 */
+const asked = () => {
+  const [d, n] = list.get("asked");
+  return d === today() ? n : 0;
+};
+const today = () => new Date().toISOString().slice(0, 10); // 交通部早上 8 點重新算次數
+
+async function ask(path) {
+  list.set("asked", [today(), asked() + 1]);
+  const r = await fetch(`${TDX}${path}?%24format=JSON`, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) });
+  if (r.status === 429) liveDone = today();
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function updateLive(now) {
+  if (liveBusy || mode !== "gps" || !live() || !freeway.on || !navigator.onLine || now < liveNext || liveDone === today() || asked() >= DAY) return;
+  liveBusy = true;
+  const n = asked();
+  liveNext = now + (n < 8 ? 6 : 10) * 60000;
+  const jobs = [["v2/Road/Traffic/Live/Freeway", (j) => {
+    freeway.speeds = speeds(j);
+    freeway.spedAt = Date.parse(j.SrcUpdateTime) || now;
+  }]];
+  if (n < 10 || now - freeway.eventsAt > 15 * 60000) jobs.unshift(["v1/Traffic/RoadEvent/LiveEvent/Freeway", (j) => {
+    freeway.events = events(j, now);
+    freeway.eventsAt = now;
+  }]);
+  for (const r of await Promise.allSettled(jobs.map(async ([path, use]) => use(await ask(path))))) {
+    if (r.status === "fulfilled") liveAt = now;
+    else liveNext = Math.min(liveNext, now + 2 * 60000); // 沒問到，兩分鐘後再試
+  }
+  liveBusy = false;
+}
+
+/** 前方的路況，只挑一個：{ 圖示 kind, 字 a, b, 要講的 say }。 */
+function outlook(now) {
+  if (!live()) return null;
+  const all = mode === "demo" ? demoRoad() : engine.has ? freeway.ahead(now) : [];
+  if (!all.length) return null;
+  const x = all[0];
+  const far = (m) => (m >= 950 ? `${(m / 1000).toFixed(1)} 公里` : `${Math.max(1, Math.round(m / 50)) * 50} 公尺`);
+  return { kind: x.kind, a: x.note || WORDS[x.kind], b: x.inside ? (x.left > 300 ? `剩 ${far(x.left)}` : "") : far(x.d), say: freeway.say(all, now) };
+}
+
 /** 綠燈了還沒動：2 剛要提醒，1 圖示還留著，0 不用。 */
 function beckon(now) {
   if (!engine.has || engine.kmh || !reds()) return 0;
@@ -369,6 +460,15 @@ function upstairs() {
   let sum = 0;
   for (const [id, x] of engine.lane?.on ?? []) if (engine.lane.net.kind(id >> 1)) sum += x.p;
   return sum > 0.5;
+}
+
+/** 路網認得出來的話：在高架、國道上 true，在平面 false；不確定是 null。 */
+function decks() {
+  let up = 0;
+  let down = 0;
+  for (const [id, x] of engine.lane?.on ?? []) if (engine.lane.net.kind(id >> 1)) up += x.p;
+    else down += x.p;
+  return up > 0.9 ? true : down > 0.9 ? false : null;
 }
 
 /** 科技執法、民眾標記的也一樣，抓不到就沿用。 */
@@ -389,6 +489,8 @@ async function updateMore(name, least) {
 
 function maybeUpdate(now) {
   updateRed(now);
+  updateWay(now);
+  updateLive(now);
   if (style.key === "map" && !mapAt && now - mapTried > RETRY) prepare();
   if (loading || !navigator.onLine || now - checked < FRESH || now - tried < RETRY) return;
   update(false);
@@ -912,6 +1014,15 @@ function render() {
   $("red").hidden = !wait && !go;
   $("red").toggleAttribute("data-go", go > 0);
   if (wait || go) text("red-n", go ? "綠燈" : String(wait));
+  const road = wait || go ? null : outlook(now);
+  $("road").hidden = !road;
+  if (road) {
+    const home = $("card").hidden ? $("drive") : $("card"); // 有測速卡片就貼在卡片上緣，不擋圖示
+    if ($("road").parentElement !== home) home.append($("road"));
+    $("road").dataset.kind = road.kind;
+    text("road-a", road.a);
+    text("road-b", road.b);
+  }
   text("m1", a);
   text("m2", b);
   dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
@@ -969,6 +1080,11 @@ function render() {
   }
   if (tooFast(now) && !clips.length && state !== "over") clips.push("fast");
   if (go === 2 && !quiet()) clips.push("green");
+  const say = road?.say;
+  if (say && !clips.length && !(hit?.on && !hit.inside && hit.d < 300) && !quiet() && state !== "over" && !talking() && (!store.get("voice", 1) || ready())) {
+    freeway.told(say, now); // 測速先講，路況等它講完
+    clips.push(...freeway.clips(say));
+  }
   if (owed && (state === "over" || now - owed.at > 4000)) owed = null; // 「通過」不急：等上一句講完，太晚就不講了
   if (owed && (clips.length || !talking())) {
     clips.unshift(...owed.clips);
@@ -977,6 +1093,7 @@ function render() {
   if (clips.length) {
     const latest = told.at(-1);
     speak(...clips)?.then?.((done) => {
+      if (!done && say) freeway.said.delete(say.id);
       if (!done && latest?.at === now) told = told.filter((t) => t !== latest); // 沒播出去，下一次再講
     });
   }
@@ -1310,9 +1427,16 @@ function enter(next, tapped = true) {
   }
 }
 
+/** 示範的路況：前面有一個事故，假的。 */
+function demoRoad() {
+  const d = HALT + 2000 - demoAt;
+  return d > 0 && d < 1990 ? [{ id: "demo", kind: "crash", d, inside: false, left: d }] : [];
+}
+
 /** 示範從頭開始：停紅燈那一段先不放測速點，紅燈秒數才會是大的。 */
 function rewind() {
   demoGreen = 0;
+  freeway.said.delete("demo");
   engine.points = reds() ? demo().slice(4) : demo();
 }
 
@@ -1390,6 +1514,8 @@ function mark() {
   $("voice").setAttribute("aria-checked", store.get("voice", 1) === 1);
   $("reds").setAttribute("aria-checked", reds());
   text("red-when", lights.good < NEED ? `臺北市，對時 ${lights.good}/${NEED}` : "臺北市");
+  $("live").setAttribute("aria-checked", live());
+  text("live-when", liveDone === today() || asked() >= DAY ? "今天的次數用完了" : liveAt ? `${new Date(liveAt).toTimeString().slice(0, 5)} 更新` : "上國道才更新");
   $("weak").setAttribute("aria-checked", maybe());
   $("rough").setAttribute("aria-checked", rough());
   $("quiet").setAttribute("aria-checked", quiet());
@@ -1653,6 +1779,12 @@ $("voice").onclick = () => {
 
 $("reds").onclick = () => {
   store.set("red", reds() ? 0 : 1);
+  mark();
+  render();
+};
+
+$("live").onclick = () => {
+  store.set("live", live() ? 0 : 1);
   mark();
   render();
 };

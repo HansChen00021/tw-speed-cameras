@@ -10,7 +10,7 @@
 | 內政部警政署 | 2026 | [國道公路固定式測速照相地點](https://data.gov.tw/dataset/13940) | 2026-07-22 |
 | 內政部警政署 | 2026 | [國道公路警察局交流道區重點違規錄影地點](https://data.gov.tw/dataset/100855) | 2026-12-07 |
 | 內政部警政署 | 2026 | [國道公路警察局闖紅燈照相地點](https://data.gov.tw/dataset/100856) | 2026-12-16 |
-| 內政部警政署 | 2026 | [測速執法設置點](https://data.gov.tw/dataset/7320) | 2026-12-31 |
+| 內政部警政署 | 2027 | [測速執法設置點](https://data.gov.tw/dataset/7320) | 2027-01-01 |
 | 南投縣政府 | 2026 | [南投縣政府警察局固定式區間平均速率執法設備設置地點](https://data.gov.tw/dataset/171261) | 2026-07-28 |
 | 南投縣政府 | 2026 | [南投縣政府警察局固定式自動測速照相桿](https://data.gov.tw/dataset/38357) | 2026-07-28 |
 | 嘉義市政府 | 2026 | [嘉義市固定式測速照相及闖紅燈照相設置地點](https://data.gov.tw/dataset/52544) | 2026-04-23 |
@@ -111,21 +111,24 @@
 | 來源 | 筆數 |
 | --- | ---: |
 | [新北市警察局 移動式科學儀器執法設備設置地點](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 300 |
-| [臺北市警察局 移動式測速照相執法地點一覽表](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 139 |
 | [屏東縣政府警察局 測速照相及各類科技執法地圖](https://map-pingtung.shvdp.com/device-list) | 87 |
+| [臺北市警察局 移動式測速照相執法地點一覽表＋臺北市道路速限表](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 83 |
 | [新北市警察局 移動式科學儀器執法設備設置地點＋人工核對](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 80 |
-| [臺北市警察局 移動式測速照相執法地點一覽表＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 67 |
 | [新竹市警察局 科學儀器（移動式）取締地點](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/新竹市警察局/20260909_新竹市警察局科學儀器(移動式)取締地點一覽表(1150909更新).pdf) | 56 |
+| [臺北市警察局 移動式測速照相執法地點一覽表](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 56 |
+| [臺北市警察局 移動式測速照相執法地點一覽表＋人工核對](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 43 |
 | [新北市警察局 移動式科學儀器執法設備設置地點＋Google 地圖](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 39 |
 | [新北市警察局 交通科技執法設備設置地點一覽表（2025-11-20）](https://www.xizhi.police.ntpc.gov.tw/dl-39586-2438ec3f-ef74-4956-9bdc-8cb9f500e927.html) | 38 |
 | [新北市警察局 移動式科學儀器執法設備設置地點＋新北市路燈管理系統](https://www.traffic.police.ntpc.gov.tw/cp-3313-97704-27.html) | 36 |
-| [臺北市警察局 移動式測速照相執法地點一覽表＋Google 地圖](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 35 |
 | [基隆市警察局 移動式測速照相設備執行地點](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/%E5%9F%BA%E9%9A%86%E5%B8%82%E8%AD%A6%E5%AF%9F%E5%B1%80/20260723_%E7%A7%BB%E5%8B%95%E5%BC%8F%E6%B8%AC%E9%80%9F%E7%85%A7%E7%9B%B8%E8%A8%AD%E5%82%99%E5%9F%B7%E8%A1%8C%E5%9C%B0%E9%BB%9E.pdf) | 33 |
 | [新北市警察局 固定式照相設備設置地點（2025-02-05）](https://www.traffic.police.ntpc.gov.tw/dl-35520-5a17d984-5553-45da-9370-8b55b20f3b74.html) | 29 |
 | [新北市警察局 交通科技執法設備設置地點一覽表（2025-11-20）＋Google 地圖](https://www.xizhi.police.ntpc.gov.tw/dl-39586-2438ec3f-ef74-4956-9bdc-8cb9f500e927.html) | 25 |
+| [臺北市警察局 移動式測速照相執法地點一覽表＋人工核對＋臺北市道路速限表](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 24 |
 | [新北市警察局 交通科技執法設備設置地點一覽表（2025-11-20）＋人工核對](https://www.xizhi.police.ntpc.gov.tw/dl-39586-2438ec3f-ef74-4956-9bdc-8cb9f500e927.html) | 24 |
 | [屏東縣政府警察局 測速照相及各類科技執法地圖＋人工核對](https://map-pingtung.shvdp.com/device-list) | 22 |
 | [桃園市 科技執法設置地點清單（2025-06-30）](https://www.traffic.police.ntpc.gov.tw/dl-39001-e6c5a2d7-e16e-47dc-9b84-98010400b08b.html) | 22 |
+| [臺北市警察局 移動式測速照相執法地點一覽表＋Google 地圖](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 18 |
+| [臺北市警察局 移動式測速照相執法地點一覽表＋Google 地圖＋臺北市道路速限表](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 17 |
 | [高雄市岡山分局 移動式測速照相取締路段](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/高雄市政府警察局/20260401_高雄市政府警察局岡山分局執行「移動式測速照相取締路段一覽表」(115年4月1日).pdf) | 13 |
 | [臺北市空氣品質維護區 固定式車牌辨識位置表](https://www.nwoodb.com.tw/linkufu5rymm) | 13 |
 | [臺北市空氣污染防制計畫 表2.3-6 環保車牌辨識系統](https://www.lsjh.tp.edu.tw/uploads/1731642600691b6IRdYh4.pdf) | 13 |
@@ -239,6 +242,7 @@
 - 統一欄位名稱，修正經緯度對調。
 - 同類型、同方向、50 公尺內的資料合併成一點；速限不一致時採用較低的。
 - `approx` 填 1 的座標是推算的，不是原始資料。
+- `source` 寫著「臺北市道路速限表」的，原始資料沒有速限，是照臺北市交通管制工程處「[臺北市市區道路速限表](https://data.gov.tw/dataset/121671)」和同一條路上其他測速點的速限補上的，請以現場標誌為準。
 - 少數座標跟地址不符的測速點，比對國土測繪中心路口和縣市門牌資料，並經人工確認後改正。
 - `source` 寫著「人工核對」的座標跟原始資料不同：對照公路局里程坐標、高速公路局百公尺里程樁、縣市門牌、國土測繪中心路口和 OpenStreetMap 道路後改正。其中含有 © OpenStreetMap contributors 的資料，這些列以 ODbL 1.0 釋出。
 - 移動式測速（`type` 為移動）和其他只有地址的點原始資料只有地址，座標由國土測繪中心路口、縣市門牌資料、交通部公路局里程牌和 OpenStreetMap 換算，`approx` 都填 1。其中含有 © OpenStreetMap 貢獻者的資料，這些列以 ODbL 1.0 釋出。

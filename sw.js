@@ -1,5 +1,5 @@
 // 把網頁存在手機裡，沒網路也能打開。測速點由 app.js 自己存，檢查過才換。
-const VERSION = "shell-6dd9afb8b5";
+const VERSION = "shell-ca8a4d38d1";
 const VOICE = ["start", "green", "fixed", "section", "mobile", "tech", "light", "noise", "air", "weigh", "park", "litter", "bike", "rail", "hov", "truck", "tax", "maybe", "over", "lost", "passed", "passzone", "avg", "zoneend", "fast", "slow", "quick",
   ...[0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((n) => `d${n}`),
   ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120].map((n) => `l${n}`)];

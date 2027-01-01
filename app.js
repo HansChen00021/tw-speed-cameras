@@ -4,7 +4,7 @@ import { Drive } from "./drive.js";
 import { Lights, NEED, countdown } from "./lights.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
-import { approach, hush, ready, resume, sample, say, talking, unlock, warning } from "./voice.js";
+import { approach, check, hush, ready, resume, sample, say, talking, unlock, warning } from "./voice.js";
 
 const LOST = 6000; // GPS 超過這麼久沒有新位置，就清掉車速和距離
 const FRESH = 60 * 60 * 1000; // 多久檢查一次有沒有新的測速點
@@ -974,7 +974,12 @@ function render() {
     clips.unshift(...owed.clips);
     owed = null;
   }
-  if (clips.length) speak(...clips);
+  if (clips.length) {
+    const latest = told.at(-1);
+    speak(...clips)?.then?.((done) => {
+      if (!done && latest?.at === now) told = told.filter((t) => t !== latest); // 沒播出去，下一次再講
+    });
+  }
   chirp(list, state, now);
   frame ||= requestAnimationFrame(turn);
   if (faced && facing.some(met)) facedAt = now;
@@ -1152,6 +1157,7 @@ function pass(list, now) {
 
 /** 每一支進到提醒距離各講一次，近的先；上一句還沒講完就等一下，再講當時的距離。超速馬上講，還沒降下來就每 10 秒再講。回傳要播的句子。 */
 function announce(list, state, now) {
+  if (store.get("voice", 1) && !ready()) return []; // 現在放不出聲音，先不算講過，接回來再講
   told = told.filter((t) => now - t.at < AGAIN);
   for (const { p } of list) if (p.wide) for (const t of told) if (t.lat === p.lat && t.lon === p.lon) t.at = now; // 一長段路開到底只講一次
   for (const [i, { p, d }] of [list[0], ...list.slice(1).sort((a, b) => a.d - b.d)].entries()) {
@@ -1368,6 +1374,7 @@ function tick() {
   const now = Date.now();
   if (mode === "gps") checkGps(now);
   if (engine.has && engine.kmh >= 3) movedAt = now;
+  check();
   keepAwake();
   maybeUpdate(now);
   render();
@@ -1721,7 +1728,7 @@ document.addEventListener("pointerup", () => {
   movedAt = Date.now();
   keepAwake();
   if (!mode) return;
-  resume();
+  unlock();
   if (muteSince) speak("start"); // 剛打開聲音，說一句讓人知道有聲音了
   muteSince = 0;
 });

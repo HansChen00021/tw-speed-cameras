@@ -19,6 +19,12 @@ export function unlock() {
   } catch {
     // 舊版 iOS 沒有這個設定。
   }
+  if (stuck) {
+    ctx.close().catch(() => {}); // 壞掉的救不回來，換一個新的
+    ctx = null;
+    stuck = false;
+    busyUntil = 0;
+  }
   ctx ??= new Audio();
   resume();
   for (const name of CLIPS) load(name);
@@ -27,7 +33,28 @@ export function unlock() {
 export const resume = () => ctx && ctx.state !== "running" && ctx.resume().catch(() => {});
 
 /** 聲音放得出來嗎？iPhone 每次重新打開，都要點過一次畫面才行。 */
-export const ready = () => !ctx || ctx.state === "running";
+export const ready = () => !ctx || (ctx.state === "running" && !stuck);
+
+let stuck = false; // 說是在播，其實沒聲音
+let clock = 0;
+let clockAt = 0;
+
+/**
+ * 每半秒看一次。來電、Siri、切到別的 App 之後，iPhone 可能把聲音停掉：能自己接回來就接回來；
+ * 有時還會說「正在播」但時間不走，那要再點一次畫面才救得回來。
+ */
+export function check() {
+  if (!ctx) return;
+  resume();
+  const now = performance.now();
+  if (ctx.state === "running" && ctx.currentTime === clock) {
+    if (now - clockAt > 1400) stuck = true;
+    return;
+  }
+  stuck = false;
+  clock = ctx.currentTime;
+  clockAt = now;
+}
 
 function load(name) {
   if (!buffers.has(name)) {
@@ -80,14 +107,14 @@ function beep() {
   timer = setTimeout(beep, pulse.gap);
 }
 
-/** 依序播幾段；正在播的會停掉，因為新的比較要緊。 */
+/** 依序播幾段；正在播的會停掉，因為新的比較要緊。回傳有沒有播出去。 */
 export async function say(...names) {
-  if (!ctx) return;
+  if (!ctx || stuck) return false;
   const asked = performance.now();
   asking = asked;
   try {
     const [parts] = await Promise.all([Promise.all(names.filter((n) => CLIPS.includes(n)).map(load)), resume()]);
-    if (ctx.state !== "running" || performance.now() - asked > WAIT) return; // 太晚講的距離是錯的，寧可不講
+    if (ctx.state !== "running" || performance.now() - asked > WAIT) return false; // 太晚講的距離是錯的，寧可不講
     hush();
     let when = ctx.currentTime + 0.03;
     playing = parts.map((buffer) => {
@@ -99,8 +126,9 @@ export async function say(...names) {
       return s;
     });
     busyUntil = when;
+    return true;
   } catch {
-    // 聲音出問題不能影響畫面。
+    return false; // 聲音出問題不能影響畫面。
   } finally {
     if (asking === asked) asking = -WAIT;
   }

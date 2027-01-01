@@ -28,7 +28,8 @@
 @font-face { font-family: Montserrat; font-weight: 500; src: url(fonts/montserrat.woff2) format("woff2"); }
 @font-face { font-family: Oxanium; font-weight: 600; src: url(fonts/oxanium.woff2) format("woff2"); }
 @font-face { font-family: Anton; font-weight: 400; src: url(fonts/anton.woff2) format("woff2"); }
-@font-face { font-family: "Noto Serif Digits"; font-weight: 700; src: url(fonts/noto-serif.woff2) format("woff2"); }
+@font-face { font-family: "Noto Serif Digits"; font-weight: 700; src: url(fonts/noto-serif.woff2) format("woff2"); unicode-range: U+20-3F; }
+@font-face { font-family: Plaque; font-weight: 900; src: url(fonts/noto-serif.woff2) format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed.woff2) format("woff2"); }
 @font-face { font-family: Segment; font-weight: 400; src: url(fonts/segment.woff2) format("woff2"); }
 
@@ -220,6 +221,22 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #red b { min-width: 2ch; white-space: nowrap; font: 700 44px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; }
 #drive:is(.wide, :not(.clear)) #red svg { height: 30px; }
 #drive:is(.wide, :not(.clear)) #red b { font-size: 29px; }
+/* 過年：紅漆金框的小匾額，四角內凹、兩邊金釘。紅燈倒數用黑漆，燈號才看得清楚 */
+[data-style=year] :is(#red, #road) { --k: 10px; --lac: radial-gradient(120% 130% at 50% 0, #d3202c, #9c0d1b 70%); isolation: isolate; border-radius: 0; background: none; color: #ffe9ae; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
+[data-style=year] #red { --lac: radial-gradient(120% 130% at 50% 0, #43201c, #1d0c0d 70%); }
+[data-style=year] :is(#red, #road)::before, [data-style=year] :is(#red, #road)::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#fff0b5, #eeb544 45%, #b97b1c);
+  --q: transparent var(--k), #000 calc(var(--k) + .6px); -webkit-mask: radial-gradient(circle at 0 0, var(--q)) 0 0 / 51% 51% no-repeat, radial-gradient(circle at 100% 0, var(--q)) 100% 0 / 51% 51% no-repeat, radial-gradient(circle at 0 100%, var(--q)) 0 100% / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, var(--q)) 100% 100% / 51% 51% no-repeat; mask: radial-gradient(circle at 0 0, var(--q)) 0 0 / 51% 51% no-repeat, radial-gradient(circle at 100% 0, var(--q)) 100% 0 / 51% 51% no-repeat, radial-gradient(circle at 0 100%, var(--q)) 0 100% / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, var(--q)) 100% 100% / 51% 51% no-repeat; }
+[data-style=year] :is(#red, #road)::after { inset: 2.5px; background: radial-gradient(circle at 7px 50%, #ffdf8a 0 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 7px) 50%, #ffdf8a 0 2px, transparent 2.6px), var(--lac); }
+[data-style=year] #road { padding: 0 24px 0 20px; }
+#drive[data-style=year]:is(.wide, :not(.clear)) :is(#red, #road) { --k: 8px; padding: 0 20px 0 17px; }
+#drive[data-style=year] #card #road { --k: 7px; padding: 0 17px 0 15px; border-radius: 0; }
+[data-style=year] #road :is(b, span), [data-style=year] #red b { font-family: Plaque, "Songti TC", serif; font-weight: 900; }
+[data-style=year] #road span { opacity: 1; color: #ffd27a; }
+[data-style=year] #road .t :is([fill="#fff"]) { fill: #ffe9ae; }
+[data-style=year] #road .t [stroke] { stroke: #ffe9ae; }
+[data-style=year] #road .t circle { fill: #9c0d1b; }
+[data-style=year] #road .l rect { fill: #3a0a0e; }
+[data-style=year] #road .j g { fill: #ffe9ae; }
 #top:empty { display: none; }
 /* iPhone 橫拿時沒有系統時間，放在左上角 */
 #clock { display: none; position: absolute; left: max(var(--m), env(safe-area-inset-left)); top: max(var(--m), env(safe-area-inset-top)); font: 600 20px/40px system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }

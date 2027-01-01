@@ -188,6 +188,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 @keyframes ask { 50% { opacity: .35; } }
 @keyframes radar-turn { to { transform: rotate(1turn); } }
 #drive.wide #head { justify-content: flex-end; }
+/* 停紅燈時的剩餘秒數：所有風格都一樣 */
+#red { position: absolute; z-index: 5; left: 50%; top: calc(max(var(--m), env(safe-area-inset-top)) + 48px); display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 20px 0 14px; border-radius: 20px; background: #17171b; color: #fff; transform: translateX(-50%); pointer-events: none; }
+/* 橫拿，或正在提醒時：縮小放在最上面那一排的空位，不擋車速 */
+#drive:is(.wide, :not(.clear)) #red { top: max(var(--m), env(safe-area-inset-top)); gap: 9px; height: 40px; padding: 0 14px 0 10px; border-radius: 14px; }
+#drive:not(.wide):not(.clear) #red { left: 60%; }
+#drive.wide.clear #red { left: calc(max(var(--m), env(safe-area-inset-left)) + 74px); transform: none; }
+#drive.wide:not(.clear) #red { left: calc(50% + 74px); transform: none; }
+#red[hidden] { display: none; }
+#red svg { height: 44px; }
+#red b { min-width: 2ch; font: 700 44px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; }
+#drive:is(.wide, :not(.clear)) #red svg { height: 30px; }
+#drive:is(.wide, :not(.clear)) #red b { font-size: 29px; }
 #top:empty { display: none; }
 /* iPhone 橫拿時沒有系統時間，放在左上角 */
 #clock { display: none; position: absolute; left: max(var(--m), env(safe-area-inset-left)); top: max(var(--m), env(safe-area-inset-top)); font: 600 20px/40px system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -721,6 +733,7 @@ a { color: inherit; }
     </div>
     <div id="msg"><p id="m1"></p><p id="m2"></p></div>
   </section>
+  <div id="red" role="img" aria-label="紅燈剩餘秒數" hidden><svg viewBox="0 0 20 44" aria-hidden="true"><rect width="20" height="44" rx="7" fill="#3a3a40"/><circle cx="10" cy="9" r="6" fill="#ff3b30"/><circle cx="10" cy="22" r="6" fill="#5b5b63"/><circle cx="10" cy="35" r="6" fill="#5b5b63"/></svg><b id="red-n"></b></div>
 </main>
 
 <button id="hud" aria-label="離開抬頭顯示" hidden><span id="hud-kmh"></span><span id="hud-row"><b id="hud-limit"></b><span id="hud-text"></span></span></button>
@@ -741,6 +754,7 @@ a { color: inherit; }
       <div class="line"><h3 id="voice-name">語音</h3><button id="voice" class="switch" role="switch" aria-labelledby="voice-name"></button></div>
       <div class="line"><h3 id="beep-name">提示音</h3><button id="hear" class="tiny">試聽</button></div>
       <div class="pick" data-key="beep" role="group" aria-labelledby="beep-name"><button value="0">關</button><button value="2">小</button><button value="1">中</button><button value="3">大</button></div>
+      <div class="line"><h3 id="red-name">紅燈秒數<small id="red-when"></small></h3><button id="reds" class="switch" role="switch" aria-labelledby="red-name"></button></div>
       <div class="line"><h3 id="weak-name">未確認</h3><button id="weak" class="switch" role="switch" aria-labelledby="weak-name"></button></div>
       <div class="line"><h3 id="rough-name">大概位置</h3><button id="rough" class="switch" role="switch" aria-labelledby="rough-name"></button></div>
       <button id="more" class="line" aria-expanded="false" aria-controls="rest"><b>更多</b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>

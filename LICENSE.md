@@ -247,6 +247,10 @@
 
 每支測速點前方 2 公里的路線，由 [OpenStreetMap](https://www.openstreetmap.org/copyright) 的道路資料算出來。道路資料 © OpenStreetMap 貢獻者，依開放資料庫授權 (ODbL) 1.0 使用；`roads.json` 也以 ODbL 1.0 釋出：https://opendatacommons.org/licenses/odbl/1-0/
 
+## 臺北市紅綠燈（signals.json）
+
+由臺北市政府交通局「[路口號誌時制計畫](https://data.gov.tw/dataset/145720)」整理，依政府資料開放授權條款－第 1 版使用。每個方向的綠燈時間是照時制表和官方時制圖推算的，不是即時資料，請以現場燈號為準。
+
 ## 全台道路檔（map-base.bin）
 
 網頁「地圖」風格的底圖：道路、海岸線和地名取自 © OpenStreetMap contributors 的資料，簡化後每月更新一次，整個檔案以開放資料庫授權 (ODbL) 1.0 釋出：https://opendatacommons.org/licenses/odbl/1-0/

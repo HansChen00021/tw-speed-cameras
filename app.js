@@ -1,6 +1,7 @@
 import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, chosen, dark, demo, diff, dist, heads, join, netOf, nextCarpool, pace, parse, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { Drive } from "./drive.js";
+import { Lights, NEED } from "./lights.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
 import { approach, hush, ready, resume, sample, say, talking, unlock, warning } from "./voice.js";
@@ -118,6 +119,7 @@ function fix({ coords: c, timestamp }) {
   lostAt = 0;
   const known = (v) => (typeof v === "number" && v >= 0 ? v : -1);
   engine.take(c.latitude, c.longitude, known(c.speed), known(c.heading), c.accuracy, time);
+  lights.take(engine, upstairs());
   render();
 }
 
@@ -218,6 +220,7 @@ const HOV = "hov.json"; // 高乘載管制：每天從高速公路局的公告�
 const HINT = "map-only.csv"; // 只知道路名或大範圍的；沒有也能用
 const OWN = "own.csv"; // 自己匯入的，只存在這支手機
 const ROADS = "roads.json"; // 每支測速點前面 2 公里的路線；沒有也能用，只是判斷比較粗
+const SIGNALS = "signals.json"; // 臺北市的紅綠燈時制；人在附近才下載
 let loading = false;
 let tried = 0;
 let checked = 0;
@@ -316,6 +319,48 @@ async function updateHov() {
   }
 }
 
+// 紅燈還有幾秒：對時的結果只存在這支手機
+const lights = new Lights(list.get("lights"), (log) => list.set("lights", log));
+const reds = () => store.get("red", 1) === 1;
+let redAt = 0; // 最後一次下載成功
+let redTried = 0;
+let redBusy = false;
+
+async function updateRed(now) {
+  if (redBusy || mode !== "gps" || !engine.has || !reds() || Math.abs(engine.lat - 25.08) > 0.16 || Math.abs(engine.lon - 121.56) > 0.15) return;
+  redBusy = true;
+  try {
+    if (!lights.size) {
+      const r = await (await openStore()).match(SIGNALS);
+      if (r) lights.load(await r.json());
+    }
+  } catch {
+    // 存的壞了就重新下載。
+  }
+  try {
+    if (navigator.onLine && now - redAt > FRESH && now - redTried > RETRY) {
+      redTried = now;
+      const r = await fetch(SIGNALS, { cache: "no-cache", signal: AbortSignal.timeout(30000) });
+      if (r.ok) {
+        const text = await r.text();
+        lights.load(JSON.parse(text));
+        redAt = now;
+        await (await openStore()).put(SIGNALS, new Response(text));
+      }
+    }
+  } catch {
+    // 下次再試，先用上一份。
+  }
+  redBusy = false;
+}
+
+/** 在高架、快速道路或匝道上：下面路口的紅綠燈跟你無關。 */
+function upstairs() {
+  let sum = 0;
+  for (const [id, x] of engine.lane?.on ?? []) if (engine.lane.net.kind(id >> 1)) sum += x.p;
+  return sum > 0.5;
+}
+
 /** 科技執法、民眾標記的也一樣，抓不到就沿用。 */
 async function updateMore(name, least) {
   try {
@@ -333,6 +378,7 @@ async function updateMore(name, least) {
 }
 
 function maybeUpdate(now) {
+  updateRed(now);
   if (style.key === "map" && !mapAt && now - mapTried > RETRY) prepare();
   if (loading || !navigator.onLine || now - checked < FRESH || now - tried < RETRY) return;
   update(false);
@@ -851,6 +897,9 @@ function render() {
   $("msg").hidden = !$("card").hidden;
   $("drive").classList.toggle("clear", !hit && !trip && !a);
   $("drive").classList.toggle("halt", engine.has && !engine.kmh); // 真的停著；沒訊號不算，隧道裡車還在開
+  const wait = engine.has && mode === "gps" && reds() && !engine.kmh ? lights.shown(now) : 0;
+  $("red").hidden = !wait;
+  if (wait) text("red-n", String(wait));
   text("m1", a);
   text("m2", b);
   dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
@@ -1295,6 +1344,8 @@ function mark() {
     for (const b of box.children) b.setAttribute("aria-pressed", Number(b.value) === value);
   }
   $("voice").setAttribute("aria-checked", store.get("voice", 1) === 1);
+  $("reds").setAttribute("aria-checked", reds());
+  text("red-when", lights.good < NEED ? `臺北市，對時 ${lights.good}/${NEED}` : "臺北市");
   $("weak").setAttribute("aria-checked", maybe());
   $("rough").setAttribute("aria-checked", rough());
   $("quiet").setAttribute("aria-checked", quiet());
@@ -1554,6 +1605,12 @@ $("voice").onclick = () => {
   hush();
   speak("start");
   mark();
+};
+
+$("reds").onclick = () => {
+  store.set("red", reds() ? 0 : 1);
+  mark();
+  render();
 };
 
 $("quiet").onclick = () => {

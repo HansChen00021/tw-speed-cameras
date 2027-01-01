@@ -12,6 +12,9 @@ const KEEP = 40; // 記住最近幾次對時
 export const NEED = 3; // 對上幾次才開始顯示
 const SIZE = 250; // 一格大約 400 公尺
 
+/** 畫面上寫幾秒；快綠燈了就收起來，是 0。 */
+export const countdown = (left) => (Math.round(left) > SHUT ? Math.round(left) : 0);
+
 export class Lights {
   cells = new Map();
   size = 0;
@@ -124,8 +127,7 @@ export class Lights {
     const { wait } = this;
     if (!wait || t - wait.at < 1500 || !this.trust(wait.s.id, t)) return 0;
     const left = this.left(wait, t);
-    const real = left && left + this.bias;
-    return real > SHUT ? Math.round(real) : 0;
+    return countdown(left && left + this.bias);
   }
 
   /** 開過路口了：起步的時間跟推算的對不對。前面有車會晚一點，離路口越遠越晚。 */

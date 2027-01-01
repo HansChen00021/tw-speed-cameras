@@ -1,7 +1,7 @@
 import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, chosen, dark, demo, diff, dist, heads, join, netOf, nextCarpool, pace, parse, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { Drive } from "./drive.js";
-import { Lights, NEED } from "./lights.js";
+import { Lights, NEED, countdown } from "./lights.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
 import { approach, hush, ready, resume, sample, say, talking, unlock, warning } from "./voice.js";
@@ -897,7 +897,7 @@ function render() {
   $("msg").hidden = !$("card").hidden;
   $("drive").classList.toggle("clear", !hit && !trip && !a);
   $("drive").classList.toggle("halt", engine.has && !engine.kmh); // 真的停著；沒訊號不算，隧道裡車還在開
-  const wait = engine.has && mode === "gps" && reds() && !engine.kmh ? lights.shown(now) : 0;
+  const wait = !engine.has || engine.kmh || !reds() ? 0 : mode === "demo" ? countdown((demoGreen - now) / 1000) : lights.shown(now);
   $("red").hidden = !wait;
   if (wait) text("red-n", String(wait));
   text("m1", a);
@@ -1249,7 +1249,11 @@ function warn(s) {
 
 // ---- 開始、切換、結束 ----
 
+const HALT = 170; // 示範：一開始先停一次紅燈，停在第幾公尺
+const RED = 12000; // 停下來時還剩多久綠燈
 let demoAt = 0;
+let demoV = 0;
+let demoGreen = 0; // 什麼時候綠燈；還沒停下來是 0
 let driving;
 
 function enter(next, tapped = true) {
@@ -1271,8 +1275,9 @@ function enter(next, tapped = true) {
   clearInterval(driving);
   if (mode === "demo") {
     stopGps();
-    engine.points = demo();
     demoAt = 60;
+    demoV = pace(demoAt) / 3.6;
+    rewind();
     driving = setInterval(drive, 200);
     drive();
   } else {
@@ -1284,10 +1289,27 @@ function enter(next, tapped = true) {
   }
 }
 
+/** 示範從頭開始：停紅燈那一段先不放測速點，紅燈秒數才會是大的。 */
+function rewind() {
+  demoGreen = 0;
+  engine.points = reds() ? demo().slice(4) : demo();
+}
+
 function drive() {
-  const v = pace(demoAt) / 3.6;
-  demoAt = (demoAt + 0.2 * v) % 4590;
-  engine.take(south(demoAt), 120.5, v, 180, 5, Date.now());
+  const now = Date.now();
+  let v = Math.min(pace(demoAt) / 3.6, demoV + 0.5);
+  const left = HALT - demoAt;
+  if (reds() && left > 0 && !(demoGreen && now >= demoGreen)) {
+    v = left < 0.5 ? 0 : Math.min(v, Math.max(0.5, Math.sqrt(5 * left)));
+    if (!v) demoGreen ||= now + RED;
+  } else if (engine.points.length < 6) engine.points = demo();
+  demoV = v;
+  demoAt += 0.2 * v;
+  if (demoAt >= 4590) {
+    demoAt -= 4590; // 再來一次
+    rewind();
+  }
+  engine.take(south(demoAt), 120.5, v, 180, 5, now);
   render();
 }
 

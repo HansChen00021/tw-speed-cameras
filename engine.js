@@ -26,6 +26,10 @@ const SPOT = 200;
 const SAME = 150;
 /** 高架和平面並排時，有多大把握不在這支的那一層才不提醒；已經提醒過的要更有把握。 */
 const SURER = 0.95; // 在同一層旁邊的路上：幾乎確定才不提醒
+const PAUSE = 5000; // 超過這麼久沒有定位，算中斷
+const RECALL = 600000; // 中斷超過這麼久就不算數
+const FORGET = 600000;
+const AFAR = 10000;
 const ELSE = 0.7;
 const SURE = 0.8;
 /** 剛開始還沒開過這麼多公尺，只能看位置，要更有把握。 */
@@ -83,6 +87,7 @@ export class Engine {
   rough = false; // 要不要提醒只知道大概位置的：只有路名、區域
   ride = "car"; // 車種：car 小客車、moto 機車、heavy 大型重機、all 全車種
   net = null; // 高架和平面並排的路網，見 Net
+  past = null; // 定位中斷前可能在哪幾段，見 memo()
   zone = null; // 正在開的區間測速，GPS 斷了也留著
   ended = null; // 剛開完的區間：{ p, kmh, at }
   gate = null; // 快要開過的區間起點
@@ -97,6 +102,7 @@ export class Engine {
   }
 
   reset() {
+    this.past = this.memo() ?? this.past;
     this.has = false;
     this.anchored = false;
     this.head = -1; // 行車方向（度），還不知道時是 -1
@@ -142,20 +148,34 @@ export class Engine {
   place() {
     const { net } = this;
     if (!net || this.head < 0) return;
+    if (this.lane?.net !== net) {
+      this.past = this.memo() ?? this.past; // 換了路線檔，代號都變了
+      this.lane = this.wake();
+    }
     let was = this.lane;
-    if (was && !(this.t >= was.seen && this.t - was.seen < 60000)) was = this.lane = null; // 斷訊太久，或手機校時往回跳
-    if (was) was.seen = this.t;
+    if (was) {
+      const quiet = this.t - was.seen;
+      if (quiet < 0) was.gap = was.slow = NaN; // 手機校時往回跳
+      else if (quiet > PAUSE) was.gap += quiet;
+      was.seen = this.t;
+    }
     if (this.kmh < 5) return; // 停著，方向不準
     const moved = was ? dist(was.lat, was.lon, this.lat, this.lon) : 0;
-    if (was && moved > 1500) was = null;
+    let gap = was?.gap ?? 0;
+    const parked = was?.slow && moved < 200; // 停車時關掉，又在原地打開：隔多久都算
+    if (was && !(moved <= Math.max(1500, (gap / 1000) * 55) && (gap <= RECALL || parked))) was = null;
+    if (!was) gap = 0;
     const near = net.near(this.lat, this.lon, this.head, Math.min(90, 40 + this.acc * 1.2));
     const secs = was ? Math.min(10, (this.t - was.t) / 1000) : 2;
     const wide = Math.max(5, this.acc * 0.7) ** 2; // GPS 通常偏多遠（平方）
     const on = new Map();
-    let off = was ? was.off : 0.3;
+    // 中斷時可能換了路：中斷越久、開得越遠，就越當成剛打開。
+    const stay = !gap || parked ? 1 : Math.exp(-gap / FORGET - moved / AFAR) * (moved < 200 ? 1 : 1 - (was?.off ?? 0));
+    const fresh = (1 - stay) / (near.size + 0.3);
+    let off = was ? was.off * stay + 0.3 * fresh : 0.3;
     for (const [id, c] of near) {
       // 從別的路開進來：平面道路到處可以，高架要走匝道。
-      const p = was ? was.off * (net.open(id) ? 0.05 : 0.0005) * secs + FLIP * secs : 1;
+      const p = was ? was.off * stay * (net.open(id) ? 0.05 : 0.0005) * secs + FLIP * secs + fresh : 1;
       on.set(id, { p, at: c.at, x: 0, y: 0, xx: p * wide, xy: 0, yy: p * wide });
     }
     if (was) {
@@ -163,19 +183,19 @@ export class Engine {
       const keep = Math.exp(-(this.t - was.t) / 1000 / DRIFT);
       const grow = wide * (1 - keep * keep);
       for (const [id, q] of was.on) {
-        off += q.p * (net.open(id) ? 0.01 : 0.0002) * secs;
+        off += q.p * stay * (net.open(id) ? 0.01 : 0.0002) * secs;
         net.ahead(id, q.at, moved + slack, (to, from, share) => {
           const c = near.get(to);
           if (!c || Math.abs(from + c.at - moved) > slack) return;
           const n = on.get(to);
-          const p = q.p * share;
+          const p = q.p * stay * share;
           n.p += p;
           n.x += p * q.x * keep;
           n.y += p * q.y * keep;
           n.xx += p * (q.xx * keep * keep + grow);
           n.xy += p * q.xy * keep * keep;
           n.yy += p * (q.yy * keep * keep + grow);
-        });
+        }, gap ? 4000 : 200);
       }
     }
     let all = (off *= Math.exp(-AWAY * secs));
@@ -196,7 +216,33 @@ export class Engine {
       all += n.p;
     }
     for (const [id, n] of on) if ((n.p /= all) < 1e-5) on.delete(id);
-    this.lane = { on, off: off / all, far: (was?.far ?? 0) + moved, lat: this.lat, lon: this.lon, t: this.t, seen: this.t };
+    this.lane = { net, on, off: off / all, far: was ? was.far * stay + (gap ? 0 : moved) : 0, lat: this.lat, lon: this.lon, t: this.t, seen: this.t, gap: 0 };
+  }
+
+  /** 定位要中斷了，記下可能在哪幾段。記座標：路線檔每天換，代號會變。 */
+  memo() {
+    const { lane } = this;
+    if (!lane) return null;
+    const on = [];
+    for (const [id, q] of lane.on) if (q.p > 0.01) on.push({ ...q, ...lane.net.spot(id, q.at), kind: lane.net.kind(id >> 1) });
+    return { ...lane, net: null, on, slow: this.kmh < 10 };
+  }
+
+  /** 中斷前記的，在現在的路網上找回來；對不上就當成剛打開。 */
+  wake() {
+    const { past, net } = this;
+    this.past = null;
+    if (!past) return null;
+    const on = new Map();
+    let all = past.off;
+    for (const { lat, lon, way, kind, ...q } of past.on) {
+      let best = null;
+      for (const [id, c] of net.near(lat, lon, way, 10)) if (net.kind(id >> 1) === kind && !on.has(id) && !(best?.cost <= c.cost)) best = { id, at: c.at, cost: c.cost };
+      if (!best) continue;
+      on.set(best.id, { ...q, at: best.at });
+      all += q.p;
+    }
+    return all > 0.5 ? { ...past, net, on } : null;
   }
 
   /** 在這支那條路上的機會 here、在另一層的機會 other、在同一層旁邊那條路的機會 side。 */
@@ -204,7 +250,7 @@ export class Engine {
     let here = 0;
     let other = 0;
     let side = 0;
-    if (this.lane)
+    if (this.lane?.net === this.net)
       for (const [id, x] of this.lane.on) {
         if (road.net.has(id)) here += x.p;
         else if (this.net.kind(id >> 1) !== (road.high ? 1 : 0)) other += x.p;
@@ -934,10 +980,21 @@ class Net {
     return found;
   }
 
+  /** id 的 at 公尺處在哪裡、往哪個方向開。 */
+  spot(id, at) {
+    const { pts, sum } = this.parts[id >> 1];
+    const d = id & 1 ? sum.at(-1) - at : at;
+    let j = 1;
+    while (j < sum.length - 1 && sum[j] < d) j++;
+    const [a, b, c, e] = pts.slice(j * 2 - 2, j * 2 + 2);
+    const f = (d - sum[j - 1]) / (sum[j] - sum[j - 1] || 1);
+    return { lat: a + (c - a) * f, lon: b + (e - b) * f, way: id & 1 ? bearing(c, e, a, b) : bearing(a, b, c, e) };
+  }
+
   /** 從 id 的 at 公尺處往前開 far 公尺會經過的每一段：visit(代號, 那一段的起點離車多遠, 走到那裡的機會)。 */
-  ahead(id, at, far, visit) {
+  ahead(id, at, far, visit, most = 200) {
     const todo = [[id, -at, 1]];
-    for (let n = 0; todo.length && n < 200; n++) {
+    for (let n = 0; todo.length && n < most; n++) {
       const [now, from, share] = todo.pop();
       visit(now, from, share);
       const end = from + this.parts[now >> 1].sum.at(-1);

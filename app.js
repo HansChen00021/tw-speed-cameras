@@ -1223,6 +1223,7 @@ function visible() {
     approach(null);
     if (mode === "gps") {
       stopGps();
+      list.set("lane", engine.past); // 網頁被 iPhone 收掉再打開，也接得回剛才那條路
       tell("", "");
       render();
     }
@@ -1575,6 +1576,7 @@ function where(part) {
 }
 $("body").addEventListener("scroll", () => where(), { passive: true });
 
+if (list.get("lane").on) engine.past = list.get("lane");
 document.addEventListener("visibilitychange", visible);
 addEventListener("pageshow", (e) => e.persisted && visible());
 document.addEventListener("pointerup", () => {

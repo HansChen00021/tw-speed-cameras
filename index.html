@@ -28,6 +28,7 @@
 @font-face { font-family: Montserrat; font-weight: 500; src: url(fonts/montserrat.woff2) format("woff2"); }
 @font-face { font-family: Oxanium; font-weight: 600; src: url(fonts/oxanium.woff2) format("woff2"); }
 @font-face { font-family: Anton; font-weight: 400; src: url(fonts/anton.woff2) format("woff2"); }
+@font-face { font-family: "Noto Serif Digits"; font-weight: 700; src: url(fonts/noto-serif.woff2) format("woff2"); }
 @font-face { font-family: Segment; font-weight: 400; src: url(fonts/segment.woff2) format("woff2"); }
 
 /* 開始畫面和設定用的顏色，不跟著風格變 */
@@ -85,6 +86,14 @@
 
 [data-style=map] { --bg: #e7eae5; --ink: #171a20; --soft: #4d535c; --line: #bcc4c8; --zone: #c8102e; --face: #fff; --land: #f4f6f3; }
 [data-night] [data-style=map] { --bg: #2a2f36; --ink: #f2f3f5; --soft: #a9adb4; --line: #3a4049; --zone: #ff4d5e; --face: #383e47; --land: #69727f; }
+[data-style=year] {
+  --bg: #07575e; --ink: #fff3d6; --soft: #bfe6de; --line: #e0a93a; --zone: #fff; --off: rgb(255 255 255 / .17); --cap: #fff0b8;
+  --n1: #fffbe8; --n2: #ffdd75; --n3: #ffae2b; --s1: #0a7a7c; --s2: #0f9490; --fig: 900 1em "Noto Serif Digits";
+}
+[data-night] [data-style=year] {
+  --bg: #081a2e; --ink: #ffe9bd; --soft: #9fc4cf; --line: #a97a26; --off: rgb(255 255 255 / .12);
+  --s1: #0b2b47; --s2: #104062;
+}
 
 /* 接近變黃、超速變紅：每種風格都一樣 */
 [data-state=near] #drive {
@@ -238,6 +247,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=f1] .led3.on { fill: var(--led3); }
 [data-style=f1] .cell.on.past { fill: var(--zone); }
 
+/* 過年：警示時鞭炮和數字改用單色，才看得清楚 */
+[data-style=year] text:not(.cjk) { font-family: "Noto Serif Digits", serif; font-weight: 900; }
+[data-style=year] .cell.on { fill: var(--lit, var(--heat)); }
+[data-style=year] .cell.on.past { fill: var(--zone); }
+[data-style=year] .cap { fill: none; }
+[data-style=year] .cell.on .cap { fill: var(--cap); }
+:is([data-state=near], [data-state=over]) #drive[data-style=year] { --lit: var(--ink); --cap: var(--bg); --n1: var(--ink); --n2: var(--ink); --n3: var(--ink); }
+
 #drive { --ph: calc(222 * var(--u)); }
 #panel { grid-area: panel; align-self: center; height: var(--ph); display: grid; align-content: center; }
 #drive:not(.wide) #msg { text-align: center; }
@@ -287,12 +304,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-state=near][data-weak] #drive[data-style=tesla] { --face: rgb(0 20 60 / .34); --road: rgb(0 20 60 / .38); }
 /* F1：速度線往後飛 */
 [data-style=f1] #fx .pat { left: 0; top: 0; width: calc(100% + 480px); height: 100%; border-radius: 0; background: repeating-linear-gradient(105deg, transparent 0 40px, var(--gp) 40px 46px, transparent 46px 120px, var(--gp) 120px 150px, transparent 150px 232px); animation: rush .9s linear infinite; }
+/* 過年：五彩煙火一圈圈散開 */
+[data-style=year] #fx .pat { background: repeating-conic-gradient(#fff 0 1.5deg, transparent 2deg 12deg, #ff4fa3 12deg 13.5deg, transparent 14deg 24deg, #2ed3b7 24deg 25.5deg, transparent 26deg 36deg); -webkit-mask: repeating-radial-gradient(closest-side, transparent 0 9%, #000 11% 15%, transparent 17%); mask: repeating-radial-gradient(closest-side, transparent 0 9%, #000 11% 15%, transparent 17%); animation: firework 2s cubic-bezier(.1, .6, .3, 1) infinite; }
 /* 科幻：雷達掃描 */
 [data-style=scifi] #fx .pat { background: conic-gradient(transparent 55%, var(--g0)); opacity: .55; animation: radar 2.6s linear infinite; }
 @keyframes rays { from { transform: scale(4.4); } to { transform: scale(4.4) rotate(1turn); } }
 @keyframes scan { from { transform: translateY(-34%); } to { transform: translateY(34%); } }
 @keyframes stripes { to { transform: translateX(84.85px); } }
 @keyframes rush { from { transform: none; } to { transform: translateX(-240.18px); } }
+@keyframes firework { from { transform: scale(.5); opacity: .8; } 50% { opacity: .35; } to { transform: scale(2.6); opacity: 0; } }
 @keyframes radar { from { transform: scale(2.6); } to { transform: scale(2.6) rotate(1turn); } }
 
 /* GTA6：夕陽和兩棵不動的棕櫚樹一直都在，警示時只換顏色。車速後面有一盞旋轉警示燈，光束掃過整個畫面：
@@ -325,6 +345,28 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 .clear[data-style=gta] .stars { visibility: hidden; }
 
 /* 地圖：鋪滿整個畫面，車速縮成左下角的卡片，提醒也是卡片 */
+[data-style=year] #scene { background: radial-gradient(circle at var(--cx) var(--cy), var(--s2), var(--s1) 42vmin, var(--bg) 88vmin); }
+#scene .fire { width: var(--d); height: var(--d); }
+#scene .f1 { --d: 24vmin; left: 20vmin; top: 24vmin; }
+#scene .f2 { --d: 32vmin; right: 20vmin; top: 12vmin; }
+#scene .f3 { --d: 15vmin; left: 47vmin; top: 43vmin; }
+#scene .lamp { top: 15vmin; width: 15vmin; height: 36vmin; }
+#scene .l1 { left: 4vmin; }
+#scene .l2 { right: 4vmin; }
+#scene .sea { left: 50%; bottom: 0; display: flex; width: 500vmin; height: 37.5vmin; margin-left: -250vmin; }
+#scene .sea svg { flex: 0 0 100vmin; }
+/* 小螢幕：錶盤上面的空間比較少 */
+#drive:not(.wide):not(.tall) #scene .f3 { display: none; }
+#drive:not(.wide):not(.tall) #scene .lamp { top: 13vmin; width: 13vmin; height: 31vmin; }
+#drive:not(.wide):not(.tall) #scene .f1 { --d: 19vmin; top: 15vmin; }
+#drive:not(.wide):not(.tall) #scene .f2 { --d: 22vmin; right: 23vmin; }
+/* 橫式：燈籠和煙火放到錶盤兩邊，海浪低一點 */
+.wide #scene .sea { bottom: -12vmin; }
+.wide #scene .f1 { left: 24vmin; top: 22vmin; }
+.wide #scene .f2 { right: 22vmin; top: 20vmin; --d: 27vmin; }
+.wide #scene .f3 { left: auto; right: 42vmin; top: 13vmin; --d: 13vmin; }
+[data-style=year] #scene .cover { inset: auto 0 0; height: 7vmin; background: linear-gradient(transparent, var(--bg)); }
+:is([data-state=near], [data-state=over]) [data-style=year] #scene { display: none; }
 [data-style=map] #fx { display: none; }
 [data-style=map] #scene { background: var(--bg); pointer-events: auto; }
 [data-style=map] #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -410,6 +452,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=sign] #dist { font-size: calc(90 * var(--u)); }
 [data-style=f1] #dist { font-size: calc(74 * var(--u)); }
 [data-style=tesla] #dist { font-size: calc(92 * var(--u)); }
+[data-style=year] #dist { font-size: calc(90 * var(--u)); }
 [data-style=lcd] #dist { position: relative; width: 1.86em; text-align: right; font-size: calc(90 * var(--u)); }
 [data-style=lcd] #dist::before { content: "888"; position: absolute; inset: 0 0 auto auto; color: var(--off); }
 #card[data-inside] #dist { width: auto; text-align: left; font-family: system-ui, sans-serif; font-weight: 700; font-size: calc(56 * var(--u)); letter-spacing: 0; }
@@ -673,7 +716,7 @@ a { color: inherit; }
     <p>聽不到聲音，先關 iPhone 靜音模式。</p>
     <p>車速和區間平均來自 GPS，僅供參考。速限以現場標誌為準，停車再操作。</p>
     <p>資料：政府開放資料（政府資料開放授權條款第 1 版）、機關公告、新聞和取得授權的民間資料，<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。道路和部分測速點 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL）。語音：微軟曉臻。</p>
-    <p>字型：<a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>、<a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>（SIL OFL 1.1）</p>
+    <p>字型：<a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>、<a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>、<a href="fonts/OFL-NotoSerif.txt" target="_blank">Noto Serif</a>（SIL OFL 1.1）</p>
     </div>
     </section>
   </div>

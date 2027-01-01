@@ -249,6 +249,65 @@ const gta = {
   x: (kmh) => round(56 + (clamp(kmh) / MAX) * 288),
 };
 
+// 過年：國潮的樣子。五彩鞭炮跟著車速點亮，金角的羊是 2027 年；背景（scene）是海浪、燈籠和煙火，都不會動。
+// 底色用孔雀青不用大紅，免得和超速的紅色搞混。警示時背景收起來，只留錶盤。
+const PLUM = "#2b0f3a"; // 描邊
+const both = (f) => f(1) + f(-1); // 左右對稱
+const HORN = "M8-27C18-55 60-57 64-25C67 5 34 13 29-8C26-23 43-28 46-15";
+const ram = (id) => `<defs><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0b0"/><stop offset=".45" stop-color="#ffc53d"/><stop offset="1" stop-color="#f08a1d"/></linearGradient></defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+  ${both((k) => `<g transform="scale(${k} 1)" fill="none"><path d="${HORN}" stroke="${PLUM}" stroke-width="22"/><path d="${HORN}" stroke="url(#${id}h)" stroke-width="16"/><path d="${HORN}" stroke="#d9480f" stroke-width="16" stroke-dasharray="2.4 7.6" stroke-dashoffset="-10" stroke-linecap="butt"/>
+    <path d="M19 0Q36-8 47 7Q33 15 17 10Z" fill="#ffc2b0" stroke="${PLUM}" stroke-width="3"/></g>`)}
+  ${both((k) => `<path transform="scale(${k} 1)" d="M0 41C10 30 27 31 30 40C29 50 12 52 0 44Z" fill="#e8343f" stroke="${PLUM}" stroke-width="3"/>`)}
+  <path d="M-25-24C-30-4-20 12-14 24Q-10 37 0 37Q10 37 14 24C20 12 30-4 25-24Z" fill="#fff6e6" stroke="${PLUM}" stroke-width="3.4"/>
+  ${both((k) => `<g transform="scale(${k} 1)"><path d="M24-21C28-5 20 9 14 21Q13 8 17 1Q24-8 24-21Z" fill="#14a39a"/><path d="M4-4Q7 8 4.500 19Q11 12 11 3Z" fill="#e8343f"/></g>`)}
+  <g fill="#fff" stroke="${PLUM}" stroke-width="3.4"><circle cx="-17" cy="-28" r="8.500"/><circle cx="17" cy="-28" r="8.500"/><circle cx="0" cy="-33" r="12"/></g><path d="M-19-29H19L15-22H-15Z" fill="#fff"/>
+  <path d="M0-30Q9-18 0-5Q-9-18 0-30Z" fill="#e8343f"/><path d="M0-22Q4.500-16 0-9Q-4.500-16 0-22Z" fill="#ffc53d"/>
+  ${both((k) => `<g transform="scale(${k} 1)"><path d="M4.500-2L21-10Q20 1 10 2Q6 2 4.500-2Z" fill="${PLUM}"/><path d="M10.500-3L16-5.600Q15.500-1 12-.6Q10.600-1 10.500-3Z" fill="#ffc53d"/><path d="M4-7.500L22-17" stroke="${PLUM}" stroke-width="4.600"/></g>`)}
+  <path d="M-6.500 20Q0 17 6.500 20Q5 25 0 26.500Q-5 25-6.500 20Z" fill="${PLUM}"/><path d="M0 26V29.500M-6 30.500Q-2.500 33 0 29.500Q2.500 33 6 30.500" fill="none" stroke="${PLUM}" stroke-width="2.200"/>
+  <circle cx="0" cy="45" r="8.500" fill="#ffc53d" stroke="${PLUM}" stroke-width="3"/><path d="M-7 44H7M0 47V51" stroke="${PLUM}" stroke-width="2.4"/></g>`;
+
+// 鞭炮的顏色：青、金、橘、紅、桃紅，越快越熱
+const HEAT = [[46, 211, 183], [255, 205, 64], [255, 140, 60], [255, 77, 79], [255, 79, 163]];
+const heat = (i) => {
+  const t = (i / (CELLS - 1)) * (HEAT.length - 1), n = Math.min(t | 0, HEAT.length - 2);
+  return `rgb(${HEAT[n].map((c, k) => Math.round(c + (HEAT[n + 1][k] - c) * (t - n))).join(" ")})`;
+};
+
+const SCENE = (() => {
+  const burst = (n, a, b) => `<svg viewBox="-50 -50 100 100"><g fill="none" stroke-width="2.600" stroke-linecap="round">${Array.from({ length: n }, (_, i) => {
+    const [c, s] = [Math.cos((i * 2 * Math.PI) / n), Math.sin((i * 2 * Math.PI) / n)];
+    const at = (k) => `${round(c * k)} ${round(s * k)}`;
+    return `<path d="M${at(12)}L${at(29)}" stroke="${a}"/><path d="M${at(36)}L${at(36.4)}" stroke="${b}" stroke-width="4.200"/>${i % 2 ? "" : `<path d="M${at(45)}L${at(45.4)}" stroke="${a}" stroke-width="3"/>`}`;
+  }).join("")}</g></svg>`;
+  const wave = ([x, y, r, a, b]) => [[1, a], [0.78, b], [0.56, a], [0.34, "#ffc53d"]].map(([k, color]) => `<circle cx="${x}" cy="${y}" r="${round(r * k)}" fill="${color}"/>`).join("");
+  const [red, pink, gold, jade, blue] = [["#e8343f", "#ff8a7a"], ["#ff5f9e", "#ffb3cf"], ["#ff9a2e", "#ffd98a"], ["#12a594", "#8fe6d4"], ["#3550d6", "#93a8ff"]];
+  const tile = [[0, 62, 40, blue], [62, 82, 34, pink], [338, 82, 34, gold], [400, 62, 40, blue], [118, 104, 30, jade], [282, 104, 30, red],
+    [30, 108, 36, red], [370, 108, 36, jade], [90, 128, 32, gold], [310, 128, 32, pink], [146, 134, 28, blue], [254, 134, 28, blue], [200, 140, 32, red], [0, 140, 34, gold], [400, 140, 34, gold]].map(([x, y, r, c]) => wave([x, y, r, ...c])).join("");
+  const sea = `<svg viewBox="0 0 400 150"><g stroke="#fff3d0" stroke-width="2">${tile}</g></svg>`;
+  const lamp = `<svg viewBox="0 0 80 190"><path d="M40 0V34M40 126V140" stroke="#ffc53d" stroke-width="2.500"/><ellipse cx="40" cy="80" rx="37" ry="40" fill="#e8343f"/>
+    <path d="M40 40C14 48 14 112 40 120C66 112 66 48 40 40M40 40V120M3 80H77" fill="none" stroke="#ffc53d" stroke-width="2.200" opacity=".75"/><path d="M24 33H56V44H24ZM24 116H56V127H24Z" fill="#ffc53d"/><circle cx="40" cy="143" r="5" fill="#17a89c"/><path d="M34 149H46L49 188H31Z" fill="#ff7a4d"/><path d="M37 150L35.500 188M43 150L44.500 188" stroke="#ffc53d" stroke-width="1.800"/></svg>`;
+  return `<i class="fire f1">${burst(16, "#ff7fb0", "#ffd24a")}</i><i class="fire f2">${burst(20, "#ffc53d", "#ff7a4d")}</i><i class="fire f3">${burst(12, "#5fe3d0", "#ff7fb0")}</i>
+    <i class="lamp l1">${lamp}</i><i class="lamp l2">${lamp}</i><i class="sea">${sea.repeat(5)}</i><i class="cover"></i>`;
+})();
+
+const year = {
+  name: "過年",
+  view: "0 0 400 384",
+  angle: turn(132),
+  scene: SCENE,
+  draw(id) {
+    const a = this.angle;
+    const bangs = Array.from({ length: CELLS }, (_, i) =>
+      `<g class="cell" style="--heat:${heat(i)}" transform="rotate(${round(a((i + 0.5) * STEP))} 200 200)"><rect x="190" y="6" width="20" height="38" rx="3.500"/><path class="cap" d="M190 11H210V16H190ZM190 34H210V39H190Z"/></g>`).join("");
+    return `<defs><linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:var(--n1)"/><stop offset=".5" style="stop-color:var(--n2)"/><stop offset="1" style="stop-color:var(--n3)"/></linearGradient></defs>
+      <path d="${arc(a(0), a(MAX), 153, 200)}" fill="none" stroke="var(--line)" stroke-width="3"/>${bangs}
+      <text class="num" x="200" y="220" font-size="142" style="fill:url(#${id}n)"></text>
+      <text class="cjk" x="200" y="252" font-size="19">km/h</text>
+      <g transform="translate(200 322)">${ram(id)}</g>`;
+  },
+};
+
 /** 台灣本島的簡單輪廓（緯度、經度） */
 export const TAIWAN = [[24.973, 121.014], [24.853, 120.916], [24.748, 120.903], [24.606, 120.723], [24.306, 120.546], [24.095, 120.4], [23.861, 120.252], [23.76, 120.17], [23.515, 120.119], [23.393, 120.15], [23.101, 120.035], [22.979, 120.177], [22.806, 120.204], [22.621, 120.257], [22.5, 120.38], [22.303, 120.642], [22.105, 120.716], [21.934, 120.711], [21.899, 120.865], [22.067, 120.892], [22.324, 120.892], [22.649, 121.022], [22.761, 121.177], [23.122, 121.412], [24.007, 121.647], [24.534, 121.876], [24.843, 121.828], [25.011, 122.007], [25.129, 121.924], [25.13, 121.742], [25.217, 121.702], [25.3, 121.537], [25.16, 121.4], [25.047, 121.061]];
 
@@ -268,7 +327,7 @@ const map = {
 };
 
 /** 順序就是設定裡存的編號，要加新風格請接在後面。 */
-export const STYLES = Object.entries({ race, lcd, sign, simple, tesla, f1, scifi, gta, map }).map(([key, s]) => Object.assign(s, { key }));
+export const STYLES = Object.entries({ race, lcd, sign, simple, tesla, f1, scifi, gta, map, year }).map(([key, s]) => Object.assign(s, { key }));
 
 let drawn = 0;
 

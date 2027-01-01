@@ -1,4 +1,4 @@
-import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, chosen, dark, demo, diff, dist, heads, join, nextCarpool, pace, parse, south } from "./engine.js";
+import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, chosen, dark, demo, diff, dist, heads, join, netOf, nextCarpool, pace, parse, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
@@ -272,6 +272,7 @@ function use(points, at) {
 function mount() {
   const all = [...saved, ...Object.values(more).flat(), ...carpool(hov), ...mine.map(mineAt)];
   join(all, roads);
+  engine.net = netOf(roads);
   for (const p of all) {
     p.gone = gone.some((g) => sameSpot(g, p));
     p.hold = !!p.mine && p.mine === fresh;
@@ -764,7 +765,6 @@ function render() {
       hit = null; // 前面沒有就什麼都不寫，錶盤移到正中間
       a = b = "";
     }
-    layers(now);
     trip = engine.trip();
     if (trip && hit && (hit.p.hint || !hit.on)) hit = null; // 還沒到下一支，先看平均
     if (hit) trip = null;
@@ -1116,17 +1116,9 @@ function toast(s, undo) {
   toasting = setTimeout(() => ($("toast").hidden = true), undo ? 7000 : 4000);
 }
 
-// ---- 右上角的按鈕：存點、「這裡沒有」、在高架還是平面 ----
+// ---- 右上角的按鈕：存點、「這裡沒有」 ----
 
 let lately = null; // 正在提醒或剛開過的那一支，8 秒內按「這裡沒有」都算它
-let levelAt = 0;
-
-/** 人說了在哪一層之後：離開上下兩層的路段，或開得太快不像平面道路，就恢復成都提醒。 */
-function layers(now) {
-  if (!engine.level) return;
-  if (engine.decked) levelAt = now;
-  if (now - levelAt > 60000 || (engine.level === "down" && engine.kmh > 90)) engine.level = "";
-}
 
 function tools(hit, state, now) {
   if (hit && state !== "calm" && hit.p.spot !== "hov") lately = { p: hit.p, at: now };
@@ -1135,12 +1127,6 @@ function tools(hit, state, now) {
   for (const p of pinned) p.hold = p.mine === fresh;
   $("keep").toggleAttribute("data-gone", !!lately);
   $("keep").setAttribute("aria-label", lately ? "這裡沒有，不再提醒" : "存下這裡的測速點");
-  const deck = engine.ride !== "moto" && hit && hit.d <= 1000 ? hit.p.deck : "";
-  $("level").hidden = !engine.level && !deck;
-  if ($("level").hidden) return;
-  $("level").value = engine.level ? "" : deck === "up" ? "down" : "up";
-  $("level").setAttribute("aria-pressed", !!engine.level);
-  text("level-name", engine.level ? (engine.level === "up" ? "只看高架" : "只看平面") : deck === "up" ? "我在平面" : "我在高架");
 }
 
 // ---- HUD：夜間把手機平放在儀表板上，畫面上下顛倒，從擋風玻璃看是正的 ----
@@ -1192,7 +1178,6 @@ function enter(next, tapped = true) {
   told = [];
   overAt = avgAt = fastAt = 0;
   engine.zone = engine.ended = engine.gate = lately = hushed = null;
-  engine.level = "";
   clearInterval(driving);
   if (mode === "demo") {
     stopGps();
@@ -1565,13 +1550,6 @@ for (const b of document.querySelectorAll(".step button")) {
 }
 
 $("keep").onclick = () => (lately ? dismiss(lately.p) : keepHere());
-$("level").onclick = () => {
-  engine.level = $("level").value;
-  levelAt = Date.now();
-  lately = null;
-  if (engine.level) toast(engine.level === "up" ? "只提醒高架" : "只提醒平面");
-  render();
-};
 $("project").onclick = () => {
   closeSheet();
   project(true);

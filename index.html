@@ -165,12 +165,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #tools button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 8px; border-radius: 22px; color: inherit; font-size: 17px; font-weight: 700; white-space: nowrap; }
 #tools button[hidden] { display: none; }
 #tools button > * { pointer-events: none; }
-#level { box-shadow: inset 0 0 0 2px currentColor; padding: 0 14px 0 10px !important; }
-#level[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 #keep .cut, #keep[data-gone] .add { display: none; }
 #keep[data-gone] .cut { display: inline; }
-#head #keep[data-gone] .icon, #head #level .icon { opacity: 1; }
-#level .icon { width: 24px; height: 24px; }
+#head #keep[data-gone] .icon { opacity: 1; }
 .icon { flex: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .icon .fill { fill: currentColor; }
 #head .icon { opacity: .7; }
@@ -187,7 +184,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 .wide #clock { display: block; }
 /* 這幾種風格的左上角有字或圖：旁邊有卡片時，改放在圖示那一排的最左邊；「我在高架」出現時讓位 */
 .wide:not(.clear):is([data-style=lcd], [data-style=tesla], [data-style=f1], [data-style=gta]) #clock { position: static; margin-right: auto; }
-.wide:is([data-style=lcd], [data-style=tesla], [data-style=f1], [data-style=gta]) #head:has(#level:not([hidden])) #clock { display: none; }
 /* GPS 訊號：誤差越小格數越多，沒訊號時畫一條斜線 */
 #gps { flex: none; width: 50px; height: 28px; fill: var(--ink); }
 #gps .bar { opacity: .25; }
@@ -587,7 +583,6 @@ a { color: inherit; }
     <svg id="lock" class="icon" role="img" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>
     <p id="top"></p><button id="menu">設定</button>
     <div id="tools">
-      <button id="level" hidden><svg class="icon" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 10h22M8 10v12M20 10v12M3 22h22"/></svg><span id="level-name"></span></button>
       <button id="keep"><svg class="icon" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 25s-8.500-7.600-8.500-13.500a8.500 8.500 0 0 1 17 0C22.500 17.400 14 25 14 25Z"/><path class="add" d="M14 7.800v7.400M10.300 11.500h7.400"/><path class="cut" d="M11.300 8.800l5.400 5.400M16.700 8.800l-5.400 5.400"/></svg></button>
     </div></div>
   <div id="gauge"><svg id="dial" class="gauge" role="img" aria-label="車速"></svg><button id="whole" aria-label="看全台"><svg viewBox="0 0 30 30" aria-hidden="true"><path class="all" d="M4 11V4h7M19 4h7v7M26 19v7h-7M11 26H4v-7M4.500 4.500l7 7M25.500 4.500l-7 7M25.500 25.500l-7-7M4.500 25.500l7-7"/><path class="back" fill="currentColor" d="M4 14.500L25 5L15.500 26L13.500 16.500Z"/></svg></button></div>

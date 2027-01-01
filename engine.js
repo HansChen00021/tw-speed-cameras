@@ -24,9 +24,26 @@ export const AHEAD = 2000;
 const SPOT = 200;
 /** 幾公尺內算同一個路口。 */
 const SAME = 150;
-/** 高架和平面並排時，要多有把握才算。判斷成「不在這支的那一層」會不提醒，所以門檻高一點。 */
-const HERE = 1.5;
-const ELSE = -2;
+/** 高架和平面並排時，有多大把握不在這支的那一層才不提醒；已經提醒過的要更有把握。 */
+const SURER = 0.95; // 在同一層旁邊的路上：幾乎確定才不提醒
+const ELSE = 0.7;
+const SURE = 0.8;
+/** 剛開始還沒開過這麼多公尺，只能看位置，要更有把握。 */
+const NEW = 1000;
+const FIRST = 0.9;
+/** GPS 的偏差大約幾秒才會慢慢變掉。 */
+const DRIFT = 12;
+/** 換車道、地圖畫得不準，橫向本來就會差幾公尺（平方）。 */
+const LANE = 25;
+/** 一筆定位最多算多少證據，突然跳一下的不要全信。 */
+const MOST = 3;
+/** 每秒離開路網的代價。 */
+const AWAY = 0.7;
+/** 方向每一筆各自有誤差，比位置可靠：大約差幾度、幾秒算一次。 */
+const VEER = 8;
+const BEAT = 1.5;
+/** 每秒留多少機會給「其實一直跟錯條」，不然在匝道口跟錯就回不來。 */
+const FLIP = 0.0001;
 /** 不抓超速的種類：代號和資料裡的寫法。自行車道和大貨車禁行的寫成科技執法，看內容分出來。 */
 export const SPOTS = { light: "闖紅燈", noise: "聲音照相", air: "空品車辨", weigh: "動態地磅", park: "停車格車辨", litter: "亂丟垃圾監錄", tax: "欠稅車辨",
   bike: "自行車道", truck: "大貨車禁行", rail: "平交道", hov: "高乘載管制", tech: "科技執法" };
@@ -65,8 +82,7 @@ export class Engine {
   weak = false; // 要不要提醒未確認的：舊名單和民眾回報
   rough = false; // 要不要提醒只知道大概位置的：只有路名、區域
   ride = "car"; // 車種：car 小客車、moto 機車、heavy 大型重機、all 全車種
-  level = ""; // 上下兩層都有路的地方，人說自己在哪一層：up 高架或快速道路、down 平面道路；沒說就都提醒
-  decked = false; // 附近有沒有上下兩層都有路的測速點
+  net = null; // 高架和平面並排的路網，見 Net
   zone = null; // 正在開的區間測速，GPS 斷了也留著
   ended = null; // 剛開完的區間：{ p, kmh, at }
   gate = null; // 快要開過的區間起點
@@ -90,8 +106,7 @@ export class Engine {
     this.lit = new Map();
     this.told = new Map();
     this.card = this.hot = null;
-    this.trail = []; // 最近開過的幾十公尺，用來看有沒有在路口轉彎
-    this.turned = -1e9; // 最後一次在路口轉彎是什麼時候
+    this.lane = null; // 車可能在路網的哪幾段，見 place()
   }
 
   /** 收一筆定位。speed（公尺/秒）和 course（度）沒有時傳負值，改從位置估。 */
@@ -114,110 +129,115 @@ export class Engine {
       this.head = bearing(this.aLat, this.aLon, lat, lon);
       this.anchor();
     }
-    this.corner();
-    this.sides();
+    this.place();
     this.measure();
   }
 
-  // ---- 高架和平面並排：看得出來在哪一層，就不提醒另一層的 ----
+  // ---- 高架和平面並排：沿著路網一路推算車在哪一段，沒經過匝道就不會換層 ----
 
-  /** 40 公尺內轉了一個直角：是路口，匝道轉不了這麼急，所以現在在平面道路上。 */
-  corner() {
-    const { trail } = this;
-    if (this.head < 0 || this.kmh < 9) return;
-    const last = trail.at(-1);
-    if (last && this.t - last.t > 4000) trail.length = 0;
-    trail.push({ at: last && trail.length > 0 ? last.at + dist(last.lat, last.lon, this.lat, this.lon) : 0, lat: this.lat, lon: this.lon, head: this.head, t: this.t });
-    while (trail.at(-1).at - trail[0].at > 70) trail.shift();
-    const n = trail.length - 1;
-    if (n < 4 || diff(trail[n].head, trail[n - 1].head) > 15) return; // 轉完了才看
-    for (let i = n - 2; i > 0; i--) {
-      if (trail[n - 1].at - trail[i].at > 40) return;
-      if (diff(trail[i].head, trail[i - 1].head) <= 15 && diff(trail[i].head, trail[n].head) >= 65) {
-        this.turned = this.t;
-        trail.splice(0, n - 1);
-        return;
+  /**
+   * lane.on：車可能在哪幾段、各有多大機會、開到那一段的哪裡、如果真的在那一段 GPS 現在偏多少；lane.off：不在路網上的機會。
+   * GPS 會連續好幾十秒偏同一邊，偏多少不會突然變。岔路口看得出來：真的那條，偏差跟剛才一樣；另一條就得剛好同時偏過去。
+   */
+  place() {
+    const { net } = this;
+    if (!net || this.head < 0) return;
+    let was = this.lane;
+    if (was && !(this.t >= was.seen && this.t - was.seen < 60000)) was = this.lane = null; // 斷訊太久，或手機校時往回跳
+    if (was) was.seen = this.t;
+    if (this.kmh < 5) return; // 停著，方向不準
+    const moved = was ? dist(was.lat, was.lon, this.lat, this.lon) : 0;
+    if (was && moved > 1500) was = null;
+    const near = net.near(this.lat, this.lon, this.head, Math.min(90, 40 + this.acc * 1.2));
+    const secs = was ? Math.min(10, (this.t - was.t) / 1000) : 2;
+    const wide = Math.max(5, this.acc * 0.7) ** 2; // GPS 通常偏多遠（平方）
+    const on = new Map();
+    let off = was ? was.off : 0.3;
+    for (const [id, c] of near) {
+      // 從別的路開進來：平面道路到處可以，高架要走匝道。
+      const p = was ? was.off * (net.open(id) ? 0.05 : 0.0005) * secs + FLIP * secs : 1;
+      on.set(id, { p, at: c.at, x: 0, y: 0, xx: p * wide, xy: 0, yy: p * wide });
+    }
+    if (was) {
+      const slack = 25 + this.acc + moved * 0.3;
+      const keep = Math.exp(-(this.t - was.t) / 1000 / DRIFT);
+      const grow = wide * (1 - keep * keep);
+      for (const [id, q] of was.on) {
+        off += q.p * (net.open(id) ? 0.01 : 0.0002) * secs;
+        net.ahead(id, q.at, moved + slack, (to, from, share) => {
+          const c = near.get(to);
+          if (!c || Math.abs(from + c.at - moved) > slack) return;
+          const n = on.get(to);
+          const p = q.p * share;
+          n.p += p;
+          n.x += p * q.x * keep;
+          n.y += p * q.y * keep;
+          n.xx += p * (q.xx * keep * keep + grow);
+          n.xy += p * q.xy * keep * keep;
+          n.yy += p * (q.yy * keep * keep + grow);
+        });
       }
     }
+    let all = (off *= Math.exp(-AWAY * secs));
+    for (const [id, n] of on) {
+      const c = near.get(id);
+      for (const k of ["x", "y", "xx", "xy", "yy"]) n[k] /= n.p;
+      // 這一段橫向差幾公尺，扣掉原本就偏的。
+      const gx = n.xx * c.nx + n.xy * c.ny;
+      const gy = n.xy * c.nx + n.yy * c.ny;
+      const size = gx * c.nx + gy * c.ny + LANE;
+      const miss = c.off - (n.x * c.nx + n.y * c.ny);
+      n.x += (gx / size) * miss;
+      n.y += (gy / size) * miss;
+      n.xx -= (gx * gx) / size;
+      n.xy -= (gx * gy) / size;
+      n.yy -= (gy * gy) / size;
+      n.p *= Math.exp(-Math.min(MOST, miss ** 2 / (2 * size)) - (c.past ** 2 / (2 * wide)) * 0.2 * secs - ((c.turn / VEER) ** 2 / 2 / BEAT) * secs);
+      all += n.p;
+    }
+    for (const [id, n] of on) if ((n.p /= all) < 1e-5) on.delete(id);
+    this.lane = { on, off: off / all, far: (was?.far ?? 0) + moved, lat: this.lat, lon: this.lon, t: this.t, seen: this.t };
   }
 
-  /** 旁邊有另一層平行道路的測速點。 */
-  flanked() {
-    if (this.sideFrom !== this.points) {
-      this.sideFrom = this.points;
-      this.sided = this.points.filter((p) => p.roads?.some((road) => road.side));
-    }
-    return this.sided;
+  /** 在這支那條路上的機會 here、在另一層的機會 other、在同一層旁邊那條路的機會 side。 */
+  chance(road) {
+    let here = 0;
+    let other = 0;
+    let side = 0;
+    if (this.lane)
+      for (const [id, x] of this.lane.on) {
+        if (road.net.has(id)) here += x.p;
+        else if (this.net.kind(id >> 1) !== (road.high ? 1 : 0)) other += x.p;
+        else side += x.p;
+      }
+    return { here, other, side };
   }
 
   /**
-   * 這幾秒比較貼近測速點那條路，還是旁邊另一層的。side.lean 正的是測速點那條，side.level：1 在、-1 不在、0 分不出來。
-   * 分不出來就照樣提醒。經過匝道可能換層，除非看得出來還在哪一條，不然原本的判斷作廢。
+   * 車在別條路上，這一支拍不到。同一層旁邊的路（快慢車道、側車道）只差幾公尺，要幾乎確定、又沒超速才算。
+   * 已經超過高架那支的速限就照樣提醒：平面很少開這麼快，寧可多提醒。
    */
-  sides() {
-    if (this.head < 0 || this.kmh < 5) return;
-    const blur = Math.max(7, this.acc * 0.8);
-    for (const p of this.flanked()) {
-      const far = dist(this.lat, this.lon, p.lat, p.lon) > AHEAD + 300;
-      for (const { side, ...road } of p.roads) {
-        if (!side) continue;
-        let dt = (this.t - side.t) / 1000;
-        if (far || !(dt >= 0 && dt < 20)) {
-          side.lean = side.level = 0; // 太遠、斷訊太久、手機校時往回跳：重新看
-          dt = 1;
-        }
-        side.t = this.t;
-        if (far) continue;
-        const own = this.off(p, road);
-        let other = null;
-        for (const r of side.roads) {
-          const o = this.off(p, r);
-          if (o && !(other?.off <= o.off)) other = { ...o, ramps: r.ramps };
-        }
-        if (!own || !other) continue;
-        const lean = Math.max(-4, Math.min(4, (other.off ** 2 - own.off ** 2) / (2 * blur ** 2)));
-        side.lean += (lean - side.lean) * (1 - Math.exp(-Math.min(dt, 5) / 5));
-        const near = (list, at) => list.some((x) => Math.abs(x - at) < Math.max(25, this.kmh / 2));
-        const join = near(other.ramps[0], other.at) || near(side.ramps[1], own.at); // 可以換到測速點那條
-        const quit = near(side.ramps[0], own.at) || near(other.ramps[1], other.at); // 可以換到另一條
-        if (this.t - this.turned < 4000 && !(side.up ? join : quit)) side.lean = side.up ? -3 : 3;
-        if (side.up && side.lean < 0 && this.kmh > 80) side.lean = side.level = 0; // 平面道路開不了這麼快
-        if (side.lean > HERE) side.level = 1;
-        else if (side.lean < ELSE) side.level = -1;
-        else if (side.level < 0 ? join || side.lean > 0 : quit) side.level = 0;
-      }
-    }
+  elsewhere(p) {
+    const road = p.via?.road;
+    if (!road?.net || !this.net || (road.high && this.kmh > Math.max(70, this.limitOf(p)))) return false;
+    const { other, side } = this.chance(road);
+    if (other > this.enough(p)) return true;
+    return other + side > SURER && this.kmh <= (this.limitOf(p) || 50) && !this.told.has(p);
   }
 
-  /** 離這條路多遠、在路上的哪裡；不是這個方向或太遠就是 null。 */
-  off(p, { xs, ys, sum, dir }) {
-    const k = Math.cos(p.lat * RAD) * RAD * EARTH;
-    const x = (this.lon - p.lon) * k;
-    const y = (this.lat - p.lat) * RAD * EARTH;
-    let best = null;
-    for (let i = 1; i < xs.length; i++) {
-      if (diff(dir[i], this.head) > 50) continue;
-      const dx = xs[i] - xs[i - 1];
-      const dy = ys[i] - ys[i - 1];
-      const len = sum[i] - sum[i - 1];
-      const t = ((x - xs[i - 1]) * dx + (y - ys[i - 1]) * dy) / (len * len || 1);
-      if ((t < 0 && i === 1) || (t > 1 && i === xs.length - 1)) continue; // 還沒到，或已經過了這條路的頭尾
-      const u = Math.min(1, Math.max(0, t));
-      const off = Math.hypot(xs[i - 1] + u * dx - x, ys[i - 1] + u * dy - y);
-      if (off < 90 && !(best?.off <= off)) best = { off, at: sum[i - 1] + u * len };
-    }
-    return best;
-  }
-
-  /** 車在另一層，這一支拍不到。人按過「我在平面」「我在高架」的，以人說的為準。 */
   astray(p) {
-    return !this.level && (p.via?.road.side?.level < 0 || (this.doubtful(p) && !this.told.has(p)));
+    return this.elsewhere(p) || (this.doubtful(p) && !this.told.has(p));
+  }
+
+  /** 要多有把握才不提醒：已經提醒過的，和剛打開還沒開多遠的，要高一點。 */
+  enough(p) {
+    return this.lane?.far < NEW ? FIRST : this.told.has(p) ? SURE : ELSE;
   }
 
   /** 分不出在哪一層，又開得比高架那支的速限慢很多：多半在平面，真的在高架上也不會超速，快起來再提醒。 */
   doubtful(p) {
-    const side = p.via?.road.side;
-    return !!side && !side.level && side.up && this.limitOf(p) >= 70 && this.kmh < this.limitOf(p) - 15;
+    const road = p.via?.road;
+    return !!road?.net && !!this.net && road.high && this.limitOf(p) >= 70 && this.kmh < this.limitOf(p) - 15 && this.chance(road).here < 0.8;
   }
 
   // ---- 區間測速：開過起點就開始算平均，到終點或離開這條路就結束 ----
@@ -253,7 +273,7 @@ export class Engine {
       if (diff(bearing(this.lat, this.lon, p.lat, p.lon), this.head) >= 90) continue;
       // 沒寫方向的，要朝著終點開才算；出來的時候不算。
       if (p.heads ? !p.heads.some((h) => diff(h, this.head) <= 110) : !p.to || diff(bearing(p.lat, p.lon, p.to.lat, p.to.lon), this.head) > 90) continue;
-      if (p.roads && (this.along(p) < 0 || (!this.level && p.via?.road.side?.level < 0))) continue;
+      if (p.roads && (this.along(p) < 0 || this.elsewhere(p))) continue;
       this.gate = { p, t: this.t, kmh: this.kmh, doubt: this.doubtful(p) }; // 不確定在不在這條路：先算著，快起來才顯示
       return;
     }
@@ -300,7 +320,7 @@ export class Engine {
   /** 正在開的區間：平均車速、還剩幾公尺、要降到多少才不會超速（沒超速或來不及就是 0）。 */
   trip() {
     const z = this.zone;
-    if (!z || !this.has || z.left === undefined || (z.doubt && !this.level)) return null;
+    if (!z || !this.has || z.left === undefined || z.doubt) return null;
     const lim = this.limitOf(z.p);
     const kmh = Math.round(this.mean(z));
     const over = lim > 0 && kmh > lim;
@@ -372,7 +392,7 @@ export class Engine {
   /** 照設定和時段，這一支現在要不要提醒 */
   wants(p, now = this.now || Date.now()) {
     if ((p.hint && !this.rough) || (p.end && new Date(now).toLocaleDateString("sv") >= p.end)) return false;
-    return (!p.mobile || this.mobile) && (!p.spot || this.spots.has(p.spot)) && (!p.weak || this.weak) && !p.gone && !p.hold && !(this.level && p.deck && p.deck !== this.level) && this.fits(p) && (!p.when || p.when.some((w) => during(w, now)));
+    return (!p.mobile || this.mobile) && (!p.spot || this.spots.has(p.spot)) && (!p.weak || this.weak) && !p.gone && !p.hold && this.fits(p) && (!p.when || p.when.some((w) => during(w, now)));
   }
 
   /**
@@ -385,9 +405,7 @@ export class Engine {
     const now = this.now || Date.now();
     const found = [];
     const vague = []; // 開在上面的大概位置
-    this.decked = false;
     for (const p of this.points) {
-      if (p.deck && !this.decked) this.decked = dist(this.lat, this.lon, p.lat, p.lon) < 3000;
       if (!this.wants(p, now)) continue;
       if (p.hint) {
         if (this.entered(p, now)) vague.push(p);
@@ -833,32 +851,178 @@ function line(p, k, q) {
 }
 
 /**
+ * 高架、匝道、旁邊平面道路接成的路網（格式見 camera-sync/roads/net.py）。
+ * 每一段有兩個方向，代號是「第幾段 × 2」，倒著開的加 1。
+ */
+class Net {
+  constructor({ n, c }) {
+    this.kinds = new Uint8Array(c.length);
+    this.parts = new Array(c.length);
+    this.cells = new Map(); // 大約 200 公尺一格，放經過的每一小段
+    this.out = new Map(); // 節點 → 可以開出去的
+    this.into = new Map(); // 節點 → 可以開進來的
+    this.next = new Map(); // 算過的 after()
+    const lats = [];
+    const lons = [];
+    for (let i = 0, lat = 0, lon = 0; i < n.length; i += 2) {
+      lats.push((lat += n[i]));
+      lons.push((lon += n[i + 1]));
+    }
+    const put = (map, key, value) => (map.has(key) ? map.get(key).push(value) : map.set(key, [value]));
+    for (let i = 0; i < c.length; i++) {
+      const [kind, a, b, ...mid] = c[i];
+      const pts = [lats[a] / 1e5, lons[a] / 1e5];
+      for (let j = 0, lat = lats[a], lon = lons[a]; j < mid.length; j += 2) pts.push((lat += mid[j]) / 1e5, (lon += mid[j + 1]) / 1e5);
+      pts.push(lats[b] / 1e5, lons[b] / 1e5);
+      const sum = [0];
+      for (let j = 2; j < pts.length; j += 2) {
+        sum.push(sum.at(-1) + dist(pts[j - 2], pts[j - 1], pts[j], pts[j + 1]));
+        for (let x = Math.floor(Math.min(pts[j - 2], pts[j]) * CELL); x <= Math.floor(Math.max(pts[j - 2], pts[j]) * CELL); x++)
+          for (let y = Math.floor(Math.min(pts[j - 1], pts[j + 1]) * CELL); y <= Math.floor(Math.max(pts[j - 1], pts[j + 1]) * CELL); y++) put(this.cells, x * 1e5 + y, [i, j]);
+      }
+      this.kinds[i] = kind;
+      this.parts[i] = { a, b, pts, sum };
+      put(this.out, a, i * 2);
+      put(this.into, b, i * 2);
+      if (kind & 4) put(this.out, b, i * 2 + 1), put(this.into, a, i * 2 + 1);
+    }
+  }
+
+  kind(i) {
+    return this.kinds[i] & 3;
+  }
+
+  /** 中途有路口可以開進來。 */
+  open(id) {
+    return (this.kinds[id >> 1] & 8) > 0;
+  }
+
+  /** 附近方向對得上的每一段：開到哪裡 at、橫向偏幾公尺 off（沿著 nx、ny）、超出頭尾多遠 past、方向差幾度 turn。 */
+  near(lat, lon, head, far) {
+    const found = new Map();
+    const k = Math.cos(lat * RAD) * RAD * EARTH;
+    const m = RAD * EARTH;
+    const reach = far / m;
+    for (let x = Math.floor((lat - reach) * CELL); x <= Math.floor((lat + reach) * CELL); x++)
+      for (let y = Math.floor((lon - reach * 1.1) * CELL); y <= Math.floor((lon + reach * 1.1) * CELL); y++)
+        for (const [i, j] of this.cells.get(x * 1e5 + y) ?? []) {
+          const { pts, sum } = this.parts[i];
+          const ax = (pts[j - 1] - lon) * k;
+          const ay = (pts[j - 2] - lat) * m;
+          const dx = (pts[j + 1] - lon) * k - ax;
+          const dy = (pts[j] - lat) * m - ay;
+          const len = Math.hypot(dx, dy);
+          if (!len) continue;
+          const along = -(ax * dx + ay * dy) / len;
+          const past = Math.max(0, -along, along - len);
+          const nx = dy / len;
+          const ny = -dx / len;
+          const off = -(ax * nx + ay * ny);
+          const gap = Math.hypot(off, past);
+          if (gap > far) continue;
+          const way = (Math.atan2(dx, dy) / RAD + 360) % 360;
+          for (const back of this.kinds[i] & 4 ? [0, 1] : [0]) {
+            const turn = diff(back ? way + 180 : way, head);
+            if (turn > 60) continue;
+            const id = i * 2 + back;
+            const cost = gap + turn / 3;
+            if (found.get(id)?.cost <= cost) continue;
+            const at = sum[j / 2 - 1] + Math.min(len, Math.max(0, along));
+            found.set(id, { at: back ? sum.at(-1) - at : at, off, nx, ny, past, turn, cost });
+          }
+        }
+    return found;
+  }
+
+  /** 從 id 的 at 公尺處往前開 far 公尺會經過的每一段：visit(代號, 那一段的起點離車多遠, 走到那裡的機會)。 */
+  ahead(id, at, far, visit) {
+    const todo = [[id, -at, 1]];
+    for (let n = 0; todo.length && n < 200; n++) {
+      const [now, from, share] = todo.pop();
+      visit(now, from, share);
+      const end = from + this.parts[now >> 1].sum.at(-1);
+      if (end > far || share < 1e-3) continue;
+      for (const [next, part] of this.after(now)) todo.push([next, end, share * part]);
+    }
+  }
+
+  /** 開到底之後會接哪幾段，各有多大機會：多半直走，少數轉彎或上下匝道。 */
+  after(id) {
+    if (this.next.has(id)) return this.next.get(id);
+    const { a, b, pts } = this.parts[id >> 1];
+    const last = id & 1 ? bearing(pts[2], pts[3], pts[0], pts[1]) : bearing(pts.at(-4), pts.at(-3), pts.at(-2), pts.at(-1));
+    const ways = [];
+    let all = 0;
+    for (const next of this.out.get(id & 1 ? a : b) ?? []) {
+      if (next >> 1 === id >> 1) continue;
+      const q = this.parts[next >> 1].pts;
+      const turn = diff(last, next & 1 ? bearing(q.at(-2), q.at(-1), q.at(-4), q.at(-3)) : bearing(q[0], q[1], q[2], q[3]));
+      const w = (turn > 130 ? 0.01 : turn > 45 ? 0.15 : 1) * (this.kind(next >> 1) === 2 && this.kind(id >> 1) !== 2 ? 0.3 : 1);
+      ways.push([next, w]);
+      all += w;
+    }
+    for (const x of ways) x[1] /= all;
+    this.next.set(id, ways);
+    return ways;
+  }
+
+  /** 這幾段，加上會匯進來的：匝道，和直直開就會接上的路。 */
+  feeding(ids) {
+    const all = new Set(ids);
+    const todo = ids.map((id) => [id, 0]);
+    while (todo.length) {
+      const [id, far] = todo.pop();
+      if (far > 1500) continue;
+      const { a, b } = this.parts[id >> 1];
+      for (const from of this.into.get(id & 1 ? b : a) ?? []) {
+        if (all.has(from) || from >> 1 === id >> 1) continue;
+        if (this.kind(from >> 1) !== 2 && !this.after(from).some(([next, part]) => next === id && part > 0.3)) continue;
+        all.add(from);
+        todo.push([from, far + this.parts[from >> 1].sum.at(-1)]);
+      }
+    }
+    return all;
+  }
+}
+const CELL = 500;
+const nets = new WeakMap();
+
+/** 同一份路線資料只解一次；沒有路網（舊的資料）就是 null。 */
+export function netOf(roads) {
+  if (!roads?.net?.c) return null;
+  if (!nets.has(roads)) nets.set(roads, new Net(roads.net));
+  return nets.get(roads);
+}
+
+/**
  * 把 roads.json 接到測速點上。每條路從測速點往回走，數字是起點和每一步的差，單位 0.00001 度。
  * 只知道大概位置的，鍵值前面加「~」，路線是整條路；查不到路線的用半徑。
- * 鍵值前面加「|」的是旁邊另一層的平行道路：每條路線一份 [是不是高架, 可以換層的地方, [可以換層的地方, 路線]…]。
+ * 鍵值前面加「@」的是旁邊有另一層道路的：每條路線一份，經過路網的哪幾段（代號見 Net），從測速點往回，記跟前一個差多少。
  * 公告是一長段路的，鍵值前面加「=」的記著每條路有幾公尺屬於這一段；p.wide 是離中間點最遠的距離。
  */
 export function join(points, roads) {
+  const net = netOf(roads);
   for (const p of points) {
     const key = `${p.hint ? "~" : ""}${p.spot ? "+" : ""}${p.lat},${p.lon},${p.dir}`;
     const list = p.own ?? roads[key];
     const long = roads["=" + key];
     p.wide = p.hint ? (p.hint === "只有路段" ? 300 : 500) : 0;
-    p.deck = ["down", "up"][roads["^" + key]] ?? ""; // 上下兩層都有平行的路，這一支在哪一層
     if (!Array.isArray(list)) {
       p.roads = null;
       continue;
     }
     const k = Math.cos(p.lat * RAD) * RAD * EARTH;
-    const beside = roads["|" + key];
+    const parts = roads["@" + key];
     p.roads = list.map((q, which) => {
-      const road = { ...line(p, k, q), long: long?.[which] ?? 0, side: null };
+      const road = { ...line(p, k, q), long: long?.[which] ?? 0, net: null };
       const n = road.sum.length - 1;
       if (p.hint) road.long = road.sum[n];
       if (long || p.hint) for (let i = 0; i <= n; i++) if (road.sum[i] <= road.long) p.wide = Math.max(p.wide, Math.hypot(road.xs[i], road.ys[i]));
-      if (beside?.[which]) {
-        const [up, ramps, ...others] = beside[which];
-        road.side = { up: !!up, ramps, roads: others.map(([at, r]) => ({ ...line(p, k, r), ramps: at })), lean: 0, level: 0, t: 0 };
+      if (net && parts?.[which]) {
+        let id = 0;
+        const ids = parts[which].map((step) => (id += step)); // 從測速點往回，經過路網的哪幾段
+        road.high = net.kind(ids[0] >> 1) === 1;
+        road.net = net.feeding(ids);
       }
       return road;
     });
@@ -899,6 +1063,6 @@ export const demo = () => [
   { ...point(south(1400), 120.5, 0, "北往南", "示範路口一"), spot: "light" },
   { ...point(south(2300), 120.5, 90, "北往南(區間測速)", "示範路段二"), len: 850 },
   { ...point(south(3200), 120.5, 0, "北往南", "示範路口二"), spot: "tech" },
-  { ...point(south(3800), 120.5, 50, "南北雙向", "示範路段三"), deck: "down" },
+  { ...point(south(3800), 120.5, 50, "南北雙向", "示範路段三") },
   { ...point(south(4400), 120.5, 60, "北往南", "示範路段四"), weak: true },
 ];

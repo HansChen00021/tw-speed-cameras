@@ -249,23 +249,22 @@ const gta = {
   x: (kmh) => round(56 + (clamp(kmh) / MAX) * 288),
 };
 
-// 過年：國潮的樣子。五彩鞭炮跟著車速點亮，金角的羊是 2027 年；背景（scene）是海浪、燈籠和煙火，都不會動。
+// 過年：國潮的樣子。五彩鞭炮跟著車速點亮，下面的小羊是 2027 年；背景（scene）是海浪、燈籠和煙火，都不會動。
 // 底色用孔雀青不用大紅，免得和超速的紅色搞混。警示時背景收起來，只留錶盤。
-const PLUM = "#2b0f3a"; // 描邊
 const both = (f) => f(1) + f(-1); // 左右對稱
-const HORN = "M8-27C18-55 60-57 64-25C67 5 34 13 29-8C26-23 43-28 46-15";
-const ram = (id) => `<defs><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0b0"/><stop offset=".45" stop-color="#ffc53d"/><stop offset="1" stop-color="#f08a1d"/></linearGradient></defs>
-  <g stroke-linejoin="round" stroke-linecap="round">
-  ${both((k) => `<g transform="scale(${k} 1)" fill="none"><path d="${HORN}" stroke="${PLUM}" stroke-width="22"/><path d="${HORN}" stroke="url(#${id}h)" stroke-width="16"/><path d="${HORN}" stroke="#d9480f" stroke-width="16" stroke-dasharray="2.4 7.6" stroke-dashoffset="-10" stroke-linecap="butt"/>
-    <path d="M19 0Q36-8 47 7Q33 15 17 10Z" fill="#ffc2b0" stroke="${PLUM}" stroke-width="3"/></g>`)}
-  ${both((k) => `<path transform="scale(${k} 1)" d="M0 41C10 30 27 31 30 40C29 50 12 52 0 44Z" fill="#e8343f" stroke="${PLUM}" stroke-width="3"/>`)}
-  <path d="M-25-24C-30-4-20 12-14 24Q-10 37 0 37Q10 37 14 24C20 12 30-4 25-24Z" fill="#fff6e6" stroke="${PLUM}" stroke-width="3.4"/>
-  ${both((k) => `<g transform="scale(${k} 1)"><path d="M24-21C28-5 20 9 14 21Q13 8 17 1Q24-8 24-21Z" fill="#14a39a"/><path d="M4-4Q7 8 4.500 19Q11 12 11 3Z" fill="#e8343f"/></g>`)}
-  <g fill="#fff" stroke="${PLUM}" stroke-width="3.4"><circle cx="-17" cy="-28" r="8.500"/><circle cx="17" cy="-28" r="8.500"/><circle cx="0" cy="-33" r="12"/></g><path d="M-19-29H19L15-22H-15Z" fill="#fff"/>
-  <path d="M0-30Q9-18 0-5Q-9-18 0-30Z" fill="#e8343f"/><path d="M0-22Q4.500-16 0-9Q-4.500-16 0-22Z" fill="#ffc53d"/>
-  ${both((k) => `<g transform="scale(${k} 1)"><path d="M4.500-2L21-10Q20 1 10 2Q6 2 4.500-2Z" fill="${PLUM}"/><path d="M10.500-3L16-5.600Q15.500-1 12-.6Q10.600-1 10.500-3Z" fill="#ffc53d"/><path d="M4-7.500L22-17" stroke="${PLUM}" stroke-width="4.600"/></g>`)}
-  <path d="M-6.500 20Q0 17 6.500 20Q5 25 0 26.500Q-5 25-6.500 20Z" fill="${PLUM}"/><path d="M0 26V29.500M-6 30.500Q-2.500 33 0 29.500Q2.500 33 6 30.500" fill="none" stroke="${PLUM}" stroke-width="2.200"/>
-  <circle cx="0" cy="45" r="8.500" fill="#ffc53d" stroke="${PLUM}" stroke-width="3"/><path d="M-7 44H7M0 47V51" stroke="${PLUM}" stroke-width="2.4"/></g>`;
+const HORN = "M17-31C24-48 51-45 49-25C47-10 30-13 33-24";
+const LAMB = (() => {
+  const dot = (x, y, r, color) => `<circle cx="${round(x)}" cy="${round(y)}" r="${r}" fill="${color}"/>`;
+  const ring = (n, x, y, rx, ry, r, color) => Array.from({ length: n }, (_, i) => dot(x + Math.sin((i * 2 * Math.PI) / n) * rx, y - Math.cos((i * 2 * Math.PI) / n) * ry, r, color)).join("");
+  const [wool, skin, dark, red, gold] = ["#fff6e4", "#ffdcc0", "#5a2a3a", "#f0424d", "#ffd24a"];
+  const face = `<g fill="none" stroke="${dark}" stroke-linecap="round"><path d="M6 2Q11-4 16 2M-6 2Q-11-4-16 2" stroke-width="3.2"/><path d="M-6 19Q-3 22.5 0 19Q3 22.5 6 19" stroke-width="2.4"/></g><path d="M-4.5 11H4.5Q3 16 0 16Q-3 16-4.5 11Z" fill="#e8596a"/>`;
+  return `${both((k) => `<path transform="scale(${k} 1)" d="M26 0Q44-8 54 5Q42 17 25 12Z" fill="#ffc9a3"/>`)}
+    ${ring(11, 0, -4, 31, 29, 13, wool)}<ellipse cx="0" cy="-4" rx="32" ry="30" fill="${wool}"/>
+    <path d="M-23-6C-23-22 23-22 23-6C25 14 15 29 0 29C-15 29-25 14-23-6Z" fill="${skin}"/>${dot(-15, -19, 10, wool)}${dot(0, -22, 11.5, wool)}${dot(15, -19, 10, wool)}
+    ${both((k) => `<g transform="scale(${k} 1)" fill="none" stroke-width="10"><path d="${HORN}" stroke="#ffb52e" stroke-linecap="round"/><path d="${HORN}" stroke="#e8761f" stroke-dasharray="2 8" stroke-dashoffset="-7"/></g>`)}
+    ${dot(-16, 10, 4.8, "#ff9d9d")}${dot(16, 10, 4.8, "#ff9d9d")}${face}${ring(5, 0, -23, 5.2, 5.2, 3.8, red)}${dot(0, -23, 2.4, gold)}
+    ${both((k) => `<path transform="scale(${k} 1)" d="M0 37C9 26 26 26 28 37C27 48 9 48 0 40Z" fill="${red}"/>`)}${dot(0, 38, 7, gold)}<path d="M-6 37.5H6M0 40V43" stroke="#a8501a" stroke-width="2"/>`;
+})();
 
 // 鞭炮的顏色：青、金、橘、紅、桃紅，越快越熱
 const HEAT = [[46, 211, 183], [255, 205, 64], [255, 140, 60], [255, 77, 79], [255, 79, 163]];
@@ -304,7 +303,7 @@ const year = {
       <path d="${arc(a(0), a(MAX), 153, 200)}" fill="none" stroke="var(--line)" stroke-width="3"/>${bangs}
       <text class="num" x="200" y="220" font-size="142" style="fill:url(#${id}n)"></text>
       <text class="cjk" x="200" y="252" font-size="19">km/h</text>
-      <g transform="translate(200 322)">${ram(id)}</g>`;
+      <g transform="translate(200 322)">${LAMB}</g>`;
   },
 };
 

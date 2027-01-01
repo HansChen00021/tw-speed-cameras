@@ -3,7 +3,8 @@ import { MAX, STYLES, gauge } from "./styles.js";
 import { Drive } from "./drive.js";
 import { Lights, NEED, countdown } from "./lights.js";
 import { Freeway, WORDS, events, speeds } from "./freeway.js";
-import { Atlas, loadBase } from "./atlas.js";
+import { Atlas, loadBase, trailAt } from "./atlas.js";
+import { Way } from "./road.js";
 import { nameOf } from "./marks.js";
 import { approach, check, hush, ready, resume, sample, say, talking, unlock, warning } from "./voice.js";
 
@@ -498,7 +499,7 @@ function maybeUpdate(now) {
   updateRed(now);
   updateWay(now);
   updateLive(now);
-  if (style.key === "map" && !mapAt && now - mapTried > RETRY) prepare();
+  if ((style.key === "map" || style.key === "tesla") && !mapAt && now - mapTried > RETRY) prepare();
   if (loading || !navigator.onLine || now - checked < FRESH || now - tried < RETRY) return;
   update(false);
 }
@@ -812,6 +813,7 @@ const rough = () => store.get("rough", 1) === 1;
 let dial;
 let style;
 const view = new Drive(); // 特斯拉風格的實景
+view.way = new Way();
 
 // ---- 特斯拉風格的車牌：只存在這支手機 ----
 
@@ -848,7 +850,10 @@ function dress(index) {
   dial = gauge($("dial"), style, false, $("over").querySelector(".hand"));
   dial.point(shown);
   $("drive").classList.toggle("real", style.key === "tesla" && view.start($("scene")));
-  if (style.key === "tesla") engrave();
+  if (style.key === "tesla") {
+    engrave();
+    prepare();
+  }
   layout();
   if (style.key === "map") {
     atlas.start($("scene"));
@@ -887,12 +892,33 @@ function roam() {
 async function prepare() {
   if (mapping) return;
   mapping = true;
-  mapAt = await loadBase(mapAt, (base) => atlas.use(base), () => {
+  mapAt = await loadBase(mapAt, (base) => {
+    atlas.use(base);
+    view.way.use(base);
+  }, () => {
     mapTried = Date.now();
     render();
   });
   mapping = false;
-  if (style.key === "map") render();
+  if (style.key === "map" || style.key === "tesla") render();
+}
+
+/** 特斯拉風格：前面的路、路口的紅綠燈、國道的路況。 */
+function survey(now, wait, go) {
+  if (style.key !== "tesla") return;
+  const demo = mode === "demo";
+  if (engine.has) view.way.take(engine, demo ? false : decks(), demo ? trailAt(engine.lat) : null);
+  let light = null;
+  if (engine.has && reds()) {
+    const text = go ? "go" : wait ? String(wait) : "";
+    if (demo) light = HALT + 12 > demoAt ? { d: HALT + 12 - demoAt, text } : null;
+    else if (!upstairs()) {
+      const f = lights.wait ?? (engine.head >= 0 ? lights.front(engine.lat, engine.lon, engine.head) : null);
+      light = f && { d: f.d, text };
+    }
+  }
+  const x = traffic(now);
+  view.more(light, x && x.d > 0 && x.d < 650 ? { d: x.d, text: x.a } : null);
 }
 
 // 風格按鈕：直接畫出那種風格的小錶盤。
@@ -1022,6 +1048,7 @@ function render() {
   $("red").hidden = !wait && !go;
   $("red").toggleAttribute("data-go", go > 0);
   if (wait || go) text("red-n", go ? "綠燈" : String(wait));
+  survey(now, wait, go);
   const road = wait || go ? null : outlook(now);
   $("road").hidden = !road;
   if (road) {
@@ -1041,7 +1068,7 @@ function render() {
   const sleepy = mode === "gps" ? wakeNote(now) : "";
   const mute = muted(now);
   const stale = !saved.length || note || now - dataAt > OLD;
-  icon("busy", loading || (mapping && style.key === "map"));
+  icon("busy", loading || (mapping && (style.key === "map" || style.key === "tesla")));
   icon("net", !loading, stale, note || dataLabel());
   icon("sound", store.get("voice", 1), mute, mute ? "還沒有聲音，點一下畫面開啟" : "語音已開啟");
   icon("lock", !!sleepy, true, sleepy);

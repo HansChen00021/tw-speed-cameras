@@ -41,6 +41,7 @@ function onTrail(m) {
   const [a, b] = [trail[i - 1], trail[i]], t = (m - a.m) / (b.m - a.m);
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, head: (Math.atan2(b.x - a.x, a.y - b.y) / RAD + 360) % 360 };
 }
+export const trailAt = (lat) => onTrail(metres(lat));
 const metres = (lat) => (24.2 - lat) / (24.2 - south(1)); // 示範路線上的緯度 → 開了幾公尺
 
 /** 解開 map-base.bin（格式見 camera-sync/roads/base.py）。壞掉的檔案會丟出錯誤。 */

@@ -1,49 +1,49 @@
 ﻿CityName,RegionName,Address,DeptNm,BranchNm,Longitude,Latitude,direct,limit,type,approx,item,source,source_url,confidence,source_type,status
-南投縣,南投市,（只有座標）,,,120.667283,23.914489,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9921042172,中,民眾社群,已確認
+南投縣,南投市,（只有座標）,,,120.667283,23.914489,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9921042172 https://data.gov.tw/dataset/177136,中,民眾社群,已確認
 南投縣,名間鄉,南投縣名間鄉，台3線217K附近，新街國小前,,,120.693376,23.875826,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6537348586 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 南投縣,名間鄉,南投縣名間鄉，台3線218K附近,,,120.693371,23.863678,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6537348587 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 南投縣,名間鄉,南田路86-7號附近,,,120.658534,23.878401,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/12125072839 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 南投縣,竹山鎮,（只有座標）,,,120.668817,23.757267,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6242085749,低,民眾社群,未確認
 南投縣,竹山鎮,（只有座標）,,,120.679566,23.75776,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6242085750,低,民眾社群,未確認
 南投縣,草屯鎮,草溪路136號附近,,,120.669521,23.956524,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8413742703 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-南投縣,草屯鎮,（只有座標）,,,120.657275,23.992608,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4700409582,低,民眾社群,未確認
-南投縣,草屯鎮,（只有座標）,,,120.658667,23.995414,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4984743724,低,民眾社群,未確認
-南投縣,草屯鎮,（只有座標）,,,120.72266,23.988527,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7984744794,低,民眾社群,未確認
-南投縣,草屯鎮,（只有座標）,,,120.64747,23.992318,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/12495845813,高,民眾社群,已確認
-南投縣,草屯鎮,（只有座標）,,,120.673855,23.97771,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/12532060825,高,民眾社群,已確認
+南投縣,草屯鎮,（只有座標）,,,120.657275,23.992608,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4700409582 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+南投縣,草屯鎮,（只有座標）,,,120.658667,23.995414,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4984743724 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+南投縣,草屯鎮,（只有座標）,,,120.72266,23.988527,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7984744794 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+南投縣,草屯鎮,（只有座標）,,,120.64747,23.992318,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/12495845813 https://data.gov.tw/dataset/177136,高,民眾社群,已確認
+南投縣,草屯鎮,（只有座標）,,,120.673855,23.97771,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/12532060825 https://data.gov.tw/dataset/177136,高,民眾社群,已確認
 南投縣,集集鎮,台16線11K附近，名水路二段,,,120.812063,23.821284,,70,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4701231183 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 南投縣,集集鎮,臺16線2.5公里附近,,,120.730969,23.834898,,70,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/12645779359 https://cctvs.doitwell.tw/speedCameras/ https://github.com/binomial0418/roadradar,高,民眾社群,已確認
 南投縣,集集鎮,臺16線7.0公里附近,,,120.771632,23.822204,,70,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/12647548151 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 嘉義市,東區,嘉義市大雅路一段470號前,,,120.493903,23.481581,西向東,50,固定,1,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）＋人工核對,https://www.openstreetmap.org/node/8272755262 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
-嘉義市,東區,（只有座標）,,,120.469709,23.464373,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8461647905,低,民眾社群,未確認
+嘉義市,東區,（只有座標）,,,120.469709,23.464373,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8461647905 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 嘉義市,西區,嘉義市北港路1158號前,,,120.403503,23.490262,西向東,60,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/6506297280 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 嘉義市,西區,嘉義市垂楊路與新建街口,,,120.43761,23.472787,西向東,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/10072546135 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,已確認
 嘉義市,西區,嘉義市湖子內路100號前,,,120.442389,23.453205,南向北,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/12752162638 https://github.com/kao273183/taiwan-speed-cameras,高,民眾社群,已確認
 嘉義縣,六腳鄉,台19線75.5K附近,,,120.274677,23.528911,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋人工核對,https://www.openstreetmap.org/node/6580997582 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 嘉義縣,大林鎮,台1線忠孝路與明華路口，即，台1線253.2公里,,,120.445688,23.601332,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6475472301 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 嘉義縣,大林鎮,（只有座標）,,,120.467981,23.624402,,70,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/13525721254 https://data.gov.tw/dataset/105021,高,民眾社群,已確認
-嘉義縣,大林鎮,（只有座標）,,,120.48151,23.605019,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/13542384956,高,民眾社群,已確認
+嘉義縣,大林鎮,（只有座標）,,,120.48151,23.605019,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/13542384956 https://data.gov.tw/dataset/177136,高,民眾社群,已確認
 嘉義縣,太保市,嘉朴東路與太保二路，168線15.5K附近,,,120.296114,23.459807,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6580973445 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 嘉義縣,太保市,高鐵大道，台18線4.2K附近，即，台18線4.2K慢車道，台18線4.7K慢車道,,,120.35586,23.482852,,70,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/10072405320 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 嘉義縣,朴子市,縣道168線12.8K附近,,,120.269206,23.463986,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4855731335 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-嘉義縣,朴子市,（只有座標）,,,120.254787,23.4662,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6581002831,低,民眾社群,未確認
+嘉義縣,朴子市,（只有座標）,,,120.254787,23.4662,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6581002831 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 嘉義縣,民雄鄉,254.1公里處,,,120.427205,23.578671,,110,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/9172022578 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 嘉義縣,民雄鄉,261.7公里處,,,120.403763,23.514608,,110,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/9172013069 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
-嘉義縣,民雄鄉,（只有座標）,,,120.433597,23.556798,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4524904339,低,民眾社群,未確認
-嘉義縣,民雄鄉,（只有座標）,,,120.398828,23.55854,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8399442785,低,民眾社群,未確認
+嘉義縣,民雄鄉,（只有座標）,,,120.433597,23.556798,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4524904339 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+嘉義縣,民雄鄉,（只有座標）,,,120.398828,23.55854,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8399442785 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 嘉義縣,水上鄉,水上鄉168線25.5K(大堀尾),,,120.384412,23.439019,雙向,70,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/6580915812 https://github.com/binomial0418/roadradar,中,民眾社群,未確認
-嘉義縣,水上鄉,（只有座標）,,,120.393907,23.426936,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6506400222,低,民眾社群,未確認
+嘉義縣,水上鄉,（只有座標）,,,120.393907,23.426936,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6506400222 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 嘉義縣,竹崎鄉,（只有座標）,,,120.683139,23.455924,,30,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/11182782727,中,民眾社群,已確認
 嘉義縣,竹崎鄉,（只有座標）,,,120.702997,23.472261,,30,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/11182782729,中,民眾社群,已確認
-嘉義縣,義竹鄉,（只有座標）,,,120.251063,23.363244,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7505963136,高,民眾社群,已確認
+嘉義縣,義竹鄉,（只有座標）,,,120.251063,23.363244,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7505963136 https://data.gov.tw/dataset/177136,高,民眾社群,已確認
 嘉義縣,阿里山鄉,（只有座標）,,,120.696908,23.468202,,30,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/11182782728,中,民眾社群,已確認
-嘉義縣,鹿草鄉,（只有座標）,,,120.331434,23.405838,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4294756825,低,民眾社群,未確認
+嘉義縣,鹿草鄉,（只有座標）,,,120.331434,23.405838,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4294756825 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 基隆市,信義區,深澳坑路118號前,基隆市警察局,第二分局,121.78389,25.126927,西向東,50,固定,,闖紅燈、測速,警政署 測速執法設置點＋基隆市警察局 基隆市科技執法取締地點＋OpenStreetMap（民眾標記）,https://data.gov.tw/dataset/7320 https://data.gov.tw/dataset/178159 https://www.openstreetmap.org/?mlat=25.126927&mlon=121.78389#map=18/25.126927/121.78389,高,政府開放資料,正常
-基隆市,暖暖區,（只有座標）,,,121.766896,25.06231,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/3066270518,中,民眾社群,已確認
-宜蘭縣,宜蘭市,（只有座標）,,,121.7716,24.743509,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5801482844,低,民眾社群,未確認
-宜蘭縣,頭城鎮,（只有座標）,,,121.866749,24.903904,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7106376227,低,民眾社群,未確認
+基隆市,暖暖區,（只有座標）,,,121.766896,25.06231,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/3066270518 https://data.gov.tw/dataset/177136,中,民眾社群,已確認
+宜蘭縣,宜蘭市,（只有座標）,,,121.7716,24.743509,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/5801482844 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+宜蘭縣,頭城鎮,（只有座標）,,,121.866749,24.903904,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7106376227 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 屏東縣,佳冬鄉,（只有座標）,,,120.53683,22.422405,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4407990707,低,民眾社群,未確認
-屏東縣,內埔鄉,（只有座標）,,,120.578539,22.644004,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9335018366,低,民眾社群,未確認
+屏東縣,內埔鄉,（只有座標）,,,120.578539,22.644004,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9335018366 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 屏東縣,屏東市,（只有座標）,,,120.512364,22.659302,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/13131542393,低,民眾社群,未確認
 屏東縣,恆春鎮,台26線22.9K，雙向,,,120.743239,22.023925,雙向,70,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/4407990735 https://cctvs.doitwell.tw/speedCameras/ https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 屏東縣,恆春鎮,台26線28.8公里處,,,120.753069,21.977189,雙向,60,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/4407990756 https://github.com/binomial0418/roadradar,中,民眾社群,未確認
@@ -55,9 +55,9 @@
 屏東縣,枋山鄉,台1線447.89K內獅段，雙向,,,120.643728,22.300232,雙向,70,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/6797011494 https://cctvs.doitwell.tw/speedCameras/ https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 屏東縣,枋山鄉,台26線3.7K，雙向,,,120.693006,22.180916,雙向,70,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/4407990712 https://cctvs.doitwell.tw/speedCameras/ https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 屏東縣,枋山鄉,（只有座標）,,,120.643346,22.302119,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4407990708,低,民眾社群,未確認
-屏東縣,獅子鄉,（只有座標）,,,120.749491,22.20507,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6794148752,低,民眾社群,未確認
-屏東縣,竹田鄉,（只有座標）,,,120.527131,22.563135,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/1448139232,低,民眾社群,未確認
-屏東縣,萬丹鄉,（只有座標）,,,120.487205,22.589683,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/13729214836,低,民眾社群,未確認
+屏東縣,獅子鄉,（只有座標）,,,120.749491,22.20507,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6794148752 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+屏東縣,竹田鄉,（只有座標）,,,120.527131,22.563135,,110,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/1448139232 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+屏東縣,萬丹鄉,（只有座標）,,,120.487205,22.589683,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/13729214836 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 屏東縣,萬巒鄉,185線39.43K,,,120.620424,22.598567,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/13145015535 https://cctvs.doitwell.tw/speedCameras/ https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 屏東縣,麟洛鄉,（只有座標）,,,120.525703,22.651634,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/13131574901,低,民眾社群,未確認
 彰化縣,溪州鄉,（只有座標）,,,120.48474,23.833725,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9172047988,低,民眾社群,未確認
@@ -67,36 +67,36 @@
 新北市,三峽區,三峽區溪東路350號前(往新店),,,121.41098,24.929791,西北向東南,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/7936144442 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 新北市,三峽區,（只有座標）,,,121.372414,24.943382,,20,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/12177960173,低,民眾社群,未確認
 新北市,三芝區,（只有座標）,,,121.492516,25.260144,,70,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/8043449238 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-新北市,三芝區,（只有座標）,,,121.469941,25.251048,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8043486714,低,民眾社群,未確認
+新北市,三芝區,（只有座標）,,,121.469941,25.251048,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8043486714 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 新北市,八里區,八里區中山路3段112號前(八仙樂園),,,121.390277,25.142077,西向東,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/7937002915 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 新北市,八里區,八里區臺64線快速公路2.85公里(往西),,,121.403708,25.127464,東南向西北,80,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/1225059269 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 新北市,八里區,八里區龍米路2段與觀海大道口(往中華路),,,121.42958,25.15895,東向西,50,固定,,,舊版官方清單（GitHub 備份）,https://github.com/kao273183/taiwan-speed-cameras,低,政府開放資料舊版,未確認
 新北市,八里區,（只有座標）,,,121.442965,25.150511,,50,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/7936876397 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-新北市,八里區,（只有座標）,,,121.457792,25.115273,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8477833806,低,民眾社群,未確認
+新北市,八里區,（只有座標）,,,121.457792,25.115273,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8477833806 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 新北市,新店區,環河路溪園陸橋下,,,121.525936,24.983964,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/3856794019 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
-新北市,新店區,（只有座標）,,,121.536943,24.965729,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5108706604,低,民眾社群,未確認
+新北市,新店區,（只有座標）,,,121.536943,24.965729,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/5108706604 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 新北市,新莊區,新莊區新北大道7段與鳳山街口(往桃園),,,121.412788,25.025259,北向南,60,固定,,,舊版官方清單（GitHub 備份）,https://github.com/kao273183/taiwan-speed-cameras,低,政府開放資料舊版,未確認
-新北市,汐止區,（只有座標）,,,121.636273,25.061264,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/12094809559,低,民眾社群,未確認
-新北市,泰山區,（只有座標）,,,121.399875,25.056006,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4524864087,低,民眾社群,未確認
+新北市,汐止區,（只有座標）,,,121.636273,25.061264,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/12094809559 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+新北市,泰山區,（只有座標）,,,121.399875,25.056006,,100,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4524864087 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 新北市,淡水區,淡水區臺2線10.56公里處 (往三芝),,,121.450645,25.213648,南向北,60,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/8043482443 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
-新北市,深坑區,（只有座標）,,,121.622436,25.006452,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4524864505,低,民眾社群,未確認
+新北市,深坑區,（只有座標）,,,121.622436,25.006452,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4524864505 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 新北市,瑞芳區,瑞芳區臺2線84.6公里鼻頭隧道口(往基隆),,,121.917257,25.12116,東南向西北,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/5110580380 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 新北市,瑞芳區,臺2線72.4公里,,,121.815855,25.128154,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/6735305414 https://cctvs.doitwell.tw/speedCameras/ https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 新北市,石門區,石門區臺2線28.5公里處(往淡水),,,121.568208,25.293648,北向南,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/8041323963 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 新北市,萬里區,萬里區臺2線47.1公里萬里隧道出口處(往金山),,,121.677713,25.200444,東向西,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/8112100646 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 新北市,貢寮區,台2線108公里(雙向)，超速,,,121.999175,25.014035,雙向,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/11335188965 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
 新北市,貢寮區,貢寮區臺2線100.2公里處 (往宜蘭),,,121.940868,25.017403,西北向東南,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/5110580393 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
-新北市,貢寮區,（只有座標）,,,121.979519,24.992895,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/11328809381,低,民眾社群,未確認
+新北市,貢寮區,（只有座標）,,,121.979519,24.992895,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/11328809381 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 新北市,金山區,金山區臺2線35.3公里處(往金山),,,121.623537,25.271338,西北向東南,70,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/8041344671 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 新北市,雙溪區,雙溪區臺2丙線過港隧道與中山路口(往貢寮),,,121.864723,25.032881,西北向東南,40,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/11393839160 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
-新北市,鶯歌區,（只有座標）,,,121.359744,24.957088,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9857511099,低,民眾社群,未確認
+新北市,鶯歌區,（只有座標）,,,121.359744,24.957088,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9857511099 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 新竹市,東區,（只有座標）,,,120.993426,24.792977,,25,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6781070064,低,民眾社群,未確認
 新竹市,香山區,國道3號108K附近️,,,120.922673,24.742598,,110,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4151593661 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 新竹縣,寶山鄉,（只有座標）,,,120.945838,24.726814,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4200634561,低,民眾社群,未確認
 新竹縣,寶山鄉,（只有座標）,,,120.970402,24.737381,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9176359883,高,民眾社群,已確認
 新竹縣,湖口鄉,（只有座標）,,,121.085456,24.887214,,60,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/4355384589 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-新竹縣,竹東鎮,（只有座標）,,,121.045526,24.777852,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5751782627,低,民眾社群,未確認
-新竹縣,關西鎮,（只有座標）,,,121.17295,24.765569,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6846860400,低,民眾社群,未確認
+新竹縣,竹東鎮,（只有座標）,,,121.045526,24.777852,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/5751782627 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+新竹縣,關西鎮,（只有座標）,,,121.17295,24.765569,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6846860400 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 桃園市,中壢區,桃園市中壢區 中園路2段46巷口,,,121.235692,24.989432,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/7984858634 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 桃園市,中壢區,民族路六段360號前,,,121.15904,24.962363,往新屋方向,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/6875674219 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 桃園市,中壢區,高鐵北路與青心路口，往大園方向 紅燈,,,121.217105,25.013965,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4175052080 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
@@ -105,12 +105,12 @@
 桃園市,大園區,桃園市大園區 三民路與坑菓路口,,,121.259147,25.078725,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4280453628 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 桃園市,大園區,（只有座標）,,,121.260967,25.070141,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4187585125,中,民眾社群,已確認
 桃園市,大園區,（只有座標）,,,121.223983,25.07217,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4187585126,低,民眾社群,未確認
-桃園市,大園區,（只有座標）,,,121.173974,25.061372,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7448749736,低,民眾社群,未確認
+桃園市,大園區,（只有座標）,,,121.173974,25.061372,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7448749736 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 桃園市,大溪區,永昌路台66線路口，往中壢方向 紅燈,,,121.262492,24.897803,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4486208564 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-桃園市,大溪區,（只有座標）,,,121.264539,24.878991,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5804093249,低,民眾社群,未確認
+桃園市,大溪區,（只有座標）,,,121.264539,24.878991,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/5804093249 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 桃園市,大溪區,（只有座標）,,,121.280194,24.898501,,50,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/5807257563 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
 桃園市,桃園市大溪區,復興路二段20號前,桃園市政府警察局,桃市警局交通大隊,121.30539,24.832074,往復興方向,40,固定,,超速,警政署 測速執法設置點＋桃園市政府警察局 桃園市測速照相設備地點＋OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://data.gov.tw/dataset/7320 https://data.gov.tw/dataset/25935 https://www.openstreetmap.org/node/4160340517,高,政府開放資料,正常
-桃園市,楊梅區,（只有座標）,,,121.113228,24.896879,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6838266134,低,民眾社群,未確認
+桃園市,楊梅區,（只有座標）,,,121.113228,24.896879,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6838266134 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 桃園市,楊梅區,（只有座標）,,,121.111013,24.893514,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9148319906,高,民眾社群,已確認
 桃園市,蘆竹區,南青路3K＋150，台31線,,,121.248,25.044858,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4277775076 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 桃園市,蘆竹區,（只有座標）,,,121.258476,25.007336,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4629126960,中,民眾社群,已確認
@@ -123,58 +123,58 @@
 桃園市,龜山區,萬壽路一段17K+960M,,,121.384074,25.012071,北上車道,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/2900247444 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,已確認
 桃園市,龜山區,（只有座標）,,,121.343224,25.001678,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4493800640,高,民眾社群,已確認
 臺中市,大雅區,（只有座標）,,,120.673938,24.216233,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2214669831,高,民眾社群,已確認
-臺中市,大雅區,（只有座標）,,,120.620082,24.210936,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7726747327,低,民眾社群,未確認
+臺中市,大雅區,（只有座標）,,,120.620082,24.210936,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7726747327 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺中市,西屯區,西屯區西屯路三段與遠東街口,臺中市政府警察局,,120.597046,24.191318,西往東,40,固定,,,警政署 測速執法設置點＋OpenStreetMap（民眾標記）,https://data.gov.tw/dataset/7320 https://www.openstreetmap.org/?mlat=24.191318&mlon=120.597046#map=18/24.191318/120.597046,高,政府開放資料,正常
 臺中市,西屯區,西屯區西屯路三段與遠東街口,臺中市政府警察局,第六分局,120.597046,24.191318,南往北,40,固定,,闖紅燈、不依標誌、標線、號誌指示行駛、超速,臺中市政府警察局 臺中市科學儀器執法設備取締地點(固定式)＋OpenStreetMap（民眾標記）,https://data.gov.tw/dataset/83881 https://www.openstreetmap.org/?mlat=24.191318&mlon=120.597046#map=18/24.191318/120.597046,高,政府開放資料,正常
 臺中市,西屯區,（只有座標）,,,120.617768,24.16113,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4034747392,低,民眾社群,未確認
 臺中市,龍井區,（只有座標）,,,120.560208,24.190643,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4553665885,中,民眾社群,已確認
 臺北市,中山區,（只有座標）,,,121.536884,25.058368,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2712515669,低,民眾社群,未確認
 臺北市,中正區,（只有座標）,,,121.524841,25.016759,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2717307958,低,民眾社群,未確認
-臺北市,中正區,（只有座標）,,,121.516545,25.035475,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/3770773754,低,民眾社群,未確認
+臺北市,中正區,（只有座標）,,,121.516545,25.035475,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/3770773754 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺北市,信義區,信義快速道路北上端點,,,121.571963,25.031732,北上,40,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/3578530293 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-臺北市,信義區,（只有座標）,,,121.57038,25.040975,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4328118455,低,民眾社群,未確認
-臺北市,大安區,（只有座標）,,,121.535082,25.041834,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/3944645356,低,民眾社群,未確認
+臺北市,信義區,（只有座標）,,,121.57038,25.040975,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4328118455 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺北市,大安區,（只有座標）,,,121.535082,25.041834,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/3944645356 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺北市,大安區,（只有座標）,,,121.536461,25.017247,,20,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5105431107,高,民眾社群,已確認
 臺北市,文山區,（只有座標）,,,121.552009,24.996405,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/12953085004,高,民眾社群,已確認
-臺北市,萬華區,（只有座標）,,,121.506852,25.021642,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4043621600,低,民眾社群,未確認
-臺北市,萬華區,（只有座標）,,,121.500371,25.028063,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4838087771,低,民眾社群,未確認
+臺北市,萬華區,（只有座標）,,,121.506852,25.021642,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4043621600 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺北市,萬華區,（只有座標）,,,121.500371,25.028063,,30,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4838087771 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺南市,佳里區,（只有座標）,,,120.18017,23.1743,,50,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/6062177386 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
 臺南市,北區,小東路與成功校區大門路口,,,120.220369,23.000821,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/5504110524 https://cctvs.doitwell.tw/speedCameras/ https://github.com/binomial0418/roadradar,中,民眾社群,已確認
 臺南市,南區,中華西路一段75號，南向,,,120.184014,22.975157,南下,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8418225857 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 臺南市,南區,台17甲，明興路201號附近,,,120.186671,22.957137,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/13526587741 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-臺南市,善化區,（只有座標）,,,120.271333,23.11281,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5185631732,低,民眾社群,未確認
+臺南市,善化區,（只有座標）,,,120.271333,23.11281,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/5185631732 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺南市,大內區,（只有座標）,,,120.425563,23.142655,,90,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/10081391789,低,民眾社群,未確認
 臺南市,安南區,長和路一段與館前一路口，北向,,,120.232789,23.058066,北上,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6053605400 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 臺南市,後壁區,（只有座標）,,,120.354667,23.383974,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9171957755,低,民眾社群,未確認
 臺南市,新營區,（只有座標）,,,120.303558,23.329821,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/1194245547,低,民眾社群,未確認
-臺南市,柳營區,（只有座標）,,,120.370982,23.287738,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4524898464,低,民眾社群,未確認
-臺南市,永康區,（只有座標）,,,120.251003,23.036805,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/10258958767,中,民眾社群,已確認
+臺南市,柳營區,（只有座標）,,,120.370982,23.287738,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4524898464 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺南市,永康區,（只有座標）,,,120.251003,23.036805,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/10258958767 https://data.gov.tw/dataset/177136,中,民眾社群,已確認
 臺南市,玉井區,臺20線與台3線中華路口，東向,,,120.465245,23.120621,東向,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/10086090206 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
-臺南市,白河區,（只有座標）,,,120.419454,23.354796,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4524898453,低,民眾社群,未確認
+臺南市,白河區,（只有座標）,,,120.419454,23.354796,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4524898453 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺南市,麻豆區,306.1公里處,,,120.230907,23.160555,,110,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/1849638375 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 臺南市,麻豆區,（只有座標）,,,120.237126,23.209317,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/493976256,低,民眾社群,未確認
 臺東縣,卑南鄉,臺9線353.21K(綠色隧道北端),,,121.095659,22.80021,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6798139065 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
-臺東縣,卑南鄉,（只有座標）,,,121.092416,22.807299,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6798244709,低,民眾社群,未確認
-臺東縣,大武鄉,（只有座標）,,,120.891911,22.322772,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2483695386,低,民眾社群,未確認
-臺東縣,太麻里鄉,（只有座標）,,,121.028733,22.662418,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6792919711,低,民眾社群,未確認
+臺東縣,卑南鄉,（只有座標）,,,121.092416,22.807299,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6798244709 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺東縣,大武鄉,（只有座標）,,,120.891911,22.322772,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/2483695386 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺東縣,太麻里鄉,（只有座標）,,,121.028733,22.662418,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6792919711 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺東縣,太麻里鄉,（只有座標）,,,121.037966,22.672566,,50,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/6792919720 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-臺東縣,太麻里鄉,（只有座標）,,,120.989806,22.574813,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6792983853,低,民眾社群,未確認
+臺東縣,太麻里鄉,（只有座標）,,,120.989806,22.574813,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6792983853 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺東縣,太麻里鄉,（只有座標）,,,120.994484,22.587589,,50,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/6792983854 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-臺東縣,太麻里鄉,（只有座標）,,,121.012422,22.626049,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6792983875,低,民眾社群,未確認
-臺東縣,太麻里鄉,（只有座標）,,,120.944951,22.462409,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6793154509,低,民眾社群,未確認
+臺東縣,太麻里鄉,（只有座標）,,,121.012422,22.626049,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6792983875 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺東縣,太麻里鄉,（只有座標）,,,120.944951,22.462409,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6793154509 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺東縣,臺東市,台11線163.5K附近️，臨海路與大同路口,,,121.156926,22.750715,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6797710678 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.117578,22.727048,,70,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/2489730102 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-臺東縣,臺東市,（只有座標）,,,121.057231,22.744531,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6792801922,低,民眾社群,未確認
+臺東縣,臺東市,（只有座標）,,,121.057231,22.744531,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6792801922 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.0497,22.716503,,60,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/6792819404 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.136079,22.768055,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6797012769,低,民眾社群,未確認
-臺東縣,臺東市,（只有座標）,,,121.151833,22.756933,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7786570880,低,民眾社群,未確認
-臺東縣,臺東市,（只有座標）,,,121.132912,22.780429,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9641150753,低,民眾社群,未確認
-臺東縣,臺東市,（只有座標）,,,121.105992,22.792668,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9647885628,低,民眾社群,未確認
-臺東縣,臺東市,（只有座標）,,,121.102367,22.726756,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9656406653,低,民眾社群,未確認
+臺東縣,臺東市,（只有座標）,,,121.151833,22.756933,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7786570880 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺東縣,臺東市,（只有座標）,,,121.132912,22.780429,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9641150753 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺東縣,臺東市,（只有座標）,,,121.105992,22.792668,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9647885628 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺東縣,臺東市,（只有座標）,,,121.102367,22.726756,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9656406653 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺東縣,達仁鄉,臺9線427.43K(達仁消防隊旁),,,120.876079,22.293833,雙向暨科技執法偵測,70,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/9396160174 https://github.com/binomial0418/roadradar,中,民眾社群,未確認
 臺東縣,鹿野鄉,臺9線330.89K（永隆段）,,,121.143043,22.93837,南北雙向,60,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/6799538549 https://github.com/binomial0418/roadradar,中,民眾社群,未確認
 花蓮縣,光復鄉,（只有座標）,,,121.416724,23.65071,,70,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/2550637105 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-花蓮縣,吉安鄉,（只有座標）,,,121.541983,23.938617,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4204128929,低,民眾社群,未確認
+花蓮縣,吉安鄉,（只有座標）,,,121.541983,23.938617,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4204128929 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 花蓮縣,壽豐鄉,臺9線209.7K,花蓮縣警察局,吉安分局,121.5034,23.8592,南下車道,70,固定,,測速,警政署 測速執法設置點＋花蓮縣警察局交通警察隊 花蓮縣警察局測速照相、闖紅燈照相固定桿及科技執法設置地點一覽表＋OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://data.gov.tw/dataset/7320 https://data.gov.tw/dataset/177297 https://cctvs.doitwell.tw/speedCameras/ https://www.openstreetmap.org/node/6802316535,高,政府開放資料,正常
 花蓮縣,壽豐鄉,（只有座標）,,,121.601004,23.881017,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2609076180,低,民眾社群,未確認
 花蓮縣,壽豐鄉,（只有座標）,,,121.513853,23.878841,,70,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/4855740765 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
@@ -182,22 +182,22 @@
 花蓮縣,壽豐鄉,（只有座標）,,,121.534498,23.902971,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/12455541824,高,民眾社群,已確認
 花蓮縣,壽豐鄉,（只有座標）,,,121.536219,23.890726,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/12455541837,高,民眾社群,已確認
 花蓮縣,壽豐鄉,（只有座標）,,,121.55052,23.894556,,50,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/12455541838,高,民眾社群,已確認
-花蓮縣,富里鄉,（只有座標）,,,121.248609,23.183115,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2493777838,中,民眾社群,已確認
-花蓮縣,富里鄉,（只有座標）,,,121.282065,23.222208,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2494994210,低,民眾社群,未確認
-花蓮縣,富里鄉,（只有座標）,,,121.321879,23.27926,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6800978226,低,民眾社群,未確認
+花蓮縣,富里鄉,（只有座標）,,,121.248609,23.183115,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/2493777838 https://data.gov.tw/dataset/177136,中,民眾社群,已確認
+花蓮縣,富里鄉,（只有座標）,,,121.282065,23.222208,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/2494994210 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+花蓮縣,富里鄉,（只有座標）,,,121.321879,23.27926,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6800978226 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 花蓮縣,新城鄉,（只有座標）,,,121.60508,24.051206,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2787982816,低,民眾社群,未確認
 花蓮縣,新城鄉,（只有座標）,,,121.618899,24.106025,,50,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/6807160558 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-花蓮縣,新城鄉,（只有座標）,,,121.607088,24.063859,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6807160578,低,民眾社群,未確認
+花蓮縣,新城鄉,（只有座標）,,,121.607088,24.063859,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6807160578 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 花蓮縣,新城鄉,（只有座標）,,,121.606028,24.032929,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7775428675,低,民眾社群,未確認
-花蓮縣,玉里鎮,（只有座標）,,,121.347818,23.427768,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2533697134,低,民眾社群,未確認
-花蓮縣,玉里鎮,（只有座標）,,,121.335427,23.307175,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6800978198,低,民眾社群,未確認
-花蓮縣,瑞穗鄉,（只有座標）,,,121.364589,23.488459,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2536738899,低,民眾社群,未確認
-花蓮縣,瑞穗鄉,（只有座標）,,,121.367144,23.494989,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6801639703,低,民眾社群,未確認
-花蓮縣,秀林鄉,（只有座標）,,,121.740618,24.267594,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6807982406,低,民眾社群,未確認
-花蓮縣,花蓮市,（只有座標）,,,121.622442,24.007495,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6806954148,低,民眾社群,未確認
+花蓮縣,玉里鎮,（只有座標）,,,121.347818,23.427768,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/2533697134 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+花蓮縣,玉里鎮,（只有座標）,,,121.335427,23.307175,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6800978198 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+花蓮縣,瑞穗鄉,（只有座標）,,,121.364589,23.488459,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/2536738899 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+花蓮縣,瑞穗鄉,（只有座標）,,,121.367144,23.494989,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6801639703 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+花蓮縣,秀林鄉,（只有座標）,,,121.740618,24.267594,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6807982406 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+花蓮縣,花蓮市,（只有座標）,,,121.622442,24.007495,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6806954148 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 花蓮縣,花蓮市,（只有座標）,,,121.599563,24.00193,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8333352564,低,民眾社群,未確認
-花蓮縣,鳳林鎮,（只有座標）,,,121.413042,23.702129,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6802108135,低,民眾社群,未確認
-花蓮縣,鳳林鎮,（只有座標）,,,121.460796,23.801106,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8254798693,低,民眾社群,未確認
+花蓮縣,鳳林鎮,（只有座標）,,,121.413042,23.702129,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6802108135 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+花蓮縣,鳳林鎮,（只有座標）,,,121.460796,23.801106,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8254798693 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 苗栗縣,公館鄉,（只有座標）,,,120.828818,24.535155,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/316223298,低,民眾社群,未確認
 苗栗縣,苑裡鎮,（只有座標）,,,120.678353,24.451461,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4547819448,中,民眾社群,已確認
 苗栗縣,通霄鎮,（只有座標）,,,120.715517,24.509292,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/59866496,中,民眾社群,已確認
@@ -205,7 +205,7 @@
 苗栗縣,造橋鄉,（只有座標）,,,120.846124,24.622175,,60,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/6875482865 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
 苗栗縣,銅鑼鄉,（只有座標）,,,120.782607,24.49247,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9166856349,低,民眾社群,未確認
 苗栗縣,頭份市,（只有座標）,,,120.882189,24.663223,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9025758355,低,民眾社群,未確認
-苗栗縣,頭份市,（只有座標）,,,120.882884,24.660675,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9166921547,低,民眾社群,未確認
+苗栗縣,頭份市,（只有座標）,,,120.882884,24.660675,,100,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9166921547 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 苗栗縣,頭屋鄉,（只有座標）,,,120.848981,24.567082,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/315826756,中,民眾社群,已確認
 雲林縣,土庫鎮,（只有座標）,,,120.393607,23.671724,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/14146043161,高,民眾社群,已確認
 雲林縣,斗南鎮,（只有座標）,,,120.464578,23.681342,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/59866894,高,民眾社群,已確認
@@ -218,46 +218,46 @@
 高雄市,三民區,同盟二路與哈爾濱街,,,120.300404,22.651128,西向,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4040334253 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 高雄市,三民區,民族一路268號前,,,120.314984,22.649732,南北向,60,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/4040334262 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
 高雄市,三民區,河堤路與民族一路543巷口,,,120.314844,22.666884,北向南,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/7148075705 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
-高雄市,三民區,（只有座標）,,,120.292028,22.648661,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4590088145,低,民眾社群,未確認
-高雄市,三民區,（只有座標）,,,120.291886,22.645901,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4590089705,低,民眾社群,未確認
-高雄市,三民區,（只有座標）,,,120.296619,22.650931,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7183635116,低,民眾社群,未確認
-高雄市,內門區,（只有座標）,,,120.47026,22.909053,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5449557021,低,民眾社群,未確認
-高雄市,前鎮區,（只有座標）,,,120.312777,22.600236,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4040334245,低,民眾社群,未確認
-高雄市,前鎮區,（只有座標）,,,120.309627,22.615548,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8422753565,低,民眾社群,未確認
-高雄市,前鎮區,（只有座標）,,,120.30671,22.58738,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8440031211,低,民眾社群,未確認
-高雄市,前鎮區,（只有座標）,,,120.303525,22.599345,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8440074843,低,民眾社群,未確認
+高雄市,三民區,（只有座標）,,,120.292028,22.648661,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4590088145 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,三民區,（只有座標）,,,120.291886,22.645901,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4590089705 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,三民區,（只有座標）,,,120.296619,22.650931,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7183635116 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,內門區,（只有座標）,,,120.47026,22.909053,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/5449557021 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,前鎮區,（只有座標）,,,120.312777,22.600236,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4040334245 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,前鎮區,（只有座標）,,,120.309627,22.615548,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8422753565 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,前鎮區,（只有座標）,,,120.30671,22.58738,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8440031211 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,前鎮區,（只有座標）,,,120.303525,22.599345,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8440074843 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 高雄市,大寮區,光明路與三隆路口,,,120.417557,22.601254,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8425367869 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
-高雄市,大寮區,（只有座標）,,,120.40176,22.639462,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8425137514,低,民眾社群,未確認
-高雄市,大寮區,（只有座標）,,,120.413426,22.61123,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8425367879,低,民眾社群,未確認
-高雄市,大樹區,（只有座標）,,,120.425422,22.658524,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8425309155,低,民眾社群,未確認
-高雄市,小港區,（只有座標）,,,120.356628,22.561349,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4040334265,低,民眾社群,未確認
-高雄市,小港區,（只有座標）,,,120.384881,22.558092,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8425531523,低,民眾社群,未確認
-高雄市,小港區,（只有座標）,,,120.371217,22.531894,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8427334735,低,民眾社群,未確認
-高雄市,小港區,（只有座標）,,,120.373132,22.535657,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8427355901,低,民眾社群,未確認
+高雄市,大寮區,（只有座標）,,,120.40176,22.639462,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8425137514 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,大寮區,（只有座標）,,,120.413426,22.61123,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8425367879 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,大樹區,（只有座標）,,,120.425422,22.658524,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8425309155 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,小港區,（只有座標）,,,120.356628,22.561349,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4040334265 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,小港區,（只有座標）,,,120.384881,22.558092,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8425531523 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,小港區,（只有座標）,,,120.371217,22.531894,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8427334735 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,小港區,（只有座標）,,,120.373132,22.535657,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8427355901 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 高雄市,岡山區,岡山南路與中山南路口,,,120.299075,22.779633,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/9923936907 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-高雄市,岡山區,（只有座標）,,,120.27291,22.816865,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4040334256,低,民眾社群,未確認
+高雄市,岡山區,（只有座標）,,,120.27291,22.816865,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4040334256 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 高雄市,左營區,自由三路與曾子路口,,,120.312707,22.676297,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/7372433742 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 高雄市,左營區,華榮路與翠峰路口,,,120.290035,22.670665,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8420641539 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 高雄市,左營區,軍校路緯六路口,,,120.292468,22.697134,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/7299115889 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-高雄市,左營區,（只有座標）,,,120.317969,22.673018,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4040334263,低,民眾社群,未確認
-高雄市,左營區,（只有座標）,,,120.28635,22.69774,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/14337657912,高,民眾社群,已確認
+高雄市,左營區,（只有座標）,,,120.317969,22.673018,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4040334263 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,左營區,（只有座標）,,,120.28635,22.69774,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/14337657912 https://data.gov.tw/dataset/177136,高,民眾社群,已確認
 高雄市,彌陀區,台19線206.5K附近，中正東路與中華路,,,120.251443,22.782202,,70,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8420506771 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 高雄市,新興區,光華一路與民生一路,,,120.313547,22.629041,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8455990761 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-高雄市,新興區,（只有座標）,,,120.313754,22.634914,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8455990759,低,民眾社群,未確認
+高雄市,新興區,（只有座標）,,,120.313754,22.634914,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8455990759 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 高雄市,旗津區,旗津二路與中洲二路口,,,120.291045,22.582388,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8434048515 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 高雄市,楠梓區,台17線，左楠路與宏毅一路附近,,,120.302303,22.704584,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8420643682 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 高雄市,楠梓區,旗楠路與土庫一路口,,,120.332982,22.735664,東向西,50,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/11013305289 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,已確認
-高雄市,楠梓區,（只有座標）,,,120.310246,22.719603,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4040334252,低,民眾社群,未確認
-高雄市,楠梓區,（只有座標）,,,120.285121,22.732309,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4129333028,低,民眾社群,未確認
-高雄市,楠梓區,（只有座標）,,,120.274317,22.727072,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8420604126,低,民眾社群,未確認
+高雄市,楠梓區,（只有座標）,,,120.310246,22.719603,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4040334252 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,楠梓區,（只有座標）,,,120.285121,22.732309,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4129333028 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,楠梓區,（只有座標）,,,120.274317,22.727072,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8420604126 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 高雄市,田寮區,（只有座標）,,,120.395877,22.887612,,50,固定,,,OpenStreetMap（民眾標記）＋省道速限牌,https://www.openstreetmap.org/node/4040334266 https://data.gov.tw/dataset/105021,低,民眾社群,未確認
-高雄市,苓雅區,（只有座標）,,,120.34472,22.625042,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/8458730597,低,民眾社群,未確認
-高雄市,鳥松區,（只有座標）,,,120.331313,22.658917,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7179031446,低,民眾社群,未確認
+高雄市,苓雅區,（只有座標）,,,120.34472,22.625042,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8458730597 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,鳥松區,（只有座標）,,,120.331313,22.658917,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7179031446 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 高雄市,鳥松區,（只有座標）,,,120.340221,22.661987,,40,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7287812110,低,民眾社群,未確認
-高雄市,鹽埕區,（只有座標）,,,120.289096,22.62062,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/1210202266,低,民眾社群,未確認
-高雄市,鹽埕區,（只有座標）,,,120.28439,22.629472,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7183555240,低,民眾社群,未確認
+高雄市,鹽埕區,（只有座標）,,,120.289096,22.62062,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/1210202266 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+高雄市,鹽埕區,（只有座標）,,,120.28439,22.629472,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7183555240 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 高雄市,鼓山區,中華一路與慶豐街口,,,120.292433,22.665145,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8420676146 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
-高雄市,鼓山區,（只有座標）,,,120.2927,22.657686,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4040334248,低,民眾社群,未確認
+高雄市,鼓山區,（只有座標）,,,120.2927,22.657686,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4040334248 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 桃園市,,台1線22K附近，長壽路與忠義路口，科技執法 即，忠義路一段與長壽路口,,,121.3439,25.0018,,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 臺北市,,中山南路愛國西路口，北向南，闖紅燈,,,121.5166,25.0353,南下,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 臺北市,,中正路士商路口，東向西，闖紅燈,,,121.5189,25.0927,西向,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認

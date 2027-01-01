@@ -98,6 +98,8 @@ export class Engine {
   busy = 0; // 最後一次提醒確認過的測速點，是什麼時候
 
   constructor() {
+    this.soft = new Set(); // 只用小牌子顯示的種類
+    this.mild = null; // 前方最近的一個：{ p, d }
     this.reset();
   }
 
@@ -442,6 +444,7 @@ export class Engine {
   }
 
   /**
+   * 不是測速的（soft 裡的種類）只放在 mild，讓畫面用小牌子顯示，不算提醒。
    * 前方 2 公里內要注意的測速點；沒有就回傳最近的一支（ahead = false）。
    * on：已經進到提醒距離。rest：其他也在提醒的，近的在前，每一支各自提醒，不用等前一支開過。
    */
@@ -480,7 +483,9 @@ export class Engine {
       found.push({ p, d, ahead: true, inside: !!p.wide && d <= 0, on: d <= reach });
     }
     this.steady(found, now);
-    const list = this.merge(found.sort((a, b) => a.d - b.d), now);
+    const all = this.merge(found.sort((a, b) => a.d - b.d), now);
+    this.mild = all.find((x) => x.on && this.soft.has(x.p.spot)) ?? null;
+    const list = all.filter((x) => !this.soft.has(x.p.spot));
     const hit = this.pick(list) ?? (near && { p: near, d: nearest, ahead: false, inside: false, on: false });
     if (!hit) return null;
     hit.rest = hit.on ? list.filter((x) => x.on && x !== hit) : [];

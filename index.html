@@ -198,7 +198,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 :is(#red, #road)[hidden] { display: none; }
 #road { gap: 10px; height: 52px; padding: 0 18px 0 13px; white-space: nowrap; }
 #road svg { display: none; flex: none; height: 32px; }
-#road:is([data-kind=crash], [data-kind=debris], [data-kind=stuck], [data-kind=ban], [data-kind=other]) .w, #road[data-kind=works] .c, #road[data-kind=jam] .j, #road[data-kind=fog] .f, #road[data-kind=shoulder] .s { display: block; }
+#road:is([data-kind=crash], [data-kind=debris], [data-kind=stuck], [data-kind=ban], [data-kind=other]) .w, #road[data-kind=works] .c, #road[data-kind=jam] .j, #road[data-kind=fog] .f, #road[data-kind=shoulder] .s, #road[data-kind=tech] .t, #road[data-kind=light] .l { display: block; }
 #road b { font: 700 25px/1 system-ui, sans-serif; }
 #road span { font: 600 22px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; opacity: .8; }
 #road span:empty { display: none; }
@@ -760,6 +760,8 @@ a { color: inherit; }
     <svg class="j" viewBox="0 0 24 24" aria-hidden="true"><g fill="#ff453a"><path d="M8 2h8l1.500 4v5h-11V6z"/><path d="M8 13h8l1.500 4v5h-11v-5z"/></g><path d="M8.300 5.600h7.400M8.300 16.600h7.400" stroke="#17171b" stroke-width="1.600"/></svg>
     <svg class="f" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13M7 11h14M3 16h14M8 21h11" stroke="#c9d3df" stroke-width="2.400" stroke-linecap="round"/></svg>
     <svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18" stroke="#fff" stroke-width="2.400"/><path d="M11 3v3.500M11 10.200v3.600M11 17.500V21" stroke="#fff" stroke-width="2.400"/><path d="M18 20V6m-3.500 3.500L18 5.500l3.500 4" fill="none" stroke="#30d158" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg class="t" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 8.500L17 4.300l2.200 7.900L4.700 16.400z" fill="#fff"/><path d="M19.300 5.400l2.300-.7 1.100 3.900-2.300.7z" fill="#fff"/><path d="M10.500 15.500v4.700H4" fill="none" stroke="#fff" stroke-width="2.300" stroke-linejoin="round"/><circle cx="6.800" cy="11.600" r="1.700" fill="#17171b"/></svg>
+    <svg class="l" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="1" width="11" height="22" rx="4" fill="#4b4b54"/><circle cx="12" cy="5.800" r="2.900" fill="#ff453a"/><circle cx="12" cy="12" r="2.900" fill="#8a8a93"/><circle cx="12" cy="18.200" r="2.900" fill="#8a8a93"/></svg>
     <b id="road-a"></b><span id="road-b"></span></div>
 </main>
 

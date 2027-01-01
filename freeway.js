@@ -8,6 +8,8 @@ const CLOSE = 14; // 平均離這麼近才可能在國道上
 const APART = 4; // 比旁邊的平面道路近這麼多公尺，才分得出來
 const SURE = 500; // 連續開這麼多公尺才認定
 const QUICK = 75; // 平面道路很少開到這麼快
+const ALONE = 40; // 平面道路都在這麼多公尺外，就不用看車速，塞車也認得出來
+const CREEP = 15;
 const RUSH = 92; // 兩條幾乎疊在一起，就要開到這麼快才算
 const GONE = 600; // 離開線形這麼多公尺就當作下國道了
 const FAR = 5000; // 前方幾公尺內的才看
@@ -162,7 +164,7 @@ export class Freeway {
     if (!now) return;
     Object.assign(now, { lat, lon, t, kmh });
     const clear = now.side - now.off; // 比平面道路近多少
-    if (!now.ok) now.ok = now.off <= CLOSE && high !== false && ((now.top >= (clear > APART ? QUICK : RUSH) && now.run >= SURE) || (high === true && now.run >= 200));
+    if (!now.ok) now.ok = now.off <= CLOSE && high !== false && ((now.top >= (now.side > ALONE ? CREEP : clear > APART ? QUICK : RUSH) && now.run >= SURE) || (high === true && now.run >= 200));
     else if (now.low > SURE || clear < -APART || now.off > CLOSE * 2) Object.assign(now, { ok: false, run: 0, top: 0 });
   }
 

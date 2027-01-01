@@ -435,14 +435,21 @@ async function updateLive(now) {
   liveBusy = false;
 }
 
-/** 前方的路況，只挑一個：{ 圖示 kind, 字 a, b, 要講的 say }。 */
+/** 小牌子：國道路況，或前方的科技執法、闖紅燈，近的那一個。{ 圖示 kind, 字 a, b, 要講的 say }。 */
 function outlook(now) {
+  const mild = engine.has ? engine.mild : null;
+  const road = traffic(now);
+  if (!mild || (road && road.d < mild.d)) return road;
+  return { kind: mild.p.spot, a: called(mild.p), b: metres(mild.d).join(" "), say: road?.say };
+}
+
+function traffic(now) {
   if (!live()) return null;
   const all = mode === "demo" ? demoRoad() : engine.has ? freeway.ahead(now) : [];
   if (!all.length) return null;
   const x = all[0];
   const far = (m) => (m >= 950 ? `${(m / 1000).toFixed(1)} 公里` : `${Math.max(1, Math.round(m / 50)) * 50} 公尺`);
-  return { kind: x.kind, a: x.note || WORDS[x.kind], b: x.inside ? (x.left > 300 ? `剩 ${far(x.left)}` : "") : far(x.d), say: freeway.say(all, now) };
+  return { d: x.d, kind: x.kind, a: x.note || WORDS[x.kind], b: x.inside ? (x.left > 300 ? `剩 ${far(x.left)}` : "") : far(x.d), say: freeway.say(all, now) };
 }
 
 /** 綠燈了還沒動：2 剛要提醒，1 圖示還留著，0 不用。 */
@@ -946,6 +953,7 @@ function render() {
     engine.mobile = wants("mobile");
     engine.weak = maybe();
     engine.rough = rough();
+    engine.soft = SOFT;
     engine.spots = new Set(Object.keys(KINDS).filter(wants).flatMap((id) => KINDS[id]));
     hit = engine.find();
     if (!hit) {
@@ -1048,8 +1056,8 @@ function render() {
   if (root.dataset.state !== state) root.dataset.state = state;
   root.toggleAttribute("data-weak", weak && state === "near"); // 未確認的用藍色；超速一樣變紅
   if (state !== "calm") tempo(hit ? 1 - hit.d / reach(hit.p) : 0);
-  tools(hit, state, now);
-  if (hud) reflect(hit, trip, state);
+  tools(state !== "calm" && hit ? hit : engine.has ? engine.mild : null, now);
+  if (hud) reflect(hit, trip, state, road);
   root.toggleAttribute("data-night", night);
   view.head = engine.has ? engine.head : -1;
   view.wake();
@@ -1202,6 +1210,7 @@ let overAt = 0;
 const speak = (...clips) => store.get("voice", 1) && say(...clips);
 
 const COMMON = ["tech", "light"]; // 科技執法和闖紅燈共用一個開關
+const SOFT = new Set(COMMON); // 不是測速，只顯示小牌子：不變黃、不出聲
 const SAFE = ["rail", "hov"]; // 不是拍照的，預設提醒
 const EXTRAS = ["truck", "noise", "air", "weigh", "tax", "park", "litter", "bike"]; // 開小客車預設不提醒的種類
 const soon = (p) => !!p.start && p.start > new Date().toLocaleDateString("sv"); // 還沒到開罰日
@@ -1346,8 +1355,8 @@ function toast(s, undo) {
 
 let lately = null; // 正在提醒或剛開過的那一支，8 秒內按「這裡沒有」都算它
 
-function tools(hit, state, now) {
-  if (hit && state !== "calm" && hit.p.spot !== "hov") lately = { p: hit.p, at: now };
+function tools(hit, now) {
+  if (hit && hit.p.spot !== "hov") lately = { p: hit.p, at: now };
   if (lately && now - lately.at > 8000) lately = null;
   if (fresh && (!engine.has || dist(engine.lat, engine.lon, fresh.lat, fresh.lon) > 300)) fresh = null;
   for (const p of pinned) p.hold = p.mine === fresh;
@@ -1366,12 +1375,16 @@ function project(on) {
   render();
 }
 
-function reflect(hit, trip, state) {
+function reflect(hit, trip, state, road) {
   $("hud").dataset.state = state;
   text("hud-kmh", String(Math.round(engine.kmh)));
   const show = trip || (hit && state !== "calm");
-  $("hud-row").hidden = !show;
-  if (!show) return;
+  $("hud-row").hidden = !show && !road;
+  if (!show) {
+    $("hud-limit").hidden = true;
+    if (road) text("hud-text", `${road.a} ${road.b}`);
+    return;
+  }
   const sign = $("sign").dataset.kind === "speed" ? $("limit").textContent : "";
   $("hud-limit").hidden = !sign;
   text("hud-limit", sign);

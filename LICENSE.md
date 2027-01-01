@@ -191,7 +191,7 @@
 
 | 來源 | 筆數 |
 | --- | ---: |
-| [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 349 |
+| [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 347 |
 | [環保局噪音車裁罰紀錄反推（GitHub 整理）](https://github.com/kousakiyui/tw-speed-cameras-data) | 142 |
 | [南投縣警察局 易肇事路段非固定式測照地點（奇奇筆記轉載 2026-12-23）](https://kikinote.net/155524) | 63 |
 | [嘉義縣移動式測速地點（奇奇筆記整理 2026-12-23）](https://kikinote.net/56868) | 40 |
@@ -216,7 +216,7 @@
 | 來源 | 筆數 |
 | --- | ---: |
 | OpenStreetMap（民眾標記） | 164 |
-| [OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 47 |
+| [OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 45 |
 | [OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）](https://github.com/kao273183/taiwan-speed-cameras) | 22 |
 | [OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）](https://cctvs.doitwell.tw/speedCameras/) | 11 |
 | [cctvs.doitwell.tw（民間網站）](https://cctvs.doitwell.tw/speedCameras/) | 11 |

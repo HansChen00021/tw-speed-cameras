@@ -1218,11 +1218,15 @@ const kindOf = (p) => p.spot || (p.mobile ? "mobile" : p.section ? "section" : "
 const group = (p) => (p.hint ? "rough" : p.weak ? "weak" : [...SAFE, "truck"].includes(p.spot) ? p.spot : p.spot ? "spot" : kindOf(p)); // 同一個路口常同時有科技執法和闖紅燈，只講一次
 const reach = (p) => engine.reach(p); // 多近開始提醒
 
-/** 提前幾公尺提醒。選「自動」就看車速，大約提早 25 秒。正在提醒時只會變遠：踩了煞車，提醒也不會中途消失。 */
+/** 「自動」的語音：[車速, 公尺]，開越快，越早開始講、講越多次，大約提早 36 秒。 */
+const STEPS = [[80, 800], [50, 500], [30, 300], [0, 100]];
+const firstStep = () => STEPS.find(([kmh]) => engine.kmh >= kmh)[1];
+
+/** 提前幾公尺提醒。選「自動」就看車速，畫面最少 300 公尺。正在提醒時只會變遠：踩了煞車，提醒也不會中途消失。 */
 let early = 500;
 function reachNow() {
-  const want = Math.round(Math.min(1000, Math.max(300, (engine.kmh / 3.6) * 25)));
-  early = store.get("alert", 500) || (facing.some(chosen) ? Math.max(early, want) : want);
+  const want = Math.max(300, firstStep());
+  early = store.get("alert", 0) || (facing.some(chosen) ? Math.max(early, want) : want);
   return early;
 }
 const same = (p, q) => p === q || (group(p) === group(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
@@ -1281,7 +1285,8 @@ function pass(list, now) {
   return clips;
 }
 
-/** 每一支進到提醒距離各講一次，近的先；上一句還沒講完就等一下，再講當時的距離。超速馬上講，還沒降下來就每 10 秒再講。回傳要播的句子。 */
+/** 每一支進到提醒距離各講一次，近的先；上一句還沒講完就等一下，再講當時的距離。超速馬上講，還沒降下來就每 10 秒再講。回傳要播的句子。
+ *  「自動」時，最近的那支每到 500、300、100 公尺再報一次距離；不確定在哪裡的和不是測速的只講一次。 */
 function announce(list, state, now) {
   if (store.get("voice", 1) && !ready()) return []; // 現在放不出聲音，先不算講過，接回來再講
   told = told.filter((t) => now - t.at < AGAIN);
@@ -1291,12 +1296,22 @@ function announce(list, state, now) {
     if (hushedNear(p) || calmly(p, fast)) continue;
     const limit = engine.limitOf(p);
     // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
-    const known = told.some((t) => t.kind === group(p) && (p.hint && now - t.at < 60000 || dist(t.lat, t.lon, p.lat, p.lon) < (t.limit !== limit ? TWIN : p.spot === "hov" ? 1500 : 150))); // 一個交流道常有好幾個入口；一條路常有好幾筆大概位置
-    const over = fast && (!known || now - overAt > NAG);
+    const known = told.find((t) => t.kind === group(p) && (p.hint && now - t.at < 60000 || dist(t.lat, t.lon, p.lat, p.lon) < (t.limit !== limit ? TWIN : p.spot === "hov" ? 1500 : 150))); // 一個交流道常有好幾個入口；一條路常有好幾筆大概位置
+    const auto = !store.get("alert", 0) && !p.spot && !p.hint;
+    const step = auto ? STEPS.findLast(([, m]) => d <= m)?.[1] ?? 1000 : 0; // 已經進到哪一段
+    if (!known && auto && !fast && d > firstStep()) continue; // 開得慢，近一點再講
+    if (known && auto && !i && step < known.step && d >= 50 && !talking()) {
+      known.step = step;
+      const again = fast && now - overAt > NAG / 2;
+      if (again) overAt = now;
+      return [`d${Math.max(100, Math.round(d / 100) * 100)}`, ...(again ? ["over"] : [])];
+    }
+    const close = auto && !i && STEPS.some(([, m]) => m < d && d - m < (engine.kmh / 3.6) * 3); // 馬上要報距離了，「已超速」跟那句一起講
+    const over = fast && (!known || (now - overAt > NAG && !close));
     if (!over && (known || talking())) continue;
     if (over) overAt = now;
     if (known) return ["over", `l${limit}`];
-    told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now });
+    told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now, step });
     return [...warning(d, kindOf(p), limit, p.weak || p.hint ? "maybe" : engine.aside(p) ? { slow: "slow", fast: "quick" }[p.lane] : ""), ...(over ? ["over"] : [])];
   }
   return [];
@@ -1517,7 +1532,7 @@ function tick() {
   render();
 }
 
-const USUAL = { alert: 500, night: 0, car: 0, beep: 1 };
+const USUAL = { alert: 0, night: 0, car: 0, beep: 1 };
 
 function mark() {
   for (const box of document.querySelectorAll(".pick")) {

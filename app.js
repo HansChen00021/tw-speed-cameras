@@ -354,6 +354,16 @@ async function updateRed(now) {
   redBusy = false;
 }
 
+/** 綠燈了還沒動：2 剛要提醒，1 圖示還留著，0 不用。 */
+function beckon(now) {
+  if (!engine.has || engine.kmh || !reds()) return 0;
+  if (mode !== "demo") return lights.ring(now);
+  if (!demoGreen || now < demoGreen + 3000) return 0;
+  const first = demoRang !== demoGreen;
+  demoRang = demoGreen;
+  return first ? 2 : 1;
+}
+
 /** 在高架、快速道路或匝道上：下面路口的紅綠燈跟你無關。 */
 function upstairs() {
   let sum = 0;
@@ -898,8 +908,10 @@ function render() {
   $("drive").classList.toggle("clear", !hit && !trip && !a);
   $("drive").classList.toggle("halt", engine.has && !engine.kmh); // 真的停著；沒訊號不算，隧道裡車還在開
   const wait = !engine.has || engine.kmh || !reds() ? 0 : mode === "demo" ? countdown((demoGreen - now) / 1000) : lights.shown(now);
-  $("red").hidden = !wait;
-  if (wait) text("red-n", String(wait));
+  const go = wait ? 0 : beckon(now);
+  $("red").hidden = !wait && !go;
+  $("red").toggleAttribute("data-go", go > 0);
+  if (wait || go) text("red-n", go ? "綠燈" : String(wait));
   text("m1", a);
   text("m2", b);
   dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
@@ -956,6 +968,7 @@ function render() {
     engine.ended = null;
   }
   if (tooFast(now) && !clips.length && state !== "over") clips.push("fast");
+  if (go === 2 && !quiet()) clips.push("green");
   if (owed && (state === "over" || now - owed.at > 4000)) owed = null; // 「通過」不急：等上一句講完，太晚就不講了
   if (owed && (clips.length || !talking())) {
     clips.unshift(...owed.clips);
@@ -1251,9 +1264,11 @@ function warn(s) {
 
 const HALT = 170; // 示範：一開始先停一次紅燈，停在第幾公尺
 const RED = 12000; // 停下來時還剩多久綠燈
+const DAZE = 5500; // 綠燈後發呆多久才開走，示範「綠燈了」的提醒
 let demoAt = 0;
 let demoV = 0;
 let demoGreen = 0; // 什麼時候綠燈；還沒停下來是 0
+let demoRang = 0; // 綠燈提醒過哪一次
 let driving;
 
 function enter(next, tapped = true) {
@@ -1299,7 +1314,7 @@ function drive() {
   const now = Date.now();
   let v = Math.min(pace(demoAt) / 3.6, demoV + 0.5);
   const left = HALT - demoAt;
-  if (reds() && left > 0 && !(demoGreen && now >= demoGreen)) {
+  if (reds() && left > 0 && !(demoGreen && now >= demoGreen + DAZE)) {
     v = left < 0.5 ? 0 : Math.min(v, Math.max(0.5, Math.sqrt(5 * left)));
     if (!v) demoGreen ||= now + RED;
   } else if (engine.points.length < 6) engine.points = demo();

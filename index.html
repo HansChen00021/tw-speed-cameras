@@ -197,7 +197,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #drive.wide:not(.clear) #red { left: calc(50% + 74px); transform: none; }
 #red[hidden] { display: none; }
 #red svg { height: 44px; }
-#red b { min-width: 2ch; font: 700 44px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; }
+#red circle { fill: #5b5b63; }
+#red:not([data-go]) .stop { fill: #ff3b30; }
+#red[data-go] .go { fill: #30d158; }
+#red[data-go] { animation: nudge .5s ease-in-out 3; }
+@keyframes nudge { 50% { scale: 1.12; } }
+@media (prefers-reduced-motion: reduce) { #red[data-go] { animation: none; } }
+#red b { min-width: 2ch; white-space: nowrap; font: 700 44px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; }
 #drive:is(.wide, :not(.clear)) #red svg { height: 30px; }
 #drive:is(.wide, :not(.clear)) #red b { font-size: 29px; }
 #top:empty { display: none; }
@@ -733,7 +739,7 @@ a { color: inherit; }
     </div>
     <div id="msg"><p id="m1"></p><p id="m2"></p></div>
   </section>
-  <div id="red" role="img" aria-label="紅燈剩餘秒數" hidden><svg viewBox="0 0 20 44" aria-hidden="true"><rect width="20" height="44" rx="7" fill="#3a3a40"/><circle cx="10" cy="9" r="6" fill="#ff3b30"/><circle cx="10" cy="22" r="6" fill="#5b5b63"/><circle cx="10" cy="35" r="6" fill="#5b5b63"/></svg><b id="red-n"></b></div>
+  <div id="red" role="img" aria-label="紅綠燈" hidden><svg viewBox="0 0 20 44" aria-hidden="true"><rect width="20" height="44" rx="7" fill="#3a3a40"/><circle class="stop" cx="10" cy="9" r="6"/><circle cx="10" cy="22" r="6"/><circle class="go" cx="10" cy="35" r="6"/></svg><b id="red-n"></b></div>
 </main>
 
 <button id="hud" aria-label="離開抬頭顯示" hidden><span id="hud-kmh"></span><span id="hud-row"><b id="hud-limit"></b><span id="hud-text"></span></span></button>

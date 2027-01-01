@@ -7,8 +7,11 @@ const SIDE = 28; // 路口中心最多偏旁邊幾公尺
 const SHUT = 5; // 剩這幾秒就收起來，請駕駛看燈
 const SETTLE = 300; // 換時段後，路口要幾輪才會對齊，這幾秒不算也不顯示
 const WAIT = 6; // 至少停這麼久才算停紅燈
+const PAUSE = 2; // 綠燈這麼多秒了還沒動，才提醒
+const SHOW = 6; // 提醒的圖示留幾秒
 const SLACK = 5; // 起步時間跟推算的差這麼多秒以內算對得上
-const KEEP = 40; // 記住最近幾次對時
+const DAZE = 25; // 晚這麼多秒以內，可能只是發呆或前面的車不動，不能說時制表不準
+const KEEP = 400; // 記住最近幾次對時
 export const NEED = 3; // 對上幾次才開始顯示
 const SIZE = 250; // 一格大約 400 公尺
 
@@ -127,7 +130,25 @@ export class Lights {
     const { wait } = this;
     if (!wait || t - wait.at < 1500 || !this.trust(wait.s.id, t)) return 0;
     const left = this.left(wait, t);
+    if (left) wait.green = t + (left + this.bias) * 1000; // 看過紅燈，才知道什麼時候變綠
     return countdown(left && left + this.bias);
+  }
+
+  /**
+   * 綠燈了還沒動：0 不用提醒，2 剛要提醒，1 提醒過了、圖示還留著。
+   * 不能紅燈就叫人走：同一個路口最近都對得上、至少兩次才提醒；前面有車要多等，這裡起步偏晚的也多等。
+   */
+  ring(t) {
+    const { wait } = this;
+    if (!wait?.green || t - this.seen > 10000 || !this.trust(wait.s.id, t)) return 0;
+    const here = this.clear((x) => x[0] === wait.s.id).slice(-3);
+    if (here.length < 2 || !here.every((x) => this.fits(x))) return 0;
+    const slow = here.map((x) => x[1] - this.bias);
+    const late = (t - wait.green) / 1000 - PAUSE - Math.max(0, wait.d - 15) / 6 - Math.max(0, ...slow);
+    if (late < 0 || late > SHOW) return 0;
+    const first = !(Math.abs(wait.rang - wait.green) < 5000);
+    wait.rang = wait.green;
+    return first ? 2 : 1;
   }
 
   /** 開過路口了：起步的時間跟推算的對不對。前面有車會晚一點，離路口越遠越晚。 */
@@ -169,11 +190,16 @@ export class Lights {
     return Math.abs(x[1] - this.bias) <= SLACK;
   }
 
+  /** 對不對得上看得出來的那幾次；晚一點才起步的兩邊都有可能，不算。 */
+  clear(test) {
+    return this.log.filter((x) => test(x) && !(x[1] - this.bias > SLACK && x[1] - this.bias <= DAZE));
+  }
+
   trust(id, t) {
     const day = Math.floor((t / 1000 + 28800) / 86400);
-    const today = this.log.filter((x) => x[2] === day).slice(-2);
+    const today = this.clear((x) => x[2] === day).slice(-2);
     if (today.length === 2 && !today.some((x) => this.fits(x))) return false; // 今天都對不上，可能是假日
-    const here = this.log.findLast((x) => x[0] === id);
+    const here = this.clear((x) => x[0] === id).at(-1);
     return here ? this.fits(here) && this.share >= 0.4 : this.good >= NEED;
   }
 }

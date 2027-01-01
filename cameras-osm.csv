@@ -106,17 +106,18 @@
 桃園市,大園區,（只有座標）,,,121.260967,25.070141,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4187585125,中,民眾社群,已確認
 桃園市,大園區,（只有座標）,,,121.223983,25.07217,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4187585126,低,民眾社群,未確認
 桃園市,大園區,（只有座標）,,,121.173974,25.061372,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7448749736,低,民眾社群,未確認
+桃園市,大溪區,台4線29.7K崁津橋前，瑞安路一段崁津橋前 虛擬點，另一方向提醒用，備註:前方右轉測速,,,121.27563,24.877672,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4486193295 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
+桃園市,大溪區,復興路二段20號前,桃園市政府警察局,大溪分局,121.30539,24.832074,往復興方向,40,固定,,超速,桃園市政府警察局 桃園市測速照相設備地點＋警政署 測速執法設置點＋OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://data.gov.tw/dataset/25935 https://data.gov.tw/dataset/7320 https://www.openstreetmap.org/node/4160340517,高,政府開放資料,正常
 桃園市,大溪區,永昌路台66線路口，往中壢方向 紅燈,,,121.262492,24.897803,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4486208564 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 桃園市,大溪區,（只有座標）,,,121.264539,24.878991,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5804093249,低,民眾社群,未確認
 桃園市,大溪區,（只有座標）,,,121.280194,24.898501,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5807257563,低,民眾社群,未確認
-桃園市,桃園市大溪區,復興路二段20號前,桃園市政府警察局,桃市警局交通大隊,121.30539,24.832074,往復興方向,40,固定,,超速,警政署 測速執法設置點＋桃園市政府警察局 桃園市測速照相設備地點＋OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://data.gov.tw/dataset/7320 https://data.gov.tw/dataset/25935 https://www.openstreetmap.org/node/4160340517,高,政府開放資料,正常
 桃園市,楊梅區,（只有座標）,,,121.113228,24.896879,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6838266134,低,民眾社群,未確認
 桃園市,楊梅區,（只有座標）,,,121.111013,24.893514,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9148319906,高,民眾社群,已確認
 桃園市,蘆竹區,南青路3K＋150，台31線,,,121.248,25.044858,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/4277775076 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 桃園市,蘆竹區,（只有座標）,,,121.258476,25.007336,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4629126960,中,民眾社群,已確認
 桃園市,蘆竹區,（只有座標）,,,121.261153,25.115868,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7940358399,低,民眾社群,未確認
 桃園市,觀音區,濱海路保生段277號前,,,121.052206,25.017059,南下車道,70,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/7448165974 https://github.com/kao273183/taiwan-speed-cameras,中,民眾社群,未確認
-桃園市,龍潭區,中正路三林段330號,桃園市政府警察局,桃市警局交通大隊,121.232383,24.847509,往龍潭市區方向,50,固定,,超速,警政署 測速執法設置點＋桃園市政府警察局 桃園市測速照相設備地點＋OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://data.gov.tw/dataset/7320 https://data.gov.tw/dataset/25935 https://www.openstreetmap.org/node/7699816527,高,政府開放資料,正常
+桃園市,龍潭區,桃園市龍潭區 中正路三林段330號,,,121.232383,24.847509,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/7699816527 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
 桃園市,龍潭區,桃園市龍潭區 中豐路高平段281號前,,,121.207318,24.835963,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6848250561 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 桃園市,龍潭區,（只有座標）,,,121.244929,24.846072,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5805750253,低,民眾社群,未確認
 桃園市,龍潭區,（只有座標）,,,121.209733,24.845784,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6848250515,低,民眾社群,未確認
@@ -139,13 +140,12 @@
 臺北市,萬華區,（只有座標）,,,121.506852,25.021642,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4043621600,低,民眾社群,未確認
 臺北市,萬華區,（只有座標）,,,121.500371,25.028063,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4838087771,低,民眾社群,未確認
 臺南市,佳里區,（只有座標）,,,120.18017,23.1743,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6062177386,低,民眾社群,未確認
-臺南市,北區,中華北路二段與北安路口,臺南市政府警察局,第五分局,120.206001,23.021887,東往西,60,固定,1,,臺南市政府警察局 臺南市固定式交通違規照相設備設置地點＋OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://data.gov.tw/dataset/53645 https://www.openstreetmap.org/node/5678640523,高,政府開放資料,正常
 臺南市,北區,小東路與成功校區大門路口,,,120.220369,23.000821,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/5504110524 https://cctvs.doitwell.tw/speedCameras/ https://github.com/binomial0418/roadradar,中,民眾社群,已確認
 臺南市,南區,中華西路一段75號，南向,,,120.184014,22.975157,南下,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/8418225857 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 臺南市,南區,台17甲，明興路201號附近,,,120.186671,22.957137,,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/13526587741 https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,已確認
 臺南市,善化區,（只有座標）,,,120.271333,23.11281,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/5185631732,低,民眾社群,未確認
+臺南市,大內區,（只有座標）,,,120.425563,23.142655,,90,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/10081391789,低,民眾社群,未確認
 臺南市,安南區,長和路一段與館前一路口，北向,,,120.232789,23.058066,北上,50,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6053605400 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
-臺南市,安南區,（只有座標）,,,120.192144,23.073642,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7662585020,低,民眾社群,未確認
 臺南市,後壁區,（只有座標）,,,120.354667,23.383974,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9171957755,低,民眾社群,未確認
 臺南市,新營區,（只有座標）,,,120.303558,23.329821,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/1194245547,低,民眾社群,未確認
 臺南市,柳營區,（只有座標）,,,120.370982,23.287738,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4524898464,低,民眾社群,未確認

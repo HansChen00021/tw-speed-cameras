@@ -431,6 +431,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #drive.tall #lead { font-size: calc(30 * var(--u)); }
 #drive #lead.long { font-size: calc(25 * var(--u)); }
 #drive.tall #bar { height: calc(14 * var(--u)); margin-top: calc(20 * var(--u)); }
+#next { grid-column: 1 / -1; margin-top: calc(10 * var(--u)); font-size: calc(22 * var(--u)); line-height: 1.2; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 #drive.tall #m1 { font-size: calc(50 * var(--u)); }
 #drive.tall #m2 { font-size: calc(23 * var(--u)); }
 
@@ -611,6 +612,7 @@ a { color: inherit; }
       </svg>
       <div><p id="lead"></p><p id="far"><span id="dist"></span><span id="unit"></span></p></div>
       <div id="bar"><i></i></div>
+      <p id="next" hidden></p>
     </div>
     <div id="msg"><p id="m1"></p><p id="m2"></p></div>
   </section>

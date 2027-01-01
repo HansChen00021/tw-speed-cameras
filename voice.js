@@ -44,6 +44,11 @@ function load(name) {
 let pulse = null;
 let timer = 0;
 let busyUntil = 0; // 正在講話就先不嗶
+const WAIT = 1500; // 毫秒；準備這麼久還沒好就不講了，距離已經不對
+let asking = -WAIT; // 什麼時候開始準備要講的
+
+/** 正在講話，或馬上要講。聲音還沒解鎖時，準備的那一步可能永遠不會結束，所以要看時間。 */
+export const talking = () => performance.now() - asking < WAIT || (ctx?.state === "running" && ctx.currentTime < busyUntil);
 
 const LOUD = { 2: 0.1, 1: 0.22, 3: 0.5 }; // 小、中、大；1 是中，因為以前只有開和關
 
@@ -79,9 +84,10 @@ function beep() {
 export async function say(...names) {
   if (!ctx) return;
   const asked = performance.now();
+  asking = asked;
   try {
     const [parts] = await Promise.all([Promise.all(names.filter((n) => CLIPS.includes(n)).map(load)), resume()]);
-    if (ctx.state !== "running" || performance.now() - asked > 1500) return; // 太晚講的距離是錯的，寧可不講
+    if (ctx.state !== "running" || performance.now() - asked > WAIT) return; // 太晚講的距離是錯的，寧可不講
     hush();
     let when = ctx.currentTime + 0.03;
     playing = parts.map((buffer) => {
@@ -95,6 +101,8 @@ export async function say(...names) {
     busyUntil = when;
   } catch {
     // 聲音出問題不能影響畫面。
+  } finally {
+    if (asking === asked) asking = -WAIT;
   }
 }
 

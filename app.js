@@ -2,7 +2,7 @@ import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, chosen, dark, demo, di
 import { MAX, STYLES, gauge } from "./styles.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
-import { approach, hush, ready, resume, sample, say, unlock, warning } from "./voice.js";
+import { approach, hush, ready, resume, sample, say, talking, unlock, warning } from "./voice.js";
 
 const LOST = 6000; // GPS 超過這麼久沒有新位置，就清掉車速和距離
 const FRESH = 60 * 60 * 1000; // 多久檢查一次有沒有新的測速點
@@ -488,7 +488,7 @@ function dismiss(p) {
   if (p.mine) mine = mine.filter((m) => m !== p.mine);
   else gone = [...gone, { lat: p.lat, lon: p.lon, kind: kindOf(p), dir: p.dir, name: `${p.spot ? SPOTS[p.spot] : p.section ? "區間測速" : p.mobile ? "移動測速" : "固定測速"}${p.lim ? `，限 ${p.lim}` : ""}`, addr: p.addr, at: Date.now() }];
   lately = null;
-  alerted = null;
+  alerted.clear();
   changed();
   toast("不再提醒", () => {
     [mine, gone] = before;
@@ -766,7 +766,7 @@ function render() {
     }
     layers(now);
     trip = engine.trip();
-    if (trip && hit && (hit.p.hint || hit.d > reach(hit.p))) hit = null; // 還沒到下一支，先看平均
+    if (trip && hit && (hit.p.hint || !hit.on)) hit = null; // 還沒到下一支，先看平均
     if (hit) trip = null;
   }
   if (trip) {
@@ -788,27 +788,28 @@ function render() {
     weak = hit.p.weak || !!hit.p.hint;
     aside = engine.aside(hit.p); // 拍的是別的車道：提醒，但不變紅
     zone = aside ? 0 : limit;
-    if (hit.d <= reach(hit.p)) state = !aside && limit > 0 && engine.kmh > limit ? "over" : "near";
-    const metres = hit.d < 995;
+    if (hit.on) state = !aside && limit > 0 && engine.kmh > limit ? "over" : "near";
     text("limit", limit > 0 ? String(limit) : "？");
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
-    const name = hit.p.mine ? "自存測速"
-      : aside ? (hit.p.lane === "slow" ? "慢車道測速" : "快車道測速")
-      : { fixed: "固定測速", section: "區間測速", mobile: "移動測速" }[kindOf(hit.p)] ?? SPOTS[spot].replace("亂丟", "").replace("管制", "");
-    const words = hit.p.doubt || weak ? `${name}？` : soon(hit.p) ? `宣導 ${name}` : name; // 問號是不確定有沒有；還沒開罰的寫宣導
+    const words = called(hit.p);
+    const [num, unit] = metres(hit.d);
     text("lead", words);
     $("lead").classList.toggle("long", words.length > 6); // 多一個字，字要小一點才放得下
-    text("dist", hit.inside ? { 只有路段: "這條路" }[hit.p.hint] ?? (hit.p.hint ? "這一帶" : "路段中") : metres ? String(Math.round(hit.d / 10) * 10) : (hit.d / 1000).toFixed(1));
-    text("unit", hit.inside ? "" : metres ? "公尺" : "公里");
+    text("dist", hit.inside ? { 只有路段: "這條路" }[hit.p.hint] ?? (hit.p.hint ? "這一帶" : "路段中") : num);
+    text("unit", hit.inside ? "" : unit);
     $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? engine.reach(hit.p) : AHEAD))})`;
   }
   if (atlas.picked && state === "calm") {
     hit = trip = null; // 在地圖上點了哪一支，先看那一支；有提醒時還是提醒優先
     [a, b] = about(atlas.picked);
   }
+  const list = hit?.on ? [hit, ...hit.rest] : []; // 正在提醒的每一支，第一個是大字那支
+  const next = list.find((x) => x !== hit && !x.inside);
+  text("next", next ? `${next.d >= hit.d ? "接著" : "還有"} ${metres(next.d).join(" ")} ${called(next.p)}${!next.p.spot && engine.limitOf(next.p) > 0 && !engine.aside(next.p) ? ` ${engine.limitOf(next.p)}` : ""}` : "");
+  $("next").hidden = !next;
   showing = hit?.p ?? trip?.p ?? null;
-  facing = state === "calm" ? null : showing;
+  facing = state === "calm" ? [] : list.length ? list.map((x) => x.p) : [showing];
   if (hushed && showing && hushedNear(showing)) hushed.at = now;
   else if (hushed && now - hushed.at > AGAIN) hushed = null;
   $("card").toggleAttribute("data-hush", !!showing && hushedNear(showing));
@@ -860,7 +861,9 @@ function render() {
     }
     $("strip").hidden = light(bg) < 0.3;
   }
-  const clips = [...pass(state === "calm" ? null : hit, now), ...(hit && state !== "calm" ? announce(hit, state, now, aside) : trip ? average(trip, now) : [])];
+  const clips = list.length ? announce(list, state, now) : trip ? average(trip, now) : [];
+  const past = pass(list, now);
+  if (past.length) owed = { clips: past, at: now };
   if (engine.ended) {
     const { p, kmh } = engine.ended;
     if ((!hit || state === "calm") && !hushedNear(p) && !(quiet() && kmh <= engine.limitOf(p))) clips.push("zoneend");
@@ -868,12 +871,17 @@ function render() {
     engine.ended = null;
   }
   if (tooFast(now) && !clips.length && state !== "over") clips.push("fast");
+  if (owed && (state === "over" || now - owed.at > 4000)) owed = null; // 「通過」不急：等上一句講完，太晚就不講了
+  if (owed && (clips.length || !talking())) {
+    clips.unshift(...owed.clips);
+    owed = null;
+  }
   if (clips.length) speak(...clips);
-  chirp(hit, state, weak || aside || (!!twin && hit?.p === twin.p && now - twin.at < 30000 && state !== "over") || (hit && (hushedNear(hit.p) || calmly(hit.p, state))));
+  chirp(list, state, now);
   frame ||= requestAnimationFrame(turn);
-  if (faced && facing && same(facing, faced)) facedAt = now;
+  if (faced && facing.some(met)) facedAt = now;
   else if (now - facedAt > 10000) faced = null;
-  if (opened && !drag && mode === "gps" && facing && engine.kmh >= 10 && !(faced && same(facing, faced))) {
+  if (opened && !drag && mode === "gps" && facing.some((p) => !met(p)) && engine.kmh >= 10) {
     if (board) closeBoard(); // 開車時正在看設定或全部的地圖，前方有新的提醒：回到車速表
     closeSheet();
   }
@@ -980,15 +988,26 @@ const reach = (p) => engine.reach(p); // 多近開始提醒
 let early = 500;
 function reachNow() {
   const want = Math.round(Math.min(1000, Math.max(300, (engine.kmh / 3.6) * 25)));
-  early = store.get("alert", 500) || (facing && chosen(facing) ? Math.max(early, want) : want);
+  early = store.get("alert", 500) || (facing.some(chosen) ? Math.max(early, want) : want);
   return early;
 }
 const same = (p, q) => p === q || (group(p) === group(q) && dist(p.lat, p.lon, q.lat, q.lon) < 150);
 
 let showing = null; // 卡片上的那一支
-let facing = null; // 正在提醒的那一支
+let facing = []; // 正在提醒的每一支
 let faced = null; // 打開設定時就在提醒的，不用為了它關掉；離開 10 秒後就不算了
 let facedAt = 0;
+const met = (p) => !!faced?.some((q) => same(p, q));
+
+/** 卡片上寫的名稱。問號是不確定有沒有；還沒開罰的寫宣導。 */
+function called(p) {
+  const name = p.mine ? "自存測速"
+    : engine.aside(p) ? (p.lane === "slow" ? "慢車道測速" : "快車道測速")
+    : { fixed: "固定測速", section: "區間測速", mobile: "移動測速" }[kindOf(p)] ?? SPOTS[p.spot].replace("亂丟", "").replace("管制", "");
+  return p.doubt || p.weak || p.hint ? `${name}？` : soon(p) ? `宣導 ${name}` : name;
+}
+
+const metres = (d) => (d < 995 ? [String(Math.round(d / 10) * 10), "公尺"] : [(d / 1000).toFixed(1), "公里"]);
 
 // 點一下卡片：這一支先不出聲，畫面照樣變色。開過去 3 分鐘後忘掉。
 let hushed = null;
@@ -996,53 +1015,56 @@ const hushedNear = (p) => !!hushed && (same(p, hushed.p) || (!SAFE.includes(p.sp
 
 /** 「沒超速就不出聲」：只管知道速限的測速點，平交道和科技執法照常。 */
 const quiet = () => store.get("quiet", 0) === 1;
-const calmly = (p, state) => quiet() && state !== "over" && !p.spot && engine.limitOf(p) > 0;
+const calmly = (p, fast) => quiet() && !fast && !p.spot && engine.limitOf(p) > 0;
 
-let alerted = null; // 正在提醒的測速點，和最後看到時還有多遠
+let owed = null; // 還沒講的「通過」
+const alerted = new Map(); // 正在提醒的測速點，和最後看到時還有多遠
 let twin = null; // 緊接在剛開過的那支後面、同一處的另一筆：不再重新嗶一次
 
 /** 開過測速點講一聲。中途轉走、GPS 中斷，或同一處還有另一筆沒過，都不講。 */
-function pass(hit, now) {
-  const was = alerted;
-  if (hit) alerted = { p: hit.p, d: hit.d, at: now };
-  if (hit && was && hit.p !== was.p && group(hit.p) === group(was.p) && dist(hit.p.lat, hit.p.lon, was.p.lat, was.p.lon) <= TWIN) twin = { p: hit.p, at: now };
-  if (!was || (hit && same(hit.p, was.p))) return [];
-  if (!engine.has || now - was.at > 5000) {
-    if (!hit) alerted = null;
-    return [];
+function pass(list, now) {
+  for (const x of list) {
+    if (!alerted.has(x.p)) for (const p of alerted.keys()) if (group(p) === group(x.p) && dist(x.p.lat, x.p.lon, p.lat, p.lon) <= TWIN) twin = { p: x.p, at: now };
+    alerted.set(x.p, { d: x.d, at: now });
   }
-  const p = was.p;
-  const soon = Math.max(60, (engine.kmh / 3.6) * 3); // 3 秒內開得到，才算是開過去的
-  const away = dist(engine.lat, engine.lon, p.lat, p.lon);
-  const behind = away < 30 || diff(bearing(engine.lat, engine.lon, p.lat, p.lon), engine.head) > 60;
-  if (was.d > soon || away > soon + 60) {
-    if (!hit) alerted = null;
-    return [];
+  const clips = [];
+  for (const [p, was] of alerted) {
+    if (list.some((x) => x.p === p)) continue;
+    const soon = Math.max(60, (engine.kmh / 3.6) * 3); // 3 秒內開得到，才算是開過去的
+    const away = dist(engine.lat, engine.lon, p.lat, p.lon);
+    if (!engine.has || now - was.at > 5000 || was.d > soon || away > soon + 60 || list.some((x) => same(x.p, p))) {
+      alerted.delete(p);
+      continue;
+    }
+    if (away >= 30 && diff(bearing(engine.lat, engine.lon, p.lat, p.lon), engine.head) <= 60) continue; // 只是 GPS 飄了一下，等下一筆
+    alerted.delete(p);
+    if (p.mobile || p.spot || p.weak || p.hint || hushedNear(p)) continue; // 移動式和未確認的不一定在，路口又太多，過了不用講
+    const known = told.find((t) => t.kind === group(p) && dist(t.lat, t.lon, p.lat, p.lon) < 150);
+    if (known?.passed || (!known && quiet())) continue; // 前面沒出聲的，過了也不用講
+    if (known) known.passed = true;
+    if (!clips.length) clips.push(p.section ? "passzone" : "passed");
   }
-  if (!behind) return []; // 只是 GPS 飄了一下，等下一筆
-  if (!hit) alerted = null;
-  if (p.mobile || p.spot || p.weak || p.hint || hushedNear(p)) return []; // 移動式和未確認的不一定在，路口又太多，過了不用講
-  const known = told.find((t) => t.kind === group(p) && dist(t.lat, t.lon, p.lat, p.lon) < 150);
-  if (known?.passed || (!known && quiet())) return []; // 前面沒出聲的，過了也不用講
-  if (known) known.passed = true;
-  return [p.section ? "passzone" : "passed"];
+  return clips;
 }
 
-/** 進入提醒距離講一次；超速時馬上講，還沒降下來就每 10 秒再講。回傳要播的句子。 */
-function announce({ p, d }, state, now, aside) {
-  if (hushedNear(p) || calmly(p, state)) return [];
-  const limit = engine.limitOf(p);
+/** 每一支進到提醒距離各講一次，近的先；上一句還沒講完就等一下，再講當時的距離。超速馬上講，還沒降下來就每 10 秒再講。回傳要播的句子。 */
+function announce(list, state, now) {
   told = told.filter((t) => now - t.at < AGAIN);
-  // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
-  const known = told.some((t) => t.kind === group(p) && (p.hint && now - t.at < 60000 || dist(t.lat, t.lon, p.lat, p.lon) < (t.limit !== limit ? TWIN : p.spot === "hov" ? 1500 : 150))); // 一個交流道常有好幾個入口；一條路常有好幾筆大概位置，一分鐘講一次
-  const over = state === "over" && (!known || now - overAt > NAG);
-  if (over) overAt = now;
-  if (p.wide) for (const t of told) if (t.lat === p.lat && t.lon === p.lon) t.at = now; // 一長段路開到底只講一次
-  if (!known) {
+  for (const { p } of list) if (p.wide) for (const t of told) if (t.lat === p.lat && t.lon === p.lon) t.at = now; // 一長段路開到底只講一次
+  for (const [i, { p, d }] of [list[0], ...list.slice(1).sort((a, b) => a.d - b.d)].entries()) {
+    const fast = !i && state === "over";
+    if (hushedNear(p) || calmly(p, fast)) continue;
+    const limit = engine.limitOf(p);
+    // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
+    const known = told.some((t) => t.kind === group(p) && (p.hint && now - t.at < 60000 || dist(t.lat, t.lon, p.lat, p.lon) < (t.limit !== limit ? TWIN : p.spot === "hov" ? 1500 : 150))); // 一個交流道常有好幾個入口；一條路常有好幾筆大概位置
+    const over = fast && (!known || now - overAt > NAG);
+    if (!over && (known || talking())) continue;
+    if (over) overAt = now;
+    if (known) return ["over", `l${limit}`];
     told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now });
-    return [...warning(d, kindOf(p), limit, p.weak || p.hint ? "maybe" : aside ? { slow: "slow", fast: "quick" }[p.lane] : ""), ...(over ? ["over"] : [])];
+    return [...warning(d, kindOf(p), limit, p.weak || p.hint ? "maybe" : engine.aside(p) ? { slow: "slow", fast: "quick" }[p.lane] : ""), ...(over ? ["over"] : [])];
   }
-  return over ? ["over", `l${limit}`] : [];
+  return [];
 }
 
 /** 區間平均超過速限就講，還沒降下來每 20 秒再講。 */
@@ -1068,11 +1090,12 @@ function tooFast(now) {
   return true;
 }
 
-/** 嗶聲：最後 200 公尺才開始；超速的話，一進提醒距離就開始。停著不嗶。 */
-function chirp(hit, state, soft) {
+/** 嗶聲：測速點最後 200 公尺才開始；超速的話，一進提醒距離就開始。停著不嗶。 */
+function chirp(list, state, now) {
   const over = state === "over";
-  const on = hit && state !== "calm" && !hit.p.spot && !soft && !hit.inside && engine.kmh >= 5 && (over || (hit.d <= 200 && !hit.p.mobile)) && store.get("beep", 1);
-  approach(on ? 1 - hit.d / (over ? reach(hit.p) : 200) : null, over, store.get("beep", 1));
+  const soft = (p) => p.spot || p.weak || p.hint || engine.aside(p) || (!over && (p.mobile || (p === twin?.p && now - twin.at < 30000))) || hushedNear(p) || calmly(p, over);
+  const hit = (over ? list.slice(0, 1) : list).find((x) => !x.inside && (over || x.d <= 200) && !soft(x.p));
+  approach(hit && engine.kmh >= 5 && store.get("beep", 1) ? 1 - hit.d / (over ? reach(hit.p) : 200) : null, over, store.get("beep", 1));
 }
 
 let toasting;

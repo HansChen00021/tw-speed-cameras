@@ -22,6 +22,8 @@ export const COMPASS = ["北", "東北", "東", "東南", "南", "西南", "西"
 export const AHEAD = 2000;
 /** 聲音照相、停車格這些，近一點才提醒。 */
 const SPOT = 200;
+/** 幾公尺內算同一個路口。 */
+const SAME = 150;
 /** 不抓超速的種類：代號和資料裡的寫法。自行車道和大貨車禁行的寫成科技執法，看內容分出來。 */
 export const SPOTS = { light: "闖紅燈", noise: "聲音照相", air: "空品車辨", weigh: "動態地磅", park: "停車格車辨", litter: "亂丟垃圾監錄", tax: "欠稅車辨",
   bike: "自行車道", truck: "大貨車禁行", rail: "平交道", hov: "高乘載管制", tech: "科技執法" };
@@ -65,7 +67,10 @@ export class Engine {
   zone = null; // 正在開的區間測速，GPS 斷了也留著
   ended = null; // 剛開完的區間：{ p, kmh, at }
   gate = null; // 快要開過的區間起點
-  lit = null; // 最後一次在提醒的那一支
+  lit = new Map(); // 最近 3 秒在提醒的，和當時還有多遠
+  told = new Map(); // 最近提醒過的，和當時的方向：同一個路口的另一種就不再提醒
+  card = null; // 大字寫的那一支
+  hot = null; // 因為超速放到大字的那一支
   busy = 0; // 最後一次提醒確認過的測速點，是什麼時候
 
   constructor() {
@@ -79,7 +84,9 @@ export class Engine {
     this.kmh = 0;
     this.rolling = false;
     this.quick = 0;
-    this.seen = null; // 最近提醒過的測速點，和當時的方向
+    this.lit = new Map();
+    this.told = new Map();
+    this.card = this.hot = null;
   }
 
   /** 收一筆定位。speed（公尺/秒）和 course（度）沒有時傳負值，改從位置估。 */
@@ -253,37 +260,21 @@ export class Engine {
     this.anchored = true;
   }
 
-  /** 前方 2 公里內最近的測速點；沒有就回傳最近的一支（ahead = false）。 */
   /** 照設定和時段，這一支現在要不要提醒 */
   wants(p, now = this.now || Date.now()) {
     if ((p.hint && !this.rough) || (p.end && new Date(now).toLocaleDateString("sv") >= p.end)) return false;
     return (!p.mobile || this.mobile) && (!p.spot || this.spots.has(p.spot)) && (!p.weak || this.weak) && !p.gone && !p.hold && !(this.level && p.deck && p.deck !== this.level) && this.fits(p) && (!p.when || p.when.some((w) => during(w, now)));
   }
 
+  /**
+   * 前方 2 公里內要注意的測速點；沒有就回傳最近的一支（ahead = false）。
+   * on：已經進到提醒距離。rest：其他也在提醒的，近的在前，每一支各自提醒，不用等前一支開過。
+   */
   find() {
-    let nearest = 1e12;
-    let nearestAhead = 1e12;
     let near = null;
-    let front = null;
-    let maybe = null; // 移動式另外記，固定的優先
-    let maybeAhead = 1e12;
-    let spot = null; // 科技執法和闖紅燈，測速優先
-    let spotAhead = 1e12;
+    let nearest = 1e12;
     const now = this.now || Date.now();
-    let rough = null; // 未確認的，其他的都優先
-    let roughAhead = 1e12;
-    const keep = (p, d) => {
-      // 已經開在一長段路裡面：排在提醒距離的最後面，前方真的有一支時先提醒那支。
-      p.inside = !!p.wide && d <= 0;
-      if (p.inside) d = this.reach(p) - 1;
-      if (p.weak) {
-        if (d < roughAhead) [rough, roughAhead] = [p, d];
-      } else if (p.spot) {
-        if (d < spotAhead) [spot, spotAhead] = [p, d];
-      } else if (p.mobile || this.aside(p)) {
-        if (d < maybeAhead) [maybe, maybeAhead] = [p, d];
-      } else if (d < nearestAhead) [front, nearestAhead] = [p, d];
-    };
+    const found = [];
     const vague = []; // 開在上面的大概位置
     this.decked = false;
     for (const p of this.points) {
@@ -294,46 +285,30 @@ export class Engine {
         continue;
       }
       if (p.spot === "rail" && !p.roads) continue; // 不知道哪條路跨過鐵軌，旁邊平行的路會誤報
-      const d = Math.max(0, dist(this.lat, this.lon, p.lat, p.lon) - (p.wide || 0));
-      if (p.spot && d > this.reach(p)) continue;
-      if (d < nearest) {
-        nearest = d;
-        near = p;
-      }
-      if (this.head < 0 || d > AHEAD || (d >= (p.weak ? roughAhead : p.spot ? spotAhead : p.mobile || this.aside(p) ? maybeAhead : nearestAhead) && !p.roads)) continue;
+      let d = Math.max(0, dist(this.lat, this.lon, p.lat, p.lon) - (p.wide || 0));
+      const reach = this.reach(p);
+      if (p.spot && d > reach) continue;
+      if (d < nearest) [near, nearest] = [p, d];
+      if (this.head < 0 || d > AHEAD) continue;
       if (p.roads) {
-        const left = this.along(p); // 沿著路還要開多遠
-        if (left >= 0 && left <= (p.spot ? this.reach(p) : AHEAD)) keep(p, left);
-        continue;
+        d = this.along(p); // 沿著路還要開多遠
+        if (d < 0 || d > (p.spot ? reach : AHEAD)) continue;
+      } else {
+        // 拍的是對向車道就跳過。
+        if (p.heads && !p.heads.some((h) => diff(h, this.head) <= 110)) continue;
+        // 越近，容許的夾角越大。
+        const cone = d < 60 ? 100 : d < 200 ? 70 : d < 600 ? 45 : 30;
+        if (diff(bearing(this.lat, this.lon, p.lat, p.lon), this.head) > cone) continue;
       }
-      // 拍的是對向車道就跳過。
-      if (p.heads && !p.heads.some((h) => diff(h, this.head) <= 110)) continue;
-      // 越近，容許的夾角越大。
-      const cone = d < 60 ? 100 : d < 200 ? 70 : d < 600 ? 45 : 30;
-      if (diff(bearing(this.lat, this.lon, p.lat, p.lon), this.head) <= cone) {
-        keep(p, d);
-      }
+      found.push({ p, d, ahead: true, inside: !!p.wide && d <= 0, on: d <= reach });
     }
-    // 移動式後面 300 公尺內就有固定的，只提醒固定的那支。已經在一長段路裡的，等固定的進到提醒距離才讓。
-    const covers = (p, d) => front && nearestAhead <= Math.max(this.alert, p.inside ? 0 : d + 300);
-    if (maybe && !covers(maybe, maybeAhead)) {
-      front = maybe;
-      nearestAhead = maybeAhead;
-    }
-    if (front && !front.mobile && nearestAhead <= this.alert) this.seen = { p: front, head: this.head };
-    // 平交道和高乘載不是拍照的，跟測速各提醒各的，近的先。已經超速的話，測速的紅色警示不能被蓋掉。
-    const over = front && nearestAhead <= this.alert && !this.aside(front) && this.limitOf(front) > 0 && this.kmh > this.limitOf(front);
-    if (spot && (apart(spot) ? !front || (spotAhead < nearestAhead && !over) : !covers(spot, spotAhead) && !this.covered(spot))) {
-      front = spot;
-      nearestAhead = spotAhead;
-    }
-    if (rough && !covers(rough, roughAhead) && !this.covered(rough)) {
-      front = rough;
-      nearestAhead = roughAhead;
-    }
-    const hit = this.steady(front ? { p: front, d: front.inside ? 0 : nearestAhead, ahead: true, inside: !!front.inside } : near && { p: near, d: nearest, ahead: false }, now);
+    this.steady(found, now);
+    const list = this.merge(found.sort((a, b) => a.d - b.d), now);
+    const hit = this.pick(list) ?? (near && { p: near, d: nearest, ahead: false, inside: false, on: false });
+    if (!hit) return null;
+    hit.rest = hit.on ? list.filter((x) => x.on && x !== hit) : [];
     const hint = this.hinted(vague, hit, now);
-    return hint ? { p: hint, d: 0, ahead: true, inside: true } : hit;
+    return hint ? { p: hint, d: 0, ahead: true, inside: true, on: true, rest: [] } : hit;
   }
 
   /** 這一種多近開始提醒。高乘載要早一點講，還來得及不上匝道。路口不知道是哪條路的，太早講常常是別條路的。 */
@@ -343,32 +318,86 @@ export class Engine {
     return p.spot === "hov" ? 500 : SPOT;
   }
 
-  live(hit) {
-    return !!hit?.ahead && hit.d <= this.reach(hit.p);
+  /** 有多確定、多要緊：測速桿、移動式和只拍別的車道的、路口、未確認的。 */
+  rank(p) {
+    return p.weak ? 0 : p.spot ? 1 : p.mobile || this.aside(p) ? 2 : 3;
   }
 
-  /** GPS 飄一下，正在提醒的那支會斷 1、2 秒：先接著提醒，畫面才不會一閃一閃。開過了或轉彎了就不留。 */
-  steady(hit, now) {
-    if (this.live(hit)) {
-      this.lit = { ...hit, at: now, lat: this.lat, lon: this.lon, head: this.head };
-      return hit;
+  /** GPS 飄一下，正在提醒的會斷 1、2 秒：先接著提醒，畫面才不會一閃一閃。開過了或轉彎了就不留。 */
+  steady(found, now) {
+    for (const x of found) if (x.on) this.lit.set(x.p, { d: x.d, at: now, lat: this.lat, lon: this.lon, head: this.head });
+    for (const [p, was] of this.lit) {
+      if (was.at === now) continue;
+      if (now - was.at > 3000 || diff(was.head, this.head) > 45 || !this.points.includes(p) || !this.wants(p, now)) {
+        this.lit.delete(p);
+        continue;
+      }
+      const d = was.d - dist(this.lat, this.lon, was.lat, was.lon);
+      if (d <= 30) continue;
+      const x = found.find((y) => y.p === p);
+      if (x) x.on = true;
+      else found.push({ p, d, ahead: true, inside: false, on: true });
     }
-    const { lit } = this;
-    if (!lit || now - lit.at > 3000 || diff(lit.head, this.head) > 45 || !this.points.includes(lit.p) || !this.wants(lit.p, now)) return hit;
-    const left = lit.d - dist(this.lat, this.lon, lit.lat, lit.lon);
-    return left > 30 ? { p: lit.p, d: left, ahead: true, inside: false } : hit;
+  }
+
+  /** 同一個路口（150 公尺內）常有好幾筆，只留最要緊的那一筆。平交道和高乘載不是拍照的，各提醒各的。 */
+  merge(found, now) {
+    const list = [];
+    for (const x of found) {
+      const { p } = x;
+      const rank = this.rank(p);
+      const near = (q, far = SAME) => q !== p && dist(p.lat, p.lon, q.lat, q.lon) < far;
+      if (apart(p)) {
+        if (!list.some((y) => y.p.spot === p.spot && near(y.p, p.spot === "hov" ? 1500 : SAME))) list.push(x); // 一個交流道常有好幾個入口
+        continue;
+      }
+      const better = found.find((y) => !apart(y.p) && this.rank(y.p) > rank && near(y.p));
+      if (better) {
+        better.on ||= x.on;
+        continue;
+      }
+      // 剛提醒過、現在開過去了的也算，不然路口的另一種會突然冒出來。
+      if ([...this.told].some(([q, was]) => !apart(q) && this.rank(q) > rank && near(q) && diff(was.head, this.head) < 90)) continue;
+      // 一樣要緊的：速限不同的是兩支，很近的才算同一處。
+      if (list.some((y) => !apart(y.p) && this.rank(y.p) === rank && !!y.p.section === !!p.section && near(y.p, this.limitOf(y.p) === this.limitOf(p) ? SAME : 50))) continue;
+      list.push(x);
+    }
+    for (const x of list) if (x.on) this.told.set(x.p, { at: now, head: this.head });
+    for (const [q, was] of this.told) if (now - was.at > 300000 || dist(this.lat, this.lon, q.lat, q.lon) > 1000) this.told.delete(q);
+    return list;
+  }
+
+  /** 大字寫哪一支：最近的。未確認的和整段路的讓其他的先；正在超速的那支，紅色警示不能被蓋掉。 */
+  pick(list) {
+    const on = list.filter((x) => x.on).sort((a, b) => (a.p.weak ? 1 : 0) - (b.p.weak ? 1 : 0) || a.inside - b.inside || a.d - b.d);
+    if (!on.length) {
+      this.card = this.hot = null;
+      return list[0] ?? null;
+    }
+    const fast = on.find((x) => this.limitOf(x.p) > 0 && !this.aside(x.p) && this.kmh > this.limitOf(x.p));
+    if (fast) this.hot = fast.p;
+    else if (this.hot && this.kmh < this.limitOf(this.hot) - 3) this.hot = null; // 已經慢下來，回到最近的那支
+    let main = on.find((x) => x.p === this.hot);
+    if (!main) {
+      this.hot = null;
+      main = on[0];
+      const same = on.find((x) => x.p === this.card);
+      if (same && !same.inside && !same.p.weak === !main.p.weak && same.d - main.d < 20) main = same; // 差不多遠的，不要換來換去
+    }
+    this.card = main.p;
+    return main;
   }
 
   /** 大概位置的提醒 15 秒。正在提醒、快要提醒或剛提醒完確認過的測速點時先等一等，不然藍色和黃色會輪流閃。 */
   hinted(vague, hit, now) {
-    if (this.live(hit)) {
+    if (hit.on) {
       this.busy = now;
       for (const p of vague) if (p.from) p.from = 1; // 亮到一半被蓋掉的，不再回來
       return null;
     }
     const on = vague.find((p) => p.from);
     if (on) return on;
-    const soon = hit?.ahead && hit.d <= this.reach(hit.p) + (this.kmh / 3.6) * 15;
+    const soon = hit.ahead && hit.d <= this.reach(hit.p) + (this.kmh / 3.6) * 15;
     if (!vague.length || soon || now - this.busy < 5000) return null;
     for (const p of vague) p.from = now; // 同時開在好幾個裡面，只算一次
     return vague[0];
@@ -381,12 +410,6 @@ export class Engine {
     if (!(now - p.last < 120000)) p.from = 0;
     p.last = now;
     return !p.from || now - p.from < 15000;
-  }
-
-  /** 同一個路口的測速點剛提醒過，就不另外提醒。 */
-  covered(spot) {
-    const { seen } = this;
-    return !!seen && dist(spot.lat, spot.lon, seen.p.lat, seen.p.lon) < 100 && diff(seen.head, this.head) < 90;
   }
 
   /** 車在通往這支測速點的路上時，回傳還要開幾公尺；不在就回傳 -1。一長段路的算到開頭，已經在裡面是 0。 */

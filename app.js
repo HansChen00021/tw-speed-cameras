@@ -1,5 +1,6 @@
 import { AHEAD, COMPASS, Engine, SPOTS, bearing, carpool, chosen, dark, demo, diff, dist, heads, join, netOf, nextCarpool, pace, parse, south } from "./engine.js";
 import { MAX, STYLES, gauge } from "./styles.js";
+import { Drive } from "./drive.js";
 import { Atlas, loadBase } from "./atlas.js";
 import { nameOf } from "./marks.js";
 import { approach, hush, ready, resume, sample, say, talking, unlock, warning } from "./voice.js";
@@ -645,13 +646,44 @@ const rough = () => store.get("rough", 1) === 1;
 
 let dial;
 let style;
+const view = new Drive(); // 特斯拉風格的實景
+
+// ---- 特斯拉風格的車牌：只存在這支手機 ----
+
+const plate = () => String(list.get("plate")[0] ?? "");
+
+/** 只留英文、數字和一槓；沒打槓就補在英文和數字中間。 */
+function tidy(s) {
+  const t = s.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  return t.replace(/^([A-Z]{2,3})(\d{3,4})$/, "$1-$2").replace(/^(\d{3,4})([A-Z]{2,3})$/, "$1-$2").slice(0, 8);
+}
+
+function engrave() {
+  view.plate = plate() || "SENTRA";
+  for (const t of $("dial").querySelectorAll(".plate")) t.textContent = view.plate;
+  view.letter();
+}
+
+$("plate").oninput = () => {
+  list.set("plate", [tidy($("plate").value)]);
+  engrave();
+};
+$("plate").onchange = () => {
+  $("plate").value = plate();
+};
+$("plate").onkeydown = (e) => {
+  if (e.key === "Enter") $("plate").blur();
+};
 
 function dress(index) {
   style = STYLES[index] ?? STYLES[0];
   $("drive").dataset.style = style.key;
+  view.stop();
   for (const part of ["scene", "over"]) $(part).innerHTML = style[part] ?? "";
   dial = gauge($("dial"), style, false, $("over").querySelector(".hand"));
   dial.point(shown);
+  $("drive").classList.toggle("real", style.key === "tesla" && view.start($("scene")));
+  if (style.key === "tesla") engrave();
   layout();
   if (style.key === "map") {
     atlas.start($("scene"));
@@ -818,6 +850,7 @@ function render() {
   $("card").hidden = !hit && !trip;
   $("msg").hidden = !$("card").hidden;
   $("drive").classList.toggle("clear", !hit && !trip && !a);
+  $("drive").classList.toggle("halt", engine.has && !engine.kmh); // 真的停著；沒訊號不算，隧道裡車還在開
   text("m1", a);
   text("m2", b);
   dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
@@ -845,6 +878,8 @@ function render() {
   tools(hit, state, now);
   if (hud) reflect(hit, trip, state);
   root.toggleAttribute("data-night", night);
+  view.head = engine.has ? engine.head : -1;
+  view.wake();
   atlas.update({ demo: mode === "demo", has: engine.has, lat: engine.lat, lon: engine.lon, head: engine.head, kmh: engine.kmh, points: engine.points, state: weak && state === "near" ? "weak" : state, night, target: hit, wants: (p) => engine.wants(p, now), maybe: maybe(), rough: rough(), hidden: !mode || (opened && !$("sheet").classList.contains("glide")) });
   // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
   const front = opened ? $("sheet") : hud ? $("hud") : mode ? $("drive") : $("start");
@@ -917,6 +952,10 @@ function turn(t) {
   const moving = Math.abs(goal - shown) > 0.05 || t < sweepUntil;
   if (!moving) shown = goal;
   dial.point(shown);
+  if (view.kmh !== shown) {
+    view.kmh = shown;
+    view.wake();
+  }
   frame = moving ? requestAnimationFrame(turn) : 0;
 }
 
@@ -1229,6 +1268,7 @@ function visible() {
       render();
     }
   } else if (mode) {
+    view.wake(true);
     movedAt = Date.now();
     if (mode === "gps") startGps();
     keepAwake();
@@ -1267,6 +1307,8 @@ function mark() {
   const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
   text("hov-when", w ? `${w.from ? md(w.from) + (w.to > w.from ? `–${md(w.to)}` : "") : `每週${"日一二三四五六"[w.day]}`} ${w.start}–${w.end} 時，國${w.road}${w.way}` : "");
   for (const b of document.querySelectorAll(".looks button")) b.setAttribute("aria-pressed", b.dataset.style === style.key);
+  $("plate").parentElement.hidden = style.key !== "tesla";
+  if (document.activeElement !== $("plate")) $("plate").value = plate();
   const row = document.querySelector("#start .looks"); // 選到的風格捲到中間
   const on = row.querySelector("[aria-pressed=true]");
   row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;

@@ -29,6 +29,7 @@
 @font-face { font-family: Oxanium; font-weight: 600; src: url(fonts/oxanium.woff2) format("woff2"); }
 @font-face { font-family: Anton; font-weight: 400; src: url(fonts/anton.woff2) format("woff2"); }
 @font-face { font-family: "Noto Serif Digits"; font-weight: 700; src: url(fonts/noto-serif.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed.woff2) format("woff2"); }
 @font-face { font-family: Segment; font-weight: 400; src: url(fonts/segment.woff2) format("woff2"); }
 
 /* 開始畫面和設定用的顏色，不跟著風格變 */
@@ -60,7 +61,7 @@
 [data-style=simple] { --bg: #fff; --ink: #1b171d; --soft: #625a66; --line: #d9d3dc; --needle: #c8102e; --zone: #c8102e; }
 [data-night] [data-style=simple] { --bg: #1b171d; --ink: #f7f3f8; --soft: #b3a9b8; --line: #453d49; --needle: #ff4d5e; --zone: #ff4d5e; }
 [data-style=tesla] {
-  --bg: #f1f2f4; --ink: #171a20; --soft: #5c5e62; --line: #d5d7db; --zone: #d3122a; --path: #3e6ae1; --face: #fff; --fig: 500 1em Montserrat;
+  --bg: #cfd8e6; --ink: #171a20; --soft: #3c4047; --line: #d5d7db; --zone: #d3122a; --path: #3e6ae1; --face: #fff; --fig: 500 1em Montserrat;
   --road: #e4e6ea; --lane: #a9adb4; --car: #fff; --car2: #c3c7ce; --glass: #3c4048; --glass2: #14161a; --tyre: #1c1e22; --tail: #d3122a; --plate: #d9dbdf;
 }
 [data-night] [data-style=tesla] {
@@ -209,6 +210,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=tesla] .cjk { font-weight: 500; }
 #drive:not(.wide):not(.tall)[data-style=tesla] #dial { top: 16px; height: calc(100% - 16px); } /* 小螢幕：車速往下讓開右上角的按鈕 */
 [data-style=tesla] #dial { overflow: visible; } /* 路面延伸到畫面邊緣 */
+[data-state=calm]:not([data-night]) #drive.real #dial { --line: rgb(255 255 255 / .75); }
+[data-style=tesla] #scene { background: var(--bg); }
+#drive.real #fx, #drive.real #dial .flat { display: none; } /* 實景自己會變色 */
+[data-style=tesla] #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+[data-style=tesla] #scene[data-ready] canvas { opacity: 1; }
 [data-style=tesla] #panel {
   position: relative;
   padding: calc(12 * var(--w)) calc(18 * var(--w)); border-radius: calc(20 * var(--w)); background: var(--face);
@@ -237,6 +243,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=lcd] .num, [data-style=lcd] .ghost { font-family: Segment, sans-serif; font-weight: 400; text-anchor: end; }
 [data-style=lcd] .ghost { fill: var(--off); }
 [data-style=tesla] text:not(.cjk) { font-family: Montserrat, sans-serif; font-weight: 500; }
+[data-style=tesla] text.plate:not(.cjk) { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 600; fill: #16171a; }
 [data-style=f1] text:not(.cjk) { font-family: "Saira Wide", sans-serif; font-weight: 800; }
 [data-style=scifi] text:not(.cjk) { font-family: Oxanium, sans-serif; font-weight: 600; }
 /* 換檔燈有自己的顏色，超過速限的那幾顆一樣是警示色；燈座永遠是深色，燈才看得清楚。 */
@@ -348,9 +355,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 /* 會動的每一樣都是自己一層，只動 transform 和 opacity */
 .trim { position: absolute; inset: 0; pointer-events: none; }
 .trim:empty { display: none; }
-.trim i, .party, .idle { position: absolute; }
+.trim i, .party, .idle, .show { position: absolute; }
 .trim svg, .party svg, .idle svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.party, .idle { inset: 0; }
+.party, .idle, .show { inset: 0; }
 .party, .bang, .bit { display: none; }
 [data-style=year] #scene { background: radial-gradient(circle at var(--cx) var(--cy), var(--s2), var(--s1) 42vmin, var(--bg) 88vmin); }
 #scene .fire { left: var(--x); top: var(--y); width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); opacity: 0; animation: boom var(--t) var(--wait) infinite; }
@@ -373,6 +380,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 /* 前方有測速點、還沒變黃：卡片出來了，海浪和燈籠先退場，字才看得清楚 */
 #scene :is(.sea, .lamp) { transition: opacity .4s; }
 #drive:not(.clear) #scene :is(.sea, .lamp) { opacity: 0; }
+/* 平常開車時整個畫面不動，不分心也省電；停下來 2 秒後才放煙火、飄花瓣 */
+.show { opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; }
+.halt .show { opacity: 1; visibility: visible; transition: opacity 1s 2s, visibility 0s 2s; }
+[data-state=calm] #drive[data-style=year]:not(.halt) :is(.idle *, .spark, .lamb) { animation-play-state: paused; }
 [data-style=year] #scene .cover { inset: auto 0 0; height: 7vmin; background: linear-gradient(transparent, var(--bg)); }
 #scene :is(.petal, .gift, .coin) { left: var(--x); top: -14vmin; animation: fall var(--t) var(--wait) linear infinite; }
 #scene .petal { width: calc(3.4vmin * var(--s)); height: calc(2.7vmin * var(--s)); border-radius: 90% 12% 90% 30%; background: linear-gradient(120deg, #ffd3e0, #ff7fb0); }
@@ -633,6 +644,9 @@ a { color: inherit; }
 #hud[data-state=near] { color: #ffc400; }
 #hud[data-state=over] { color: #ff4a3d; }
 #hud[data-state=over] #hud-kmh { animation: ask .9s ease-in-out infinite; }
+#plate { width: 9em; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--ctl); color: inherit; font: 600 20px "Barlow Condensed", system-ui, sans-serif; letter-spacing: .04em; text-align: center; text-transform: uppercase; -webkit-appearance: none; appearance: none; }
+#sheet .looks + .line { margin: 24px 0 0; }
+#plate::placeholder { color: var(--soft); opacity: .7; }
 .step { display: flex; align-items: center; }
 .step button { width: 48px; height: 44px; border-radius: 12px; background: var(--ctl); font-size: 26px; line-height: 1; }
 .step b { min-width: 64px; text-align: center; font-size: 20px; }
@@ -717,7 +731,8 @@ a { color: inherit; }
   </header>
   <nav id="side"></nav>
   <div id="body">
-    <section data-name="風格"><h3>風格</h3><div class="looks"></div></section>
+    <section data-name="風格"><h3>風格</h3><div class="looks"></div>
+      <div class="line" hidden><h3 id="plate-name">車牌</h3><input id="plate" aria-labelledby="plate-name" placeholder="SENTRA" maxlength="12" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div></section>
     <section data-name="車種"><h3>我的車</h3>
       <div class="pick" data-key="car"><button value="0"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M6 17H3v-4.500l3.500-1.500L10 6h9.500l5 5 4.500 1.500V17h-3M12.500 17h7M15 6.500V11M7 11h17"/><circle cx="9.250" cy="17.500" r="2.750"/><circle cx="22.750" cy="17.500" r="2.750"/></svg>小客車</button><button value="1"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M10 17.500h8.500c0-4 1.500-6 4.500-6.500L21 4.500h-3.500M23 11l1.800 3.800M4 14.500c0-3 2-4.500 5-4.500h6.500v4c0 1.500.8 3.500 3 3.500M7.500 10V7.500h6"/><circle cx="7" cy="17.500" r="3"/><circle cx="25.500" cy="17.500" r="3"/></svg>機車</button><button value="2"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><circle cx="6.500" cy="16.500" r="4.250"/><circle cx="25.500" cy="16.500" r="4.250"/><path d="M6.500 16.500l5-4.500h9M25.500 16.500L21.500 7.500l-3.500-1.500M2.500 8.500l6 .5 3 2.500M11.500 9.500c2-2.800 5.500-3.300 10-2l2 4.500-4 4.500h-6l-2-4.500"/></svg>重機</button><button value="3"><svg class="icon" viewBox="0 0 32 24" aria-hidden="true"><path d="M16 3.500l11 5.250-11 5.250L5 8.750ZM5 13l11 5.250L27 13M5 17.250l11 5.250 11-5.250"/></svg>全車種</button></div>
     </section>
@@ -769,7 +784,8 @@ a { color: inherit; }
     <p>聽不到聲音，先關 iPhone 靜音模式。</p>
     <p>車速和區間平均來自 GPS，僅供參考。速限以現場標誌為準，停車再操作。</p>
     <p>資料：政府開放資料（政府資料開放授權條款第 1 版）、機關公告、新聞和取得授權的民間資料，<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。道路和部分測速點 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL）。語音：微軟曉臻。</p>
-    <p>字型：<a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>、<a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>、<a href="fonts/OFL-NotoSerif.txt" target="_blank">Noto Serif</a>（SIL OFL 1.1）</p>
+    <p>特斯拉風格的車和風景：<a href="tesla/LICENSE.txt" target="_blank">ddiaz-design（CC BY-NC-SA 4.0）、Poly Haven</a></p>
+    <p>字型：<a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>、<a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>、<a href="fonts/OFL-NotoSerif.txt" target="_blank">Noto Serif</a>、<a href="fonts/OFL-BarlowCondensed.txt" target="_blank">Barlow Condensed</a>（SIL OFL 1.1）</p>
     </div>
     </section>
   </div>

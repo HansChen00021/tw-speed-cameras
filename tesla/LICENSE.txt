@@ -1,0 +1,14 @@
+特斯拉風格的圖
+
+車（day.webp、night.webp、glow.webp、sweep.webp）
+  由 ddiaz-design 的 3D 模型「2020 Nissan Sentra Sylphy」算圖而成。
+  改過的地方：白色車身、黑色車頂、深色內裝，車尾的字換成 SENTRA，車牌換成台灣式樣。
+  https://sketchfab.com/3d-models/2020-nissan-sentra-sylphy-74de3cda4e0c4d3eb493ea1ebc7c72e4
+  CC BY-NC-SA 4.0：https://creativecommons.org/licenses/by-nc-sa/4.0/
+  這 4 張圖也用同一個授權：要標示作者、不能營利、改作要用同樣的授權。
+  Nissan、Sentra 是日產汽車的商標，這個網頁跟日產汽車無關。
+
+天空、遠山、路樹和路面（sky.webp、trees.webp、tile.webp）
+  用 Poly Haven 的素材做成：champagne_castle_1、island_tree_01、island_tree_02、tree_small_02、
+  shrub_01～04、asphalt_02、leafy_grass
+  https://polyhaven.com/  CC0

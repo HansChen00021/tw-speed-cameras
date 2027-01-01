@@ -1,5 +1,7 @@
 // 錶盤的各種風格。這裡只管畫；車速、速限和顏色狀態由 app.js 給。
 
+import { SKYLINE } from "./drive.js";
+
 export const MAX = 140;
 const STEP = 5;
 const CELLS = MAX / STEP;
@@ -101,55 +103,34 @@ const simple = {
 };
 
 // 特斯拉：車機螢幕的樣子。上面是車速，下面從車後看出去，前方有測速點時，速限牌從遠處靠過來。
-const HORIZON = 196; // 路面消失點的高度
-const spot = (x, z) => { // 路面上的一點：往右幾公尺、往前幾公尺
-  const k = 12 / (z + 12);
-  return `${round(200 + x * 74 * k)} ${round(HORIZON + 204 * k)}`;
-};
-const strip = (x, w, z1, z2) => `M${spot(x - w, z1)}L${spot(x - w, z2)}L${spot(x + w, z2)}L${spot(x + w, z1)}Z`;
-
 const tesla = {
   name: "特斯拉",
   view: "0 0 400 400",
+  // 平常看 drive.js 即時畫的實景；風格按鈕和畫不出實景的手機，看這裡的一張圖
   draw(id) {
-    const fade = (name, stops, x2 = 0) => `<linearGradient id="${id}${name}" x1="0" y1="0" x2="${x2}" y2="${1 - x2}">${stops.map(([at, color, o]) =>
-      `<stop offset="${at}" style="stop-color:var(--${color});stop-opacity:${o}"/>`).join("")}</linearGradient>`;
-    const dashes = Array.from({ length: 9 }, (_, i) => strip(-1.8, 0.07, i * 10 + 1, i * 10 + 6) + strip(1.8, 0.07, i * 10 + 1, i * 10 + 6)).join("");
-    const car = `<g transform="translate(200 382)">
-      <ellipse cx="0" cy="-3" rx="80" ry="13" fill="url(#${id}s)"/>
-      <path d="M-62-26H-42V0Q-42 5-47 5H-56Q-62 5-62-1ZM62-26H42V0Q42 5 47 5H56Q62 5 62-1Z" fill="var(--tyre)"/>
-      <path d="M-60-68Q-70-71-71-65Q-71-60-62-60ZM60-68Q70-71 71-65Q71-60 62-60Z" fill="var(--car2)"/>
-      <path d="M-34-101Q0-109 34-101C44-90 53-73 58-57C64-50 67-41 67-30V-15Q67-6 58-6H-58Q-67-6-67-15V-30C-67-41-64-50-58-57C-53-73-44-90-34-101Z" fill="url(#${id}b)"/>
-      <path d="M-30-97Q0-103 30-97C38-87 45-73 49-60Q0-54-49-60C-45-73-38-87-30-97Z" fill="url(#${id}g)"/>
-      <path d="M-57-53Q0-46 57-53L55-49Q0-42-55-49Z" fill="#fff" opacity=".55"/>
-      <path d="M-65-40C-57-45-43-45-31-42L-34-35C-45-37-55-36-62-31ZM65-40C57-45 43-45 31-42L34-35C45-37 55-36 62-31Z" fill="var(--tail)"/>
-      <path d="M-31-42L-34-35H34L31-42Z" fill="var(--car2)" opacity=".5"/>
-      <rect x="-17" y="-32" width="34" height="11" rx="2" fill="var(--plate)"/>
-      <path d="M-52-14H52L46-3H-46Z" fill="var(--tyre)"/></g>`;
-    return `<defs>${fade("r", [[0, "road", 0], [0.35, "road", 1], [0.8, "road", 1], [1, "road", 0]])}${fade("p", [[0, "path", 0], [0.25, "path", 0.5], [0.85, "path", 0.9], [1, "path", 0]])}
-        ${fade("l", [[0, "lane", 0], [0.2, "lane", 1], [0.85, "lane", 1], [1, "lane", 0]])}${fade("b", [[0, "car", 1], [0.55, "car", 1], [1, "car2", 1]])}${fade("g", [[0, "glass2", 1], [1, "glass", 1]])}
-        <radialGradient id="${id}s"><stop offset=".5" stop-opacity=".42"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>
-      <text class="num" x="200" y="122" font-size="156"></text>
-      <text class="cjk" x="200" y="153" font-size="19">km/h</text>
-      <path d="M62 173H338" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+    const road = (x, w) => `M${200 + x * 4} ${SKYLINE}L${200 + (x - w) * 186} 400H${200 + (x + w) * 186}Z`;
+    return `<defs><linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--road);stop-opacity:0"/><stop offset=".3" style="stop-color:var(--road)"/></linearGradient></defs>
+      <g class="flat"><path d="M-400 ${SKYLINE}H800V460H-400Z" fill="url(#${id}r)"/><path d="${road(-0.9, 0.035)}${road(0.9, 0.035)}" fill="var(--lane)"/>
+        <image href="tesla/day.webp" x="40" y="${SKYLINE + 34}" width="320" height="210"/><text class="plate" x="200" y="348.700" font-size="10"></text></g>
+      <text class="num" x="200" y="110" font-size="146"></text>
+      <text class="cjk" x="200" y="135" font-size="19">km/h</text>
+      <path d="M62 152H338" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
       <path class="zone" fill="none" stroke="var(--zone)" stroke-width="5" stroke-linecap="round" opacity=".5"/>
-      <path class="run" pathLength="1" d="M62 173H338" stroke="var(--path)" stroke-width="5" stroke-linecap="round"/>
-      <path class="bug" d="M0 163V183" stroke="var(--zone)" stroke-width="5" stroke-linecap="round"/>
-      <path d="${strip(0, 14, 0, 200)}" fill="url(#${id}r)"/>
-      <path d="${dashes}${strip(-5.4, 0.08, 0, 160)}${strip(5.4, 0.08, 0, 160)}" fill="url(#${id}l)"/>
-      <path d="${strip(0, 0.62, 0, 130)}" fill="url(#${id}p)"/>
-      <g class="post"><path d="M0 0V-84" stroke="var(--soft)" stroke-width="6"/>
-        <circle cx="0" cy="-112" r="42" fill="#fff"/><circle cx="0" cy="-112" r="34" fill="#fff" stroke="#c8102e" stroke-width="9"/>
-        <text x="0" y="-98" font-size="38" style="fill:#171a20"></text></g>
-      ${car}`;
+      <path class="run" pathLength="1" d="M62 152H338" stroke="var(--path)" stroke-width="5" stroke-linecap="round"/>
+      <path class="bug" d="M0 142V162" stroke="var(--zone)" stroke-width="5" stroke-linecap="round"/>
+      <g class="post"><path d="M0 0V-150" stroke="#70757c" stroke-width="7"/><path d="M-1.500 0V-150" stroke="#c3c8cf" stroke-width="2"/>
+        <rect x="-21" y="-186" width="42" height="30" rx="4" fill="#e9ecef"/><rect x="-21" y="-164" width="42" height="8" rx="3" fill="#b4b9c0"/><circle cx="0" cy="-173" r="9" fill="#15181c"/><circle cx="-2.500" cy="-175.500" r="2.500" fill="#8fb4d8"/>
+        <circle cx="0" cy="-106" r="43" fill="#fff"/><circle cx="0" cy="-106" r="35" fill="#fff" stroke="#c8102e" stroke-width="10"/>
+        <text x="0" y="-92" font-size="38" style="fill:#171a20"></text></g>`;
   },
-  // 照真的比例，遠處會小到看不見，所以放大一點
+  // 立在右邊護欄外。照真的比例，遠處會小到看不見，所以放大一點
   post(metres) {
     const k = 260 / (260 + metres);
-    return `translate(${round(206 + 142 * k)} ${round(HORIZON + 8 + 168 * k)}) scale(${round(0.9 * k)})`;
+    const y = 10 + 95 * k;
+    return `translate(${round(200 + 1.75 * y)} ${round(SKYLINE + y)}) scale(${round(0.8 * k)})`;
   },
   zone(limit) {
-    return `M${this.x(limit)} 173H338`;
+    return `M${this.x(limit)} 152H338`;
   },
   bug(limit) {
     return `translate(${this.x(limit)} 0)`;
@@ -295,8 +276,8 @@ const SCENE = (() => {
   const sky = [["24%", "20vmin", 34, 20, "#ff7fb0", "#ffd24a", "16%"], ["70%", "16vmin", 46, 26, "#ffc53d", "#ff7a4d", "83%"], ["47%", "34vmin", 28, 16, "#5fe3d0", "#ff7fb0", "24%"], ["86%", "40vmin", 26, 16, "#9fb0ff", "#ffd24a", "76%"], ["10%", "44vmin", 24, 14, "#ffb35c", "#5fe3d0", "7%"]];
   const big = [["14%", "22%", 62, 26, "var(--p1)", "var(--p2)"], ["84%", "24%", 66, 28, "var(--p2)", "var(--p3)"], ["50%", "13%", 46, 22, "var(--p3)", "var(--p1)"], ["6%", "52%", 50, 22, "var(--p2)", "var(--p1)"], ["94%", "50%", 52, 24, "var(--p1)", "var(--p3)"]];
   const fall = (r, lo, hi) => `--x:${round(r(1) * 104 - 2)}%;--t:${round(lo + r(2) * (hi - lo))}s;--wait:${round(-r(3) * hi)}s;--s:${round(0.7 + r(4) * 0.6)};--dx:${round(r(5) * 40 - 20)}vmin;--r:${round(360 + r(6) * 720)}deg`;
-  return `<div class="idle">${sky.map((f, i) => fire(i, f, 4.5, -i * 1.9)).join("")}<i class="lamp l1">${lamp}</i><i class="lamp l2">${lamp}</i>
-      <i class="sea back"><b>${sea.repeat(5)}</b></i><i class="sea"><b>${sea.repeat(5)}</b></i><i class="cover"></i>${many(12, "petal", (i, r) => fall(r, 7, 12))}</div>
+  return `<div class="idle"><div class="show">${sky.map((f, i) => fire(i, f, 4.5, -i * 1.9)).join("")}</div><i class="lamp l1">${lamp}</i><i class="lamp l2">${lamp}</i>
+      <i class="sea back"><b>${sea.repeat(5)}</b></i><i class="sea"><b>${sea.repeat(5)}</b></i><i class="cover"></i><div class="show">${many(12, "petal", (i, r) => fall(r, 7, 12))}</div></div>
     <div class="party">${big.map((f, i) => fire(i, f, 2.4, -i * 0.97)).join("")}${many(9, "gift", (i, r) => fall(r, 2.2, 3.8))}${many(12, "coin", (i, r) => fall(r, 1.8, 3.4))}</div>`;
 })();
 

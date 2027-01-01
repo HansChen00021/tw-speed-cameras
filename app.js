@@ -856,6 +856,7 @@ function render() {
   dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
   dial.limit(zone);
   dial.ahead(hit && !hit.p.spot ? hit.d : -1, $("limit").textContent);
+  view.ahead(hit && !hit.p.spot && !hit.inside ? hit.p : null, hit?.d, $("limit").textContent);
   signal();
   const sleepy = mode === "gps" ? wakeNote(now) : "";
   const mute = muted(now);

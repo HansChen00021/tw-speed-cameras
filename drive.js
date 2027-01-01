@@ -4,6 +4,7 @@
 export const SKYLINE = 214; // 地平線在錶盤的哪個高度
 const FILES = ["sky", "trees", "tile", "day", "night", "glow", "sweep"];
 const PLATE = [438, 274, 84, 36]; // 空白車牌在車子圖上的位置；路燈掃光的 24 張小一半
+const CAR = 9.5; // 攝影機到車上手機的距離
 const LOOP = 120; // 公尺；路上每樣東西的間隔都能整除它，里程就不會越加越大
 
 const VERT = `#version 300 es
@@ -14,7 +15,8 @@ precision highp float;
 uniform vec2 R; uniform vec3 C; // 畫面大小；地平線中心的位置和一格幾點
 uniform float T, V, N, Q, Y, B, J, W; // 里程、秒速、夜晚、路的彎度、轉過的角度、煞車、晃動、時間
 uniform vec3 near, over, weak; // x：多強
-uniform sampler2D sky, trees, tile, day, night, glow, sweep;
+uniform vec3 P; // 測速桿：離攝影機幾公尺、放大幾倍、多明顯
+uniform sampler2D sky, trees, tile, day, night, glow, sweep, board;
 out vec4 o;
 const float F = 540., H = 2.67, SHUT = .016;
 const vec3 LAMP = vec3(1., .78, .5);
@@ -80,6 +82,15 @@ void main() {
     leaf = mix(leaf, haze * t.a, 1. - exp(-z / mix(330., 200., N)));
     float a = t.a * (1. - smoothstep(350., 800., z)); col = col * (1. - a) + leaf * (a / max(t.a, .01)); solid = max(solid, a * .7);
   }
+  // ---- 測速桿：立在右邊護欄外，跟馬路同一個鏡頭、同一個里程、同一個彎 ----
+  if (P.z > 0.) {
+    float k = F / P.x, g = k * P.y; vec2 d = (p - vec2(5.7 * k + Q * min(P.x, 260.) * F, H * k)) / g, uv = vec2(d.x / 2.12 + .5, 1. + d.y / 4.42);
+    if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
+      vec4 t = textureLod(board, uv, max(0., log2(90.5 * e / g) - .4)) * P.z; float fog = 1. - exp(-P.x / 500.);
+      t.rgb = mix(t.rgb * mix(1., .5 + .45 * exp(-P.x / 160.), N), haze * t.a, fog * .5);
+      col = col * (1. - t.a) + t.rgb; mine = max(mine, t.a);
+    }
+  }
   // ---- 左邊水泥護欄，右邊鋼板護欄 ----
   { float z = wall(-m, -Q, 6.6), y = H - p.y * z / F, s = z + T, ds = z * z / (F * 6.6) * e + V * SHUT;
     if (z < 900. && y > 0. && y < 1.1) {
@@ -92,7 +103,7 @@ void main() {
       float v = (y - .44) / .34, rail = band(y, .44, .78, ey), post = band(y, 0., .7, ey) * dash(s, 2., .13, ds) * (1. - rail), eye = band(y, .8, .9, ey) * dash(s, 8., .1, ds);
       float curve = .5 + .5 * sin(v * 12.566 - .9); vec3 b = mix(vec3(.5, .53, .56), vec3(.93, .95, .97), curve * smoothstep(.0, .2, v)) * (1. - dash(s, 4., .05, ds) * .4); b = mix(b, vec3(.42, .44, .46), post * (1. - rail));
       float rel = mod(z - zl + 20., 40.) - 20.; b = mix(b, b * (vec3(.05, .065, .1) + LAMP * .75 * exp(-rel * rel / 70.) + vec3(.9, .95, 1.) * .35 * exp(-pow((z - 24.) / 14., 2.))), N);
-      float a = max(rail, post); col = mix(col, mix(b, haze, 1. - exp(-z / 260.)), a); col += N * eye * vec3(2.2, 1.2, .2) * exp(-z / 80.); solid = max(solid, a * (1. - smoothstep(60., 400., z))); } }
+      float a = max(rail, post); col = mix(col, mix(b, haze, 1. - exp(-z / 260.)), a); col += N * eye * vec3(2.2, 1.2, .2) * exp(-z / 80.); solid = max(solid, a * (1. - smoothstep(60., 400., z))); mine *= 1. - a; } }
   // ---- 路燈 ----
   for (int i = 5; i >= 0; i--) {
     float z = zl + 40. * float(i) - 20.; if (z < 3.) continue;
@@ -111,7 +122,7 @@ void main() {
     float s0 = texture(sweep, (vec2(mod(f0, 6.), floor(f0 / 6.)) + q) / vec2(6., 4.)).r, s1 = texture(sweep, (vec2(mod(f1, 6.), floor(f1 / 6.)) + q) / vec2(6., 4.)).r, sw = mix(s0, s1, f - f0);
     vec3 paint = body.rgb * (1. - (1. - N) * .07 * (.5 + .5 * sin((T + 3.) * .314)) * g.g) + LAMP * sw * g.g * N * .85;
     float edge = smoothstep(0., .03, uv.x) * smoothstep(1., .97, uv.x) * smoothstep(1., .94, uv.y); // 影子到圖邊慢慢淡掉
-    float al = body.a * mix(edge, 1., g.g); col = col * (1. - al) + paint * mix(edge, 1., g.g) + vec3(1., .1, .09) * g.r * B * edge; mine = smoothstep(.3, .9, g.g) * body.a;
+    float al = body.a * mix(edge, 1., g.g); col = col * (1. - al) + paint * mix(edge, 1., g.g) + vec3(1., .1, .09) * g.r * B * edge; mine = max(mine * (1. - al), smoothstep(.3, .9, g.g) * body.a);
   }
   // ---- 提醒時整個畫面染色，車子留著原色 ----
   float lum = dot(col, vec3(.3, .55, .15)), keep = mix(mix(.92, .7, solid), .14, mine);
@@ -128,6 +139,7 @@ export class Drive {
   kmh = 0;
   head = -1; // 車頭方向，-1 是還不知道
   plate = ""; // 車牌上的字
+  #post = { p: null, d: 0, to: 0, raw: 0, show: 0, on: false, sign: "" }; // 前面的測速桿離車子幾公尺
   #s = { travel: 0, v: 0, night: -1, near: 0, over: 0, weak: 0, brake: 0, bend: 0, yaw: 0, turn: 0, cx: 0, cy: 0 };
 
   /** 這台手機畫不出來就回傳 false，改看簡單的版本。 */
@@ -140,6 +152,7 @@ export class Drive {
     box.replaceChildren(canvas);
     Object.assign(this, { on: true, box, canvas, gl, ready: false, ratio: Math.min(devicePixelRatio || 1, 2), slow: 0, last: 0 });
     this.#s.night = -1;
+    this.#post.p = null;
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       if (this.gl === gl) this.ready = false; // 換風格時關掉的舊畫面不算
@@ -176,7 +189,7 @@ export class Drive {
     gl.enableVertexAttribArray(0);
     gl.bindAttribLocation(program, 0, "a");
     gl.vertexAttribPointer(gl.getAttribLocation(program, "a"), 2, gl.FLOAT, false, 0, 0);
-    this.at = Object.fromEntries(["R", "C", "T", "V", "N", "Q", "Y", "B", "J", "W", "near", "over", "weak"].map((n) => [n, gl.getUniformLocation(program, n)]));
+    this.at = Object.fromEntries(["R", "C", "T", "V", "N", "Q", "Y", "B", "J", "W", "P", "near", "over", "weak"].map((n) => [n, gl.getUniformLocation(program, n)]));
     const wide = gl.getExtension("EXT_texture_filter_anisotropic");
     const blank = []; // 每張圖上空白的車牌，改字時從這裡重畫
     await Promise.all(FILES.map(async (name, i) => {
@@ -205,12 +218,69 @@ export class Drive {
       }
     }));
     if (this.gl !== gl || !this.on || gl.isContextLost()) return;
+    gl.activeTexture(gl.TEXTURE0 + FILES.length);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(gl.getUniformLocation(program, "board"), FILES.length);
+    this.#board();
     this.blank = blank;
     this.ready = true;
     await this.letter();
     if (this.gl !== gl || !this.ready) return;
     this.box.dataset.ready = "";
     this.wake(true);
+  }
+
+  /** 前面的測速桿。GPS 一秒才一筆，中間跟著馬路的里程往前推。 */
+  ahead(p, d, sign) {
+    const q = this.#post;
+    q.on = !!p && p === q.p;
+    if (!p || (!q.on && q.p && q.show > 0 && q.d < 60)) return; // 上一支還在旁邊，先讓它開過去
+    if (!q.on) Object.assign(q, { p, d, to: d, raw: d, show: 0, on: true });
+    if (d !== q.raw) q.raw = q.to = d;
+    if (sign === q.sign) return;
+    q.sign = sign;
+    this.#board();
+  }
+
+  /** 測速桿的圖：相機、限速牌和桿子。 */
+  #board() {
+    const { gl } = this;
+    if (!this.on || gl.isContextLost()) return;
+    const c = Object.assign(document.createElement("canvas"), { width: 192, height: 400 });
+    const pen = c.getContext("2d");
+    pen.setTransform(2, 0, 0, 2, 96, 400); // 桿子底部是原點
+    const box = (color, x, y, w, h, r = 0) => {
+      pen.fillStyle = color;
+      pen.beginPath();
+      r ? pen.roundRect(x, y, w, h, r) : pen.rect(x, y, w, h);
+      pen.fill();
+    };
+    const dot = (color, x, y, r) => {
+      pen.fillStyle = color;
+      pen.beginPath();
+      pen.arc(x, y, r, 0, 7);
+      pen.fill();
+    };
+    box("#70757c", -3.5, -152, 7, 152);
+    box("#c3c8cf", -2.5, -152, 2, 152);
+    box("#e9ecef", -22, -190, 44, 32, 4);
+    box("#b4b9c0", -22, -166, 44, 8, 3);
+    dot("#15181c", 0, -176, 9.5);
+    dot("#8fb4d8", -2.5, -178.5, 2.5);
+    dot("#fff", 0, -108, 45);
+    dot("#c8102e", 0, -108, 42);
+    dot("#fff", 0, -108, 31);
+    pen.fillStyle = "#171a20";
+    pen.font = '500 40px Montserrat, sans-serif';
+    pen.textAlign = "center";
+    pen.translate(0, -94);
+    pen.scale(Math.min(1, 52 / pen.measureText(this.#post.sign).width), 1);
+    pen.fillText(this.#post.sign, 0, 0);
+    gl.activeTexture(gl.TEXTURE0 + FILES.length);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
   }
 
   /** 把字印到車牌上：白天、夜晚和路燈掃過的每一張都要。 */
@@ -245,7 +315,7 @@ export class Drive {
   wake(force = false) {
     if (!this.on || !this.ready || document.hidden) return;
     const { state, night, weak } = document.documentElement.dataset;
-    const now = [state, night, weak, document.getElementById("drive").className, innerWidth, innerHeight, this.head, this.kmh].join();
+    const now = [state, night, weak, document.getElementById("drive").className, innerWidth, innerHeight, this.head, this.kmh, this.#post.raw, this.#post.on].join();
     if (now === this.seen && !force) return;
     this.seen = now;
     this.until = performance.now() + 500; // 錶盤可能正要移動
@@ -289,7 +359,19 @@ export class Drive {
       want = Math.max(-0.006, Math.min(0.006, ((step / dt) * Math.PI) / 180 / Math.max(s.v, 8) / 2));
     }
     busy = go("bend", Math.abs(want) < 0.00004 ? 0 : want, 0.8) && Math.abs(s.bend) > 1e-5 || busy;
-    if (!calm.matches) s.travel = (s.travel + s.v * dt) % LOOP;
+    const step = calm.matches ? 0 : s.v * dt;
+    s.travel = (s.travel + step) % LOOP;
+    const q = this.#post;
+    if (q.p) {
+      q.to -= step;
+      q.d -= step;
+      const off = q.to - q.d;
+      if (q.on) q.d = calm.matches || Math.abs(off) > 150 || Math.abs(off) < 0.2 ? q.to : ease(q.d, q.to, dt, q.d < 80 ? 4 : 1.5); // 快到時少修正，桿子才像釘在路邊
+      const want = q.on || (q.d < 60 && s.v > 0) ? Math.max(0, Math.min(1, (650 - q.d) / 150)) : 0;
+      q.show = Math.abs(want - q.show) < 0.01 ? want : ease(q.show, want, dt, 0.3);
+      busy = q.show !== want || (q.on && q.d !== q.to) || busy;
+      if (q.d + CAR < 3 || (!q.on && !q.show)) Object.assign(q, { p: null, show: 0 });
+    }
     this.#draw(now, dt, first);
     // 手機畫不動就降一點解析度
     if (gap > 24 && gap < 200) this.slow++;
@@ -322,6 +404,9 @@ export class Drive {
     const shake = calm.matches ? 0 : Math.min(s.v / 30, 1.2) * (Math.sin(now * 0.021) * 0.22 + Math.sin(now * 0.0137 + 1) * 0.3);
     for (const [name, value] of [["T", s.travel], ["V", calm.matches ? 0 : s.v], ["N", s.night], ["Q", s.bend], ["Y", s.yaw], ["B", s.brake], ["J", shake], ["W", (now / 1000) % 1000]]) gl.uniform1f(at[name], value);
     for (const name of ["near", "over", "weak"]) gl.uniform3f(at[name], s[name], 0, 0);
+    const { d, show } = this.#post;
+    const z = Math.max(3, d + CAR);
+    gl.uniform3f(at.P, z, Math.hypot(1, z / 105), show); // 遠的放大一點才看得到
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

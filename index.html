@@ -212,7 +212,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-style=tesla] #dial { overflow: visible; } /* 路面延伸到畫面邊緣 */
 [data-state=calm]:not([data-night]) #drive.real #dial { --line: rgb(255 255 255 / .75); }
 [data-style=tesla] #scene { background: var(--bg); }
-#drive.real #fx, #drive.real #dial .flat { display: none; } /* 實景自己會變色 */
+#drive.real #fx, #drive.real #dial .flat, #drive.real #dial .post { display: none; } /* 實景自己會變色 */
 [data-style=tesla] #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
 [data-style=tesla] #scene[data-ready] canvas { opacity: 1; }
 [data-style=tesla] #panel {

@@ -82,7 +82,7 @@
 | --- | ---: |
 | [臺南市環保局 聲音照相執法點位](https://data.gov.tw/dataset/156743) | 268 |
 | [臺中市開放資料舊版（kao273183 備份）](https://github.com/kao273183/taiwan-speed-cameras) | 124 |
-| [交通部智慧道路設施平臺](https://digiroad.transportdata.tw/api/v1/Digiroad/Facility/TrafficEnforcementCamera) | 62 |
+| [交通部智慧道路設施平臺](https://digiroad.transportdata.tw/api/v1/Digiroad/Facility/TrafficEnforcementCamera) | 56 |
 | [舊版官方清單（GitHub 備份）](https://github.com/kao273183/taiwan-speed-cameras) | 48 |
 | [環保局聲音照相公告（GitHub 整理）](https://github.com/kousakiyui/tw-speed-cameras-data) | 44 |
 | [臺南市環保局 聲音照相執法點位＋人工核對](https://data.gov.tw/dataset/156743) | 22 |

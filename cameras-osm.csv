@@ -163,14 +163,11 @@
 臺東縣,太麻里鄉,（只有座標）,,,120.994484,22.587589,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6792983854,低,民眾社群,未確認
 臺東縣,太麻里鄉,（只有座標）,,,121.012422,22.626049,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6792983875,低,民眾社群,未確認
 臺東縣,太麻里鄉,（只有座標）,,,120.944951,22.462409,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6793154509,低,民眾社群,未確認
-臺東縣,臺東市,中山路與更生路 紅燈,,,121.151012,22.75562,,,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/7786140685 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
-臺東縣,臺東市,中興路與傳廣路 紅燈,,,121.143677,22.7679,,,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6792010897 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
-臺東縣,臺東市,中興路與利嘉路 紅燈,,,121.084107,22.774217,,,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6792007513 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
 臺東縣,臺東市,台11線163.5K附近️，臨海路與大同路口,,,121.156926,22.750715,,60,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6797710678 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.117578,22.727048,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/2489730102,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.057231,22.744531,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6792801922,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.0497,22.716503,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6792819404,低,民眾社群,未確認
-臺東縣,臺東市,（只有座標）,,,121.136079,22.768055,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6797012769,低,民眾社群,未確認
+臺東縣,臺東市,（只有座標）,,,121.136079,22.768055,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6797012769,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.151833,22.756933,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/7786570880,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.132912,22.780429,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9641150753,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.105992,22.792668,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9647885628,低,民眾社群,未確認
@@ -208,7 +205,7 @@
 苗栗縣,通霄鎮,（只有座標）,,,120.720308,24.514608,,110,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/4547819447,中,民眾社群,已確認
 苗栗縣,造橋鄉,（只有座標）,,,120.846124,24.622175,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6875482865,低,民眾社群,未確認
 苗栗縣,銅鑼鄉,（只有座標）,,,120.782607,24.49247,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9166856349,低,民眾社群,未確認
-苗栗縣,頭份市,（只有座標）,,,120.882189,24.663223,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9025758355,低,民眾社群,未確認
+苗栗縣,頭份市,（只有座標）,,,120.882189,24.663223,,70,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9025758355,低,民眾社群,未確認
 苗栗縣,頭份市,（只有座標）,,,120.882884,24.660675,,,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/9166921547,低,民眾社群,未確認
 苗栗縣,頭屋鄉,（只有座標）,,,120.848981,24.567082,,100,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/315826756,中,民眾社群,已確認
 雲林縣,土庫鎮,（只有座標）,,,120.393607,23.671724,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/14146043161,高,民眾社群,已確認
@@ -281,3 +278,6 @@
 新北市,汐止區,汐止區大同路1段與樟樹二路口(往汐止),,,121.639962,25.060019,西南向東北,,闖紅燈,,闖紅燈,新北市警察局 固定式照相設備設置地點（2025-02-05）,https://www.traffic.police.ntpc.gov.tw/dl-35520-5a17d984-5553-45da-9370-8b55b20f3b74.html,低,官方公告,未確認
 新北市,瑞芳區,瑞芳區中山路與東和街口(往南),,,121.803988,25.106196,西向東,,闖紅燈,,闖紅燈,新北市警察局 固定式照相設備設置地點（2025-02-05）,https://www.traffic.police.ntpc.gov.tw/dl-35520-5a17d984-5553-45da-9370-8b55b20f3b74.html,低,官方公告,未確認
 新北市,石門區,石門區臺2線27.9公里與石門國中前（往金山）,,,121.56424,25.291,西向東,,闖紅燈,,闖紅燈,新北市警察局 固定式照相設備設置地點（2025-02-05）,https://www.traffic.police.ntpc.gov.tw/dl-35520-5a17d984-5553-45da-9370-8b55b20f3b74.html,低,官方公告,未確認
+臺東縣,臺東市,中山路與更生路 紅燈,,,121.151012,22.75562,,,闖紅燈,,闖紅燈,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/7786140685 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
+臺東縣,臺東市,中興路與傳廣路 紅燈,,,121.143677,22.7679,,,闖紅燈,,闖紅燈,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6792010897 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認
+臺東縣,臺東市,中興路與利嘉路 紅燈,,,121.084107,22.774217,,,闖紅燈,,闖紅燈,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/6792007513 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,未確認

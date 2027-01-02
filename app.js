@@ -1079,6 +1079,7 @@ function render() {
   text("top", mode === "demo" ? "示範" : "");
   text("clock", new Date(now).toTimeString().slice(0, 5));
   text("ready", saved.length ? `${comma(count.sure)} 個測速點 · ${day(dataAt)}` : dataLabel());
+  text("data-now", loading ? "更新中" : stale && saved.length ? "該更新了" : saved.length ? `${comma(count.sure)} 個` : "");
   text("data", loading ? "更新中" : [saved.length ? `${comma(count.sure)} 個 · ${when(dataAt)}` : dataLabel(), note, saved.length && now - dataAt > OLD ? "太舊了" : ""].filter(Boolean).join("，"));
   text("awake", sleepy && `螢幕會自己關，${sleepy}`);
 
@@ -1682,6 +1683,7 @@ function mark() {
   text("red-when", lights.good < NEED ? `臺北市，對時 ${lights.good}/${NEED}` : "臺北市");
   $("live").setAttribute("aria-checked", live());
   text("live-when", liveDone === today() || asked() >= DAY ? "今天的次數用完了" : liveAt ? `${new Date(liveAt).toTimeString().slice(0, 5)} 更新` : "上國道才更新");
+  text("what-now", document.querySelector(`.pick[data-key=car] button[value="${car()}"]`)?.textContent.trim() ?? "");
   $("weak").setAttribute("aria-checked", maybe());
   $("rough").setAttribute("aria-checked", rough());
   $("quiet").setAttribute("aria-checked", quiet());
@@ -1712,12 +1714,9 @@ let drag = null;
 function peek() {
   if (!$("sheet").hidden) return;
   mark();
-  unfold("more", "rest", false);
-  unfold("help", "guide", false);
   text("demo", mode === "demo" ? "GPS" : "示範");
   $("sheet").hidden = false;
-  $("body").scrollTop = 0;
-  where();
+  leaf("main");
 }
 
 /** 把設定頁移到定位：x 是離完全打開還差多少，0 是全開。 */
@@ -1751,6 +1750,7 @@ function closeSheet() {
 
 for (const page of [$("drive"), $("sheet")]) {
   page.addEventListener("pointerdown", (e) => {
+    if (e.target.closest?.("#sheet .looks")) return; // 風格那一排自己會左右滑
     if (e.isPrimary && e.button === 0) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, on: false };
   });
   page.addEventListener("pointermove", (e) => {
@@ -1762,6 +1762,11 @@ for (const page of [$("drive"), $("sheet")]) {
       // 只認橫向，而且要往有頁面的那一邊；直的留給捲動。
       if (Math.abs(dx) < Math.abs(dy) * 1.3 || (opened ? dx > 0 : dx < 0)) {
         drag = null;
+        if (opened && dx > Math.abs(dy) * 1.3 && !$("back").hidden && innerWidth < 640) { // 點進去的那幾頁，往右滑是返回
+          leaf("main", -1);
+          addEventListener("click", stopClick, { capture: true, once: true });
+          setTimeout(() => removeEventListener("click", stopClick, { capture: true }), 400);
+        }
         return;
       }
       drag.on = true;
@@ -1916,12 +1921,6 @@ for (const box of document.querySelectorAll(".pick")) {
   };
 }
 
-function unfold(id, box, open) {
-  $(id).setAttribute("aria-expanded", open);
-  $(box).hidden = !open;
-}
-for (const [id, box] of [["more", "rest"], ["help", "guide"]]) $(id).onclick = () => unfold(id, box, $(box).hidden);
-
 for (const id of ["mobile", ...Object.keys(KINDS)]) {
   $(id).onclick = () => {
     store.set(keep(id), wants(id) ? 0 : 1);
@@ -2005,24 +2004,37 @@ $("project").onclick = () => {
 };
 $("hud").onclick = () => project(false);
 
-// 橫式的左邊分類：點了捲到那一段，捲動時標出現在看的是哪一段。
-const parts = [...$("body").children];
-for (const part of parts) {
+// 設定分成幾頁：直式從第一頁點進去，橫式左邊就有分類。
+const leaves = [...$("body").children];
+for (const page of leaves) {
   const b = document.createElement("button");
-  b.append(part.dataset.name);
-  b.onclick = () => {
-    $("body").scrollTop = part.offsetTop;
-    where(part);
-  };
+  b.append(page.dataset.name);
+  b.onclick = () => leaf(page.dataset.leaf);
   $("side").append(b);
 }
+for (const b of document.querySelectorAll("[data-to]")) b.onclick = () => leaf(b.dataset.to, 1);
+$("back").onclick = () => leaf("main", -1);
 
-function where(part) {
-  const top = $("body").scrollTop + 40;
-  const now = part ?? parts.findLast((x) => x.offsetTop <= top) ?? parts[0];
-  parts.forEach((x, i) => $("side").children[i].setAttribute("aria-current", x === now));
+/** 翻到哪一頁。way：1 點進去，-1 回來，0 不用動畫。 */
+function leaf(name, way = 0) {
+  leaves.forEach((page, i) => {
+    page.hidden = page.dataset.leaf !== name;
+    $("side").children[i].setAttribute("aria-current", !page.hidden);
+  });
+  const page = leaves.find((x) => !x.hidden);
+  const main = name === "main";
+  $("back").hidden = main;
+  text("title", main || innerWidth >= 640 ? "設定" : page.dataset.name);
+  $("body").scrollTop = main && way < 0 ? leftAt : 0;
+  if (main) {
+    const row = page.querySelector(".looks");
+    const now = row.querySelector("[aria-pressed=true]");
+    if (now && !way) row.scrollLeft = now.offsetLeft - row.offsetLeft - (row.clientWidth - now.offsetWidth) / 2; // 選到的風格捲到中間
+  }
+  if (way && !steady.matches) page.animate?.([{ transform: `translateX(${way * 48}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "cubic-bezier(.2, .8, .2, 1)" });
 }
-$("body").addEventListener("scroll", () => where(), { passive: true });
+let leftAt = 0; // 第一頁捲到哪裡，回來時接著看
+$("body").addEventListener("scroll", () => $("back").hidden && (leftAt = $("body").scrollTop), { passive: true });
 
 if (list.get("lane").on) engine.past = list.get("lane");
 document.addEventListener("visibilitychange", visible);

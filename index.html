@@ -33,7 +33,7 @@
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed.woff2) format("woff2"); }
 @font-face { font-family: Segment; font-weight: 400; src: url(fonts/segment.woff2) format("woff2"); }
 
-/* 開始畫面和設定用的顏色，不跟著風格變。黃、紅、藍只留給提醒（接近、超速、不確定），按鈕和開關一律黑白灰 */
+/* 設定用的顏色，不跟著風格變。黃、紅、藍只留給提醒（接近、超速、不確定），按鈕和開關一律黑白灰 */
 :root { --bg: #f1f1ef; --ink: #17181a; --soft: #55585c; --card: #fff; --u: 1px; --m: 12px; }
 [data-night] { --bg: #131416; --ink: #f0f0ed; --soft: #a5a8ab; --card: #222427; }
 /* 設定頁固定用特斯拉車機的樣子，不跟著風格變 */
@@ -161,7 +161,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 /* Safari 分頁：改成一般內容，往下多畫一段墊在浮動網址列後面（高度由 app.js 的 layout() 決定） */
 [data-tail] body { overflow: visible; }
 [data-tail] :is(.page, #board) { position: absolute; bottom: auto; height: var(--full); isolation: isolate; } /* 背景層的 z-index 是負的，沒有 isolate 會跑到底色後面 */
-[data-tail] :is(#start, #body) { overscroll-behavior: contain; }
+[data-tail] #body { overscroll-behavior: contain; }
 [data-tail] #body { padding-bottom: calc(var(--below) + 24px); }
 [data-tail] #drive[data-style=sign] { padding-bottom: calc(var(--below) + 6px); }
 [data-tail] { --lift: 10px; }
@@ -542,7 +542,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 /* 離島：看全台時放在左邊的海上 */
 #scene nav { display: none; }
 #scene.far nav { position: absolute; left: max(var(--m), env(safe-area-inset-left)); top: calc(max(var(--m), env(safe-area-inset-top)) + 52px); display: grid; gap: 8px; }
-.wide #scene.far nav { top: max(var(--m), env(safe-area-inset-top)); }
+.wide #scene.far nav { top: calc(max(var(--m), env(safe-area-inset-top)) + 44px); } /* 上面是時間 */
 #scene nav button { min-width: 64px; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--face); color: var(--ink); font-size: 17px; box-shadow: 0 1px 3px rgb(0 0 0 / .16), 0 4px 12px rgb(0 0 0 / .12); }
 :is([data-state=near], [data-state=over]) #scene nav { display: none; }
 :is([data-state=near], [data-state=over]) #whole { visibility: hidden; } /* 有提醒時一定跟著車 */
@@ -620,22 +620,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #drive.tall #m1 { font-size: calc(50 * var(--u)); }
 #drive.tall #m2 { font-size: calc(23 * var(--u)); }
 
-/* 開始畫面和設定 */
-#start { display: grid; grid-template-columns: minmax(0, 1fr); overflow-y: auto; background: var(--bg); color: var(--ink); }
-#start > div { width: 100%; max-width: 460px; margin: auto; padding: 12px 8px; }
-h1 { margin-bottom: 8px; font-size: 32px; line-height: 1.25; }
+/* 設定 */
 h2 { font-size: 24px; }
 h3 { font-size: 18px; color: var(--soft); margin: 24px 0 8px; }
 .soft { color: var(--soft); }
 .small { font-size: 16px; line-height: 1.55; font-weight: 500; }
-.big { display: block; width: 100%; min-height: 68px; margin-top: 20px; border-radius: 14px; font-size: 24px; background: var(--ink); color: var(--bg); }
 #sheet.glide { transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
 .plain { display: block; width: 100%; min-height: 52px; margin-top: 12px; border-radius: 14px; font-size: 18px; background: var(--card); }
-#ready, #start h3 { font-weight: 500; }
-#start .small { margin-top: 4px; }
-#start .plain + .small { margin-top: 24px; }
-#start .big ~ .small { font-size: 15px; }
-#start #warn { margin-top: 20px; padding: 14px 16px; border-radius: 14px; background: #ffc60b; color: #1b171d; }
 #sheet {
   z-index: 2; background: var(--bg); color: var(--ink); font-weight: 500; padding-bottom: 0;
   touch-action: pan-y; box-shadow: 0 0 40px rgb(0 0 0 / .3); will-change: transform;
@@ -685,6 +676,7 @@ h3 { font-size: 18px; color: var(--soft); margin: 24px 0 8px; }
 #sheet .plain + .plain { margin-top: 12px; }
 .trio { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
 #sheet .trio .plain { margin-top: 0; }
+#install { margin-bottom: 12px; }
 #sheet .trio + #forget { margin-top: 12px; }
 #sheet a.plain { display: grid; place-items: center; color: inherit; text-decoration: none; }
 #sheet .looks { display: flex; gap: 12px; margin: 0 -8px; padding: 8px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
@@ -706,11 +698,6 @@ h3 { font-size: 18px; color: var(--soft); margin: 24px 0 8px; }
 .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 16px 12px; }
 .looks button { padding: 8px 8px 4px; border-radius: 16px; background: var(--bg); color: var(--ink); font-size: 17px; line-height: 28px; }
 .looks svg { display: block; width: 100%; height: 88px; margin-bottom: 4px; }
-/* 開始畫面排成一列左右滑，「開始」才不會被擠到畫面外 */
-#start .looks { display: flex; margin: 0 -8px; padding: 8px; overflow-x: auto; scrollbar-width: none; }
-#start .looks button { flex: 0 0 136px; }
-#start .looks svg { height: 112px; }
-@media (max-height: 440px) { #start .looks svg { height: 64px; } #start h3 { margin-top: 8px; } } /* 橫式也看得到「開始」 */
 .looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--mark); }
 :root { --page: #f1f1ef; --mark: #17181a; }
 [data-night] { --page: #131416; --mark: #f0f0ed; }
@@ -760,21 +747,6 @@ a { color: inherit; }
 </head>
 <body>
 <div id="strip"></div>
-
-<main id="start" class="page" hidden>
-  <div>
-    <h1>測速速度盤</h1>
-    <p id="ready" class="soft">正在讀取測速點</p>
-    <p id="warn" class="small" hidden></p>
-    <h3>風格</h3>
-    <div class="looks"></div>
-    <button id="go" class="big">開始</button>
-    <button id="try" class="plain">示範</button>
-    <p class="small soft">請允許定位。位置不會上傳。</p>
-    <p id="install" class="small soft">按「分享」再按「加入主畫面」，沒網路也能用。</p>
-    <p class="small soft">速限以現場標誌為準。</p>
-  </div>
-</main>
 
 <main id="drive" class="page" hidden>
   <div id="fx" aria-hidden="true"><i class="base"></i><i class="o pat"></i><i class="edge"></i><i class="o glow"></i><i class="o ring"></i><i class="o ring"></i><i class="o burst"></i></div>
@@ -850,7 +822,7 @@ a { color: inherit; }
         <div class="line"><h3 id="beep-name">提示音</h3><div class="pick slim" data-key="beep" role="group" aria-labelledby="beep-name"><button value="0">關</button><button value="2">小</button><button value="1">中</button><button value="3">大</button></div></div>
         <div class="line"><h3 id="fast-name">車速提示<small id="fast-when"></small></h3><div class="step" role="group" aria-labelledby="fast-name"><button value="-10" aria-label="降低">−</button><b id="fast" aria-live="polite"></b><button value="10" aria-label="提高">+</button></div></div>
       </section>
-      <section><p id="awake" class="small soft"></p><div class="trio"><button id="project" class="plain">HUD</button><button id="demo" class="plain">示範</button><button id="stop" class="plain">結束</button></div></section>
+      <section><p id="install" class="small soft">按「分享」再按「加入主畫面」，沒網路也能用。</p><p id="awake" class="small soft"></p><div class="trio"><button id="project" class="plain">HUD</button><button id="demo" class="plain">示範</button></div></section>
       <section class="doors">
         <button data-to="what"><b>要提醒哪些</b><span id="what-now"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <button data-to="data"><b>測速點、我的點</b><span id="data-now"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -907,6 +879,7 @@ a { color: inherit; }
     <p>未確認：舊名單和民眾回報，可能已拆。大概位置：只知道哪條路，開進去提醒 15 秒。</p>
     <p>點提醒卡片，這一支不出聲。提醒時按圖釘，以後不再提醒。</p>
     <p>聽不到聲音，先關 iPhone 靜音模式。</p>
+    <p>位置不會上傳。</p>
     <p>車速和區間平均來自 GPS，僅供參考。速限以現場標誌為準，停車再操作。</p>
       </section>
       <section class="small soft"><h3>來源</h3>

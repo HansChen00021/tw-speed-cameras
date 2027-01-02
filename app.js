@@ -60,7 +60,7 @@ const list = {
   },
 };
 
-let mode = ""; // ""：開始畫面，"gps"，"demo"
+let mode = ""; // "gps" 或 "demo"；打開後馬上就是 "gps"
 let saved = [];
 let dataAt = 0;
 
@@ -72,6 +72,7 @@ let got = 0; // 最後一次收到新位置的時間，0 表示沒有可用的�
 let stamp = 0;
 let polled = 0;
 let answered = false; // 使用者回答過定位詢問了沒
+let blocked = false; // 沒有定位權限，或不支援定位：等人點畫面或回到這裡再試，不要一直跳詢問
 let problem = "";
 let hint = "";
 let lostAt = 0;
@@ -85,8 +86,11 @@ function tell(a, b) {
 
 function startGps() {
   stopGps();
-  tell("", ""); // 沒訊號只看左上角的圖示
-  listen();
+  blocked = !("geolocation" in navigator);
+  if (blocked) tell("不支援定位", "請用 Safari 打開。");
+  else if (store.get("used", 0)) tell("", ""); // 沒訊號只看左上角的圖示
+  else tell("請允許定位", "位置不會上傳。");
+  if (!blocked) listen();
   render();
 }
 
@@ -117,6 +121,10 @@ function fix({ coords: c, timestamp }) {
     render();
     return;
   }
+  if (!got) {
+    tell("", "");
+    store.set("used", 1);
+  }
   got = now;
   lostAt = 0;
   const known = (v) => (typeof v === "number" && v >= 0 ? v : -1);
@@ -130,9 +138,9 @@ function failed(e) {
   if (mode !== "gps") return;
   answered = e.code !== 1;
   if (e.code === 1) {
-    store.set("used", 0); // 下次打開先停在開始畫面
-    leave();
-    warn("沒有定位權限。「設定 › 隱私權與安全性 › 定位服務 › Safari 網站」選「使用 App 期間」，打開「精確位置」。");
+    blocked = true;
+    tell("沒有定位權限", "請到「設定 › 隱私權與安全性 › 定位服務 › Safari 網站」選「使用 App 期間」，打開「精確位置」。");
+    render();
   }
 }
 
@@ -148,6 +156,7 @@ function checkGps(now) {
     lostAt = 0;
     speak("lost");
   }
+  if (blocked) return;
   const quiet = now - Math.max(got, watchAt);
   if (!answered && quiet < 60000) return; // 還在等使用者按「允許」，別再跳一次詢問
   if (quiet > 10000) {
@@ -197,7 +206,7 @@ function letSleep() {
 const TAP = "點一下畫面";
 
 function wakeNote(now) {
-  if (!canWake) return "自動鎖定改成「永不」";
+  if (!canWake) return "「設定 › 螢幕顯示與亮度 › 自動鎖定」選「永不」";
   if (wake) darkSince = 0;
   else darkSince ||= now;
   if (resting(now)) return "開車前點一下畫面";
@@ -1094,7 +1103,6 @@ function render() {
   icon("lock", !!sleepy, true, sleepy);
   text("top", mode === "demo" ? "示範" : "");
   text("clock", new Date(now).toTimeString().slice(0, 5));
-  text("ready", saved.length ? `${comma(count.sure)} 個測速點 · ${day(dataAt)} 更新` : dataLabel());
   text("data-now", loading ? "更新中" : stale && saved.length ? "該更新了" : saved.length ? `${comma(count.sure)} 個` : "");
   text("data", loading ? "更新中" : [saved.length ? `${comma(count.sure)} 個 · ${when(dataAt)}` : dataLabel(), note, saved.length && now - dataAt > OLD ? "太舊了" : ""].filter(Boolean).join("，"));
   text("awake", sleepy && `螢幕會自己關，${sleepy}`);
@@ -1110,8 +1118,8 @@ function render() {
   view.head = engine.has ? engine.head : -1;
   view.wake();
   atlas.update({ demo: mode === "demo", has: engine.has, lat: engine.lat, lon: engine.lon, head: engine.head, kmh: engine.kmh, points: engine.points, state: weak && state === "near" ? "weak" : state, night, target: hit, wants: (p) => engine.wants(p, now), maybe: maybe(), rough: rough(), hidden: !mode || (opened && !$("sheet").classList.contains("glide")) });
-  // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
-  const front = opened ? $("sheet") : hud ? $("hud") : mode ? $("drive") : $("start");
+  // 狀態列和畫面外的底色：行車時跟著風格，設定用自己的。
+  const front = opened ? $("sheet") : hud ? $("hud") : $("drive");
   const bg = getComputedStyle(front).getPropertyValue("--bg").trim().replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
   const theme = document.querySelector("meta[name=theme-color]");
   if (theme.content !== bg) {
@@ -1190,7 +1198,7 @@ function signal() {
 const light = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + (parseInt(hex.slice(i, i + 2), 16) / 255) * [0.3, 0.59, 0.11][n], 0);
 
 function turn(t) {
-  // 按「開始」時指針掃一圈，跟車子發動一樣；一有真的車速就停。
+  // 打開時指針掃一圈，跟車子發動一樣；一有真的車速就停。
   const goal = engine.has ? engine.kmh : t < sweepUntil ? MAX : 0;
   const s = Math.min(t - last, 100) / 1000;
   last = t;
@@ -1560,12 +1568,7 @@ function reflect(hit, trip, state, road) {
   text("hud-text", sign ? `${trip ? "平均 " : ""}${$("dist").textContent}${trip ? "" : $("unit").textContent}` : $("lead").textContent);
 }
 
-function warn(s) {
-  text("warn", s);
-  $("warn").hidden = !s;
-}
-
-// ---- 開始、切換、結束 ----
+// ---- 開始、切換 ----
 
 const HALT = 170; // 示範：一開始先停一次紅燈，停在第幾公尺
 const RED = 12000; // 停下來時還剩多久綠燈
@@ -1579,13 +1582,10 @@ let driving;
 function enter(next, tapped = true) {
   mode = next;
   movedAt = Date.now();
-  store.set("used", 1);
-  $("start").hidden = true;
   $("drive").hidden = false;
   $("sheet").hidden = true;
   opened = false;
-  if (!store.get("swiped", 0)) toast("往右滑：設定");
-  warn("");
+  if (!store.get("swiped", 0)) toast(store.get("used", 0) ? "往右滑：設定" : "點一下開聲音，往右滑是設定");
   layout();
   keepAwake();
   unlock();
@@ -1597,6 +1597,7 @@ function enter(next, tapped = true) {
   clearInterval(driving);
   if (mode === "demo") {
     stopGps();
+    tell("", "");
     demoAt = 60;
     demoV = pace(demoAt) / 3.6;
     rewind();
@@ -1639,21 +1640,6 @@ function drive() {
     rewind();
   }
   engine.take(south(demoAt), 120.5, v, 180, 5, now);
-  render();
-}
-
-function leave() {
-  mode = "";
-  clearInterval(driving);
-  stopGps();
-  letSleep();
-  hush();
-  approach(null);
-  if (hud) project(false);
-  mount();
-  $("drive").hidden = $("sheet").hidden = true;
-  opened = false;
-  $("start").hidden = false;
   render();
 }
 
@@ -1718,9 +1704,6 @@ function mark() {
   for (const b of document.querySelectorAll(".looks button")) b.setAttribute("aria-pressed", b.dataset.style === style.key);
   $("plate").parentElement.hidden = style.key !== "tesla";
   if (document.activeElement !== $("plate")) $("plate").value = plate();
-  const row = document.querySelector("#start .looks"); // 選到的風格捲到中間
-  const on = row.querySelector("[aria-pressed=true]");
-  row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
 }
 
 // ---- 設定頁：往右滑出來，往左滑回去 ----
@@ -1814,12 +1797,9 @@ function stopClick(e) {
   e.preventDefault();
 }
 
-$("go").onclick = () => enter("gps");
-$("try").onclick = () => enter("demo");
 $("menu").onclick = openSheet;
 $("close").onclick = closeSheet;
 $("demo").onclick = () => enter(mode === "demo" ? "gps" : "demo");
-$("stop").onclick = leave;
 $("import").onclick = () => $("file").click();
 $("file").onchange = async () => {
   const [file] = $("file").files;
@@ -2056,8 +2036,9 @@ $("body").addEventListener("scroll", () => $("back").hidden && (leftAt = $("body
 if (list.get("lane").on) engine.past = list.get("lane");
 document.addEventListener("visibilitychange", visible);
 addEventListener("pageshow", (e) => e.persisted && visible());
-document.addEventListener("pointerup", () => {
+document.addEventListener("pointerup", (e) => {
   movedAt = Date.now();
+  if (blocked && mode === "gps" && !e.target.closest("button, #sheet")) startGps();
   keepAwake();
   if (!mode) return;
   unlock();
@@ -2078,13 +2059,9 @@ addEventListener("scroll", () => (tail || root.hasAttribute("data-loose")) && sc
 if (standalone) setTimeout(layout, 2600);
 
 $("install").hidden = standalone;
-if (!("geolocation" in navigator)) warn("不支援定位，請用 Safari 打開。");
-else if (!canWake) warn("不能自動常亮。「設定 › 螢幕顯示與亮度 › 自動鎖定」選「永不」。");
 dress(store.get("style", 0));
 mark();
-// 用過一次以後，打開就用上次的設定直接開始；第一次才停在開始畫面說明定位。
-if (store.get("used", 0)) enter("gps", false);
-else $("start").hidden = false;
+enter("gps", false); // 打開就直接開始
 render();
 await loadSaved();
 maybeUpdate(Date.now());
@@ -2092,6 +2069,6 @@ render();
 setInterval(tick, 500);
 const updating = Boolean(navigator.serviceWorker?.controller);
 navigator.serviceWorker?.addEventListener("controllerchange", () => {
-  if (updating && !store.get("used", 0)) location.reload(); // 還在第一次的開始畫面就直接換上，其他時候下次打開再換
+  if (updating && !store.get("used", 0)) location.reload(); // 還沒定位成功過就直接換上，其他時候下次打開再換
 });
 navigator.serviceWorker?.register("sw.js").catch(() => {});

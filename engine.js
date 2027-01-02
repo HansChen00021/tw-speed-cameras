@@ -85,6 +85,7 @@ export class Engine {
   now = 0; // 現在幾點（毫秒），看時段用；沒給就用手機的時間
   weak = false; // 要不要提醒未確認的：舊名單和民眾回報
   rough = false; // 要不要提醒只知道大概位置的：只有路名、區域
+  free = false; // 確定正開在國道主線上
   ride = "car"; // 車種：car 小客車、moto 機車、heavy 大型重機、all 全車種
   net = null; // 高架和平面並排的路網，見 Net
   past = null; // 定位中斷前可能在哪幾段，見 memo()
@@ -115,6 +116,7 @@ export class Engine {
     this.told = new Map();
     this.card = this.hot = null;
     this.lane = null; // 車可能在路網的哪幾段，見 place()
+    this.free = false;
   }
 
   /** 收一筆定位。speed（公尺/秒）和 course（度）沒有時傳負值，改從位置估。 */
@@ -273,8 +275,13 @@ export class Engine {
     return other + side > SURER && this.kmh <= (this.limitOf(p) || 50) && !this.told.has(p);
   }
 
+  /** 開在國道上，這一支在旁邊、上面或下面的平面道路：拍不到，也不能拿它的速限說超速。 */
+  below(p) {
+    return this.free && !!p.low;
+  }
+
   astray(p) {
-    return this.elsewhere(p) || (this.doubtful(p) && !this.told.has(p));
+    return this.below(p) || this.elsewhere(p) || (this.doubtful(p) && !this.told.has(p));
   }
 
   /** 要多有把握才不提醒：已經提醒過的，和剛打開還沒開多遠的，要高一點。 */
@@ -455,7 +462,7 @@ export class Engine {
     const found = [];
     const vague = []; // 開在上面的大概位置
     for (const p of this.points) {
-      if (!this.wants(p, now)) continue;
+      if (!this.wants(p, now) || this.below(p)) continue;
       if (p.hint) {
         if (this.entered(p, now)) vague.push(p);
         continue;
@@ -705,6 +712,8 @@ const FAST = /國道|高速公路|快速?道路|快速公路|中投公路|環東
 const BESIDE = /[路街巷段線]口|側車道|慢車道|專用道|便道|橋下|下方|道路?下[方（(]|高架下|橋墩|匝道口|[東西]側|[路街段][與、/]|與[^，（(]{1,12}[路街線]|\d號[前對旁]|往.{0,8}快速|[左右]轉/;
 const LEVEL = /[台臺]\s*(?:61|8[246])(?!\d)|西濱/; // 有平面路段、機車可能走得到的快速公路，速限 90 以上才算
 
+const MAIN = /國道|高速公路|交流道|匝道|系統/; // 寫到這些的，可能在國道或匝道上
+
 /** 在國道上是 free，在快速道路上是 fast，都不是就空的。 */
 function roadOf(addr, limit) {
   const s = addr.replace(/國道\s*\S號/g, "國道");
@@ -798,6 +807,7 @@ export function parse(text) {
     p.when = hoursOf(get("hours"));
     p.only = p.spot !== "tech" ? "" : only(get("item"), (s) => s.includes("機車")) ? (get("item").includes("兩段式") ? "two" : "moto") : only(get("item"), (s) => s.includes("大型車")) ? "truck" : ""; // 只抓某一種車
     p.road = p.only || ["air", "bike"].includes(p.spot) ? "" : roadOf(p.addr, p.lim);
+    p.low = !p.road && p.spot !== "hov" && (!!p.spot || (p.lim > 0 && p.lim < 80)) && !MAIN.test(p.addr); // 一定不在國道上
     p.lane = laneOf(addr, p.dir, p.lim);
     p.start = get("start_date"); // 這天才開始開罰，之前只是宣導
     p.doubt = get("item").includes("未確認有鏡頭");

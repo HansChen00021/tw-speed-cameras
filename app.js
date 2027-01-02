@@ -131,6 +131,7 @@ function fix({ coords: c, timestamp }) {
   engine.take(c.latitude, c.longitude, known(c.speed), known(c.heading), c.accuracy, time);
   lights.take(engine, upstairs());
   freeway.take(engine, decks());
+  engine.free = freeway.main && decks() !== false; // 在國道上就不理平面道路的測速
   render();
 }
 

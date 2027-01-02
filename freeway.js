@@ -12,6 +12,8 @@ const ALONE = 40; // 平面道路都在這麼多公尺外，就不用看車速�
 const CREEP = 15;
 const RUSH = 92; // 兩條幾乎疊在一起，就要開到這麼快才算
 const GONE = 600; // 離開線形這麼多公尺就當作下國道了
+const EDGE = 30; // 離開線形這麼多公尺就當作進匝道了
+const CRUISE = 70; // 比這個慢，可能在匝道上了
 const FAR = 5000; // 前方幾公尺內的才看
 const SLOW = 40; // 車速低於這個算塞車，跟高速公路局的分級一樣
 const MUST = Math.PI / 180;
@@ -170,6 +172,12 @@ export class Freeway {
 
   get on() {
     return !!this.at?.ok;
+  }
+
+  /** 確定現在就在主線上。出口匝道常常貼著主線走一大段，從位置看不出來，但一定會慢下來；側車道要比主線遠得多才分得清楚。 */
+  get main() {
+    const { at } = this;
+    return this.on && at.miss <= EDGE && at.kmh >= CRUISE && at.off < CLOSE && at.side - at.off > 2 * APART;
   }
 
   /** 前面 5 公里內的狀況，近的在前：{ id, kind, d 公尺, inside 已經在裡面, left 還有多長 }。 */

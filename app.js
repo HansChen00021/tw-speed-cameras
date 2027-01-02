@@ -121,13 +121,16 @@ function fix({ coords: c, timestamp }) {
     render();
     return;
   }
+  const known = (v) => (typeof v === "number" && v >= 0 ? v : -1);
+  if (got && engine.murky(known(c.speed), c.accuracy)) return;
+  told = told.filter((t) => !t.guess || now - t.said < 15000); // 推算時講的可能太早，真的快到了再講一次
+  for (const t of told) t.guess = false;
   if (!got) {
     tell("", "");
     store.set("used", 1);
   }
   got = now;
   lostAt = 0;
-  const known = (v) => (typeof v === "number" && v >= 0 ? v : -1);
   engine.take(c.latitude, c.longitude, known(c.speed), known(c.heading), c.accuracy, time);
   lights.take(engine, upstairs());
   freeway.take(engine, decks());
@@ -146,7 +149,7 @@ function failed(e) {
 }
 
 function checkGps(now) {
-  if (got && now - got > LOST) {
+  if (got && now - got > LOST && !engine.dive(now - got)) {
     got = 0;
     lostAt = now;
     engine.reset();
@@ -456,7 +459,7 @@ function outlook(now) {
 
 function traffic(now) {
   if (!live()) return null;
-  const all = mode === "demo" ? demoRoad() : engine.has ? freeway.ahead(now) : [];
+  const all = mode === "demo" ? demoRoad() : engine.has && !engine.dark ? freeway.ahead(now) : [];
   if (!all.length) return null;
   const x = all[0];
   const far = (m) => (m >= 950 ? `${(m / 1000).toFixed(1)} 公里` : `${Math.max(1, Math.round(m / 50)) * 50} 公尺`);
@@ -657,6 +660,7 @@ function changed() {
 
 /** 看到新的測速，存下現在的位置和方向。 */
 function keepHere() {
+  if (engine.dark) return toast("沒有 GPS，不能存");
   if (!engine.has || engine.head < 0) return toast("開動後才能存");
   if (mode === "demo") return toast("示範不會存");
   let near = null;
@@ -935,7 +939,7 @@ function survey(now, wait, go) {
   const demo = mode === "demo";
   if (engine.has) view.way.take(engine, demo ? false : decks(), demo ? trailAt(engine.lat) : null);
   let light = null;
-  if (engine.has && reds()) {
+  if (engine.has && !engine.dark && reds()) {
     const text = go ? "go" : wait ? String(wait) : "";
     if (demo) light = HALT + 12 > demoAt ? { d: HALT + 12 - demoAt, text } : null;
     else if (!upstairs()) {
@@ -984,6 +988,12 @@ function text(id, s) {
   if ($(id).textContent !== s) $(id).textContent = s;
 }
 
+function limited(limit) { // 限速牌的數字，三位數要小一點才放得進圈裡
+  text("limit", limit > 0 ? String(limit) : "？");
+  $("limit").setAttribute("font-size", limit > 99 ? 38 : 50);
+  $("limit").setAttribute("y", limit > 99 ? 72.5 : 76.5);
+}
+
 function render() {
   const now = Date.now();
   const choice = store.get("night", 0);
@@ -1026,8 +1036,7 @@ function render() {
     a = b = "";
     zone = trip.lim;
     state = trip.over ? "over" : engine.kmh > trip.lim ? "near" : "calm";
-    text("limit", String(trip.lim));
-    $("limit").setAttribute("font-size", trip.lim > 99 ? 40 : 47);
+    limited(trip.lim);
     $("sign").dataset.kind = "speed";
     text("lead", trip.need ? `平均，降到 ${trip.need}` : trip.over ? "平均太快" : "區間平均");
     $("lead").classList.toggle("long", trip.need > 0);
@@ -1041,16 +1050,15 @@ function render() {
     weak = hit.p.weak || !!hit.p.hint;
     aside = engine.aside(hit.p); // 拍的是別的車道：提醒，但不變紅
     zone = aside ? 0 : limit;
-    if (hit.on) state = !aside && limit > 0 && engine.kmh > limit ? "over" : "near";
-    text("limit", limit > 0 ? String(limit) : "？");
-    $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
+    if (hit.on) state = !aside && limit > 0 && !engine.dark && engine.kmh > limit ? "over" : "near";
+    limited(limit);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
     const words = called(hit.p);
     text("lead", words);
     $("lead").classList.toggle("long", words.length > 6); // 多一個字，字要小一點才放得下
     aim(hit, spot ? engine.reach(hit.p) : AHEAD);
     if (hit.inside) {
-      text("dist", { 只有路段: "這條路" }[hit.p.hint] ?? (hit.p.hint ? "這一帶" : "路段中"));
+      text("dist", hit.loose ? "前方" : { 只有路段: "這條路" }[hit.p.hint] ?? (hit.p.hint ? "這一帶" : "路段中"));
       text("unit", "");
     }
     afar();
@@ -1081,10 +1089,12 @@ function render() {
   survey(now, wait, go);
   const road = wait || go ? null : outlook(now);
   $("road").hidden = !road;
+  $("card").classList.toggle("full", !!road && !$("next").hidden);
   if (road) {
-    const home = $("card").hidden ? $("drive") : $("card"); // 有測速卡片就貼在卡片上緣，不擋圖示
+    const home = $("card").hidden ? $("drive") : $("card"); // 有測速卡片就是卡片的最後一列
     if ($("road").parentElement !== home) home.append($("road"));
     $("road").dataset.kind = road.kind;
+    $("road").classList.toggle("long", road.a.length + road.b.length > 8);
     text("road-a", road.a);
     if ($("road-b").textContent !== road.b) $("road-b").innerHTML = road.b.replace(/[\d.]+/, "<em>$&</em>"); // 數字大，單位小
   }
@@ -1188,7 +1198,7 @@ function icon(id, show, todo = false, label = "") {
 function signal() {
   const svg = $("gps");
   svg.style.display = mode === "demo" ? "none" : "";
-  const n = !engine.has ? 0 : engine.acc <= 10 ? 4 : engine.acc <= 25 ? 3 : engine.acc <= 80 ? 2 : 1;
+  const n = !engine.has || engine.dark ? 0 : engine.acc <= 10 ? 4 : engine.acc <= 25 ? 3 : engine.acc <= 80 ? 2 : 1;
   svg.querySelectorAll(".bar").forEach((b, i) => b.classList.toggle("on", i < n));
   svg.querySelector(".none").style.display = n ? "none" : "";
   svg.classList.toggle("todo", !n); // 閃爍：現在的 0 是沒訊號，不是停車
@@ -1200,7 +1210,7 @@ const light = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + (parseInt(hex.slice
 
 function turn(t) {
   // 打開時指針掃一圈，跟車子發動一樣；一有真的車速就停。
-  const goal = engine.has ? engine.kmh : t < sweepUntil ? MAX : 0;
+  const goal = engine.dark ? 0 : engine.has ? engine.kmh : t < sweepUntil ? MAX : 0;
   const s = Math.min(t - last, 100) / 1000;
   last = t;
   // 定位一秒才來一次，中間用彈簧補：加速時數字一格一格連續跑，不會一次跳好幾公里。
@@ -1215,8 +1225,9 @@ function turn(t) {
   dial.number(digits());
   if (hud) text("hud-kmh", digits());
   const rolling = afar(t, s);
-  if (view.kmh !== shown) {
-    view.kmh = shown;
+  const pace = engine.dark ? engine.kmh : shown; // 隧道裡不知道車速，路照樣往前跑
+  if (view.kmh !== pace) {
+    view.kmh = pace;
     view.wake();
   }
   frame = moving || rolling ? requestAnimationFrame(turn) : 0;
@@ -1225,6 +1236,7 @@ function turn(t) {
 /** 畫面上的車速。沒訊號時引擎已經清掉，顯示 0；剛有訊號時直接顯示對的，等指針追上了，數字才跟著指針跑。 */
 let caught = false;
 function digits() {
+  if (engine.dark) return "--";
   if (!engine.has) caught = false;
   else if (Math.round(shown) === Math.round(engine.kmh)) caught = true;
   return String(caught ? Math.max(0, Math.round(shown)) : Math.round(engine.kmh));
@@ -1414,7 +1426,7 @@ function pass(list, now) {
     if (list.some((x) => x.p === p)) continue;
     const soon = Math.max(60, (engine.kmh / 3.6) * 3); // 3 秒內開得到，才算是開過去的
     const away = dist(engine.lat, engine.lon, p.lat, p.lon);
-    if (!engine.has || now - was.at > 5000 || was.d > soon || away > soon + 60 || list.some((x) => same(x.p, p))) {
+    if (!engine.has || engine.dark || now - was.at > 5000 || was.d > soon || away > soon + 60 || list.some((x) => same(x.p, p))) {
       alerted.delete(p);
       continue;
     }
@@ -1446,6 +1458,7 @@ function announce(list, state, now) {
     if (!known && auto && !fast && d > firstStep()) continue; // 開得慢，近一點再講
     if (known && auto && !i && step < known.step && d >= 50 && !talking()) {
       known.step = step;
+      Object.assign(known, { said: now, guess: !!engine.dark });
       const again = fast && now - overAt > NAG / 2;
       if (again) overAt = now;
       return [`d${Math.max(100, Math.round(d / 100) * 100)}`, ...(again ? ["over"] : [])];
@@ -1455,7 +1468,7 @@ function announce(list, state, now) {
     if (!over && (known || talking())) continue;
     if (over) overAt = now;
     if (known) return ["over", `l${limit}`];
-    told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now, step });
+    told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now, said: now, guess: !!engine.dark, step });
     return [...warning(d, kindOf(p), limit, p.weak || p.hint ? "maybe" : engine.aside(p) ? { slow: "slow", fast: "quick" }[p.lane] : ""), ...(over ? ["over"] : [])];
   }
   return [];
@@ -1480,7 +1493,7 @@ function climb(now, over) {
   const from = firstSpeed();
   root.toggleAttribute("data-fast", now - fastAt < 3000);
   if (!from) return (stepped = 0);
-  if (!engine.has) return (fastFrom = 0);
+  if (!engine.has || engine.dark) return (fastFrom = 0);
   const kmh = Math.round(engine.kmh); // 跟畫面上的數字一樣
   const step = kmh < from ? 0 : Math.min(TOP, from + Math.floor((kmh - from) / 10) * 10);
   while (stepped && kmh < stepped - 5) stepped = stepped - 10 < from ? 0 : stepped - 10; // 慢下來 5 公里以上，再衝上去才會再講

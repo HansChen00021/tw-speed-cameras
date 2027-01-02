@@ -56,6 +56,9 @@ export const chosen = (p) => !p.spot || p.spot === "tech" || p.spot === "light";
 /** 不是拍照的：平交道和高乘載，不跟旁邊的測速點合併，誰近先講誰。 */
 const apart = (p) => p.spot === "rail" || p.spot === "hov";
 const EARTH = 6371000;
+const MOUTH = 80; // 洞口前後幾公尺，推算的誤差另外加
+const DRIFTING = 0.1; // 推算每開一公尺，可能差這麼多。洞口常先減速、進去才加速，所以提早的多抓一倍
+const LOOSE = 1500; // 推算這麼遠以後，就不報還有幾公尺
 const ROAD = 18; // 離道路中線多少公尺內算在路上，GPS 誤差另外加
 const RAD = Math.PI / 180;
 const STILL = 2; // 時速低於這個就當作停著
@@ -96,6 +99,8 @@ export class Engine {
   told = new Map(); // 最近提醒過的，和當時的方向：同一個路口的另一種就不再提醒
   card = null; // 大字寫的那一支
   hot = null; // 因為超速放到大字的那一支
+  dark = null; // 隧道裡沒有 GPS，正在推算，見 dive()
+  paced = false; // 上一筆定位有沒有附車速：有的才是真的 GPS
   busy = 0; // 最後一次提醒確認過的測速點，是什麼時候
 
   constructor() {
@@ -105,6 +110,8 @@ export class Engine {
   }
 
   reset() {
+    if (this.dark) Object.assign(this, this.dark.was); // 推算的位置不能當真，回到最後一筆真的
+    this.dark = null;
     this.past = this.memo() ?? this.past;
     this.has = false;
     this.anchored = false;
@@ -121,6 +128,8 @@ export class Engine {
 
   /** 收一筆定位。speed（公尺/秒）和 course（度）沒有時傳負值，改從位置估。 */
   take(lat, lon, speed, course, accuracy, ms) {
+    if (this.dark) this.reset();
+    this.paced = speed >= 0;
     const guess = this.track(lat, lon, accuracy, ms);
     const v = speed < 0 ? guess : speed;
     this.lat = lat;
@@ -141,6 +150,68 @@ export class Engine {
     }
     this.place();
     this.measure();
+  }
+
+  // ---- 隧道裡收不到 GPS：照進來時的車速，沿著路線往前推，該提醒的照樣提醒 ----
+
+  /** 沒有定位 quiet 毫秒了。回傳還要不要繼續推算；不在已知的隧道裡，或前面的都過了，就不推算。 */
+  dive(quiet) {
+    const dark = (this.dark ??= this.enter());
+    if (!dark) return false;
+    dark.gone = (quiet / 1000) * dark.v;
+    dark.slack = dark.gone * DRIFTING;
+    if (!dark.list.some((x) => dark.gone < x.end + dark.slack)) return false;
+    const { p, road, at } = dark.main;
+    const { xs, ys, sum, dir } = road;
+    const to = Math.max(0, at - dark.gone);
+    let i = 1;
+    while (i < sum.length - 1 && sum[i] < to) i++;
+    const f = Math.min(1, (to - sum[i - 1]) / (sum[i] - sum[i - 1] || 1));
+    this.lat = p.lat + (ys[i - 1] + f * (ys[i] - ys[i - 1])) / (RAD * EARTH);
+    this.lon = p.lon + (xs[i - 1] + f * (xs[i] - xs[i - 1])) / (Math.cos(p.lat * RAD) * RAD * EARTH);
+    this.head = dir[i];
+    this.t = dark.was.t + quiet;
+    return true;
+  }
+
+  /** 最後一筆定位在已知的隧道裡，或正要開進去：前面有哪幾支、各還有多遠。岔路分不出來，兩邊的都算。 */
+  enter() {
+    if (!this.has || this.head < 0 || this.kmh < 15) return null;
+    const v = this.kmh / 3.6;
+    const list = [];
+    for (const p of this.points) {
+      if (!p.holes || p.hint || this.below(p)) continue;
+      const left = this.along(p);
+      if (left < 0 || this.elsewhere(p)) continue;
+      const { road, at } = p.via;
+      const holes = road.holes.filter(([near]) => near < at);
+      if (!holes.some(([, far]) => at < far + MOUTH + v * 3)) continue;
+      // 開過這一支，或出隧道很久了還沒有 GPS，就不再算。
+      list.push({ p, road, at, left, end: Math.min(left + MOUTH, at - Math.min(...holes.map(([near]) => near)) + 500) });
+    }
+    if (!list.length) return null;
+    const { lat, lon, head, t } = this;
+    return { v, list, main: list.reduce((a, b) => (b.left > a.left ? b : a)), gone: 0, slack: 0, was: { lat, lon, head, t } };
+  }
+
+  /** 隧道裡的基地台定位差很多，用了會跳到別條路上：不採用，等真的 GPS。 */
+  murky(speed, accuracy) {
+    if (accuracy <= 50 && !(this.paced && speed < 0 && accuracy > 20)) return false;
+    return !!this.dark || (this.acc <= 25 && !!this.enter());
+  }
+
+  /** 推算時只看路線經過這座隧道的，上面的平面道路不算。loose：差太多了，不能報還有幾公尺。 */
+  blind(now) {
+    const { list, gone, slack } = this.dark;
+    const found = [];
+    for (const { p, left, end } of list) {
+      const d = left - gone;
+      if (gone > end + slack || d > AHEAD || !this.wants(p, now)) continue;
+      const on = d <= this.reach(p) + slack * 2;
+      const loose = d <= 0 || (on && gone > LOOSE);
+      found.push({ p, far: d, d: loose ? 0 : d, ahead: true, inside: loose, loose, on });
+    }
+    return this.choose(found.sort((a, b) => a.far - b.far), { p: list[0].p, d: Math.max(0, list[0].left - gone) }, now);
   }
 
   // ---- 高架和平面並排：沿著路網一路推算車在哪一段，沒經過匝道就不會換層 ----
@@ -375,7 +446,7 @@ export class Engine {
   /** 正在開的區間：平均車速、還剩幾公尺、要降到多少才不會超速（沒超速或來不及就是 0）。 */
   trip() {
     const z = this.zone;
-    if (!z || !this.has || z.left === undefined || z.doubt) return null;
+    if (!z || !this.has || this.dark || z.left === undefined || z.doubt) return null;
     const lim = this.limitOf(z.p);
     const kmh = Math.round(this.mean(z));
     const over = lim > 0 && kmh > lim;
@@ -459,6 +530,7 @@ export class Engine {
     let near = null;
     let nearest = 1e12;
     const now = this.now || Date.now();
+    if (this.dark) return this.blind(now);
     const found = [];
     const vague = []; // 開在上面的大概位置
     for (const p of this.points) {
@@ -490,14 +562,20 @@ export class Engine {
       found.push({ p, d, ahead: true, inside: !!p.wide && d <= 0, on: d <= reach });
     }
     this.steady(found, now);
-    const all = this.merge(found.sort((a, b) => a.d - b.d), now);
-    this.mild = all.find((x) => x.on && this.soft.has(x.p.spot)) ?? null;
-    const list = all.filter((x) => !this.soft.has(x.p.spot));
-    const hit = this.pick(list) ?? (near && { p: near, d: nearest, ahead: false, inside: false, on: false });
+    const hit = this.choose(found.sort((a, b) => a.d - b.d), near && { p: near, d: nearest }, now);
     if (!hit) return null;
-    hit.rest = hit.on ? list.filter((x) => x.on && x !== hit) : [];
     const hint = this.hinted(vague, hit, now);
     return hint ? { p: hint, d: 0, ahead: true, inside: true, on: true, rest: [] } : hit;
+  }
+
+  /** found 由近到遠。都不用提醒時，回傳 near。 */
+  choose(found, near, now) {
+    const all = this.merge(found, now);
+    this.mild = all.find((x) => x.on && this.soft.has(x.p.spot)) ?? null;
+    const list = all.filter((x) => !this.soft.has(x.p.spot));
+    const hit = this.pick(list) ?? (near && { ...near, ahead: false, inside: false, on: false });
+    if (hit) hit.rest = hit.on ? list.filter((x) => x.on && x !== hit) : [];
+    return hit;
   }
 
   /** 這一種多近開始提醒。高乘載要早一點講，還來得及不上匝道。路口不知道是哪條路的，太早講常常是別條路的。 */
@@ -563,7 +641,7 @@ export class Engine {
       this.card = this.hot = null;
       return list[0] ?? null;
     }
-    const fast = on.find((x) => this.limitOf(x.p) > 0 && !this.aside(x.p) && this.kmh > this.limitOf(x.p));
+    const fast = !this.dark && on.find((x) => this.limitOf(x.p) > 0 && !this.aside(x.p) && this.kmh > this.limitOf(x.p));
     if (fast) this.hot = fast.p;
     else if (this.hot && this.kmh < this.limitOf(this.hot) - 3) this.hot = null; // 已經慢下來，回到最近的那支
     let main = on.find((x) => x.p === this.hot);
@@ -1085,8 +1163,10 @@ export function join(points, roads) {
     }
     const k = Math.cos(p.lat * RAD) * RAD * EARTH;
     const parts = roads["@" + key];
+    const holes = roads["%" + key];
+    p.holes = !!holes;
     p.roads = list.map((q, which) => {
-      const road = { ...line(p, k, q), long: long?.[which] ?? 0, net: null };
+      const road = { ...line(p, k, q), long: long?.[which] ?? 0, net: null, holes: holes?.[which] ?? [] };
       const n = road.sum.length - 1;
       if (p.hint) road.long = road.sum[n];
       if (long || p.hint) for (let i = 0; i <= n; i++) if (road.sum[i] <= road.long) p.wide = Math.max(p.wide, Math.hypot(road.xs[i], road.ys[i]));

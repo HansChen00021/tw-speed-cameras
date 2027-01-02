@@ -503,7 +503,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 :is([data-state=near], [data-state=over]) [data-style=map] :is(#dial, #panel, #whole) { background: var(--bg); }
 [data-style=map] :is(#dial, #panel) { border-radius: calc(22 * var(--w)); }
 #drive[data-style=map] #panel { height: auto; padding: calc(14 * var(--w)) calc(18 * var(--w)); }
-#drive[data-style=map].clear #panel { display: none; }
+#drive[data-style=map].clear:not([data-part]) #panel { display: none; }
 [data-style=map] :is(#card, #msg) { --u: calc(var(--w) * .9); }
 #whole { display: none; }
 [data-style=map] #whole { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 30px; pointer-events: auto; }
@@ -529,6 +529,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 
 /* 測速點出現時從下面滑上來，進入警示時速限牌彈一下，超速時跟著錶盤一起跳 */
 #card { position: relative; animation: rise .45s cubic-bezier(.2, .9, .3, 1.15); }
+/* 通過後往下滑走；這時下面已經算是空的，要留著讓它滑完 */
+#drive[data-part] #card { animation: sink .28s cubic-bezier(.5, 0, .8, .5) forwards; }
+#drive.clear[data-part] #panel { visibility: visible; }
+@keyframes sink { to { transform: translateY(56px); opacity: 0; } }
 [data-state=near] #sign { animation: pop-near .6s cubic-bezier(.2, .9, .3, 1.3); }
 [data-state=over] #sign { animation: beat .9s ease-in-out infinite; }
 [data-state=over] #dial { animation: throb .9s ease-in-out infinite; }
@@ -576,7 +580,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #card[data-inside] #dist::before { content: none; }
 #bar { grid-column: 1 / -1; height: calc(12 * var(--u)); margin-top: calc(14 * var(--u)); border-radius: 99px; background: var(--line); overflow: hidden; }
 #bar { position: relative; }
-#bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: 0 50%; transition: transform 1s linear; }
+#bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: 0 50%; }
+#card[data-trip] #bar i { transition: transform 1s linear; } /* 倒數的那種由 app.js 每一格自己畫 */
 :is([data-state=near], [data-state=over]) #bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--g0), transparent); opacity: .85; animation: shine 1.3s linear infinite; }
 @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 #m1 { font-size: calc(44 * var(--u)); line-height: 1.3; word-break: keep-all; }

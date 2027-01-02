@@ -947,6 +947,9 @@ for (const box of document.querySelectorAll(".looks")) {
 let night = false;
 let nightAt = 0;
 let shown = 0;
+let rush = 0; // 指針現在往哪邊轉、轉多快
+const GLIDE = 0.3; // 秒；指針和數字花多久跟上
+const steady = matchMedia("(prefers-reduced-motion: reduce)"); // 手機設了「減少動態效果」
 let frame = 0;
 let last = 0;
 let sweepUntil = 0;
@@ -1017,12 +1020,14 @@ function render() {
     $("limit").setAttribute("font-size", limit > 99 ? 40 : 47);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
     const words = called(hit.p);
-    const [num, unit] = metres(hit.d);
     text("lead", words);
     $("lead").classList.toggle("long", words.length > 6); // 多一個字，字要小一點才放得下
-    text("dist", hit.inside ? { 只有路段: "這條路" }[hit.p.hint] ?? (hit.p.hint ? "這一帶" : "路段中") : num);
-    text("unit", hit.inside ? "" : unit);
-    $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - hit.d / (spot ? engine.reach(hit.p) : AHEAD))})`;
+    aim(hit, spot ? engine.reach(hit.p) : AHEAD);
+    if (hit.inside) {
+      text("dist", { 只有路段: "這條路" }[hit.p.hint] ?? (hit.p.hint ? "這一帶" : "路段中"));
+      text("unit", "");
+    }
+    afar();
   }
   if (atlas.picked && state === "calm") {
     hit = trip = null; // 在地圖上點了哪一支，先看那一支；有提醒時還是提醒優先
@@ -1039,9 +1044,8 @@ function render() {
   $("card").toggleAttribute("data-hush", !!showing && hushedNear(showing));
   $("card").toggleAttribute("data-inside", !!hit?.inside);
   $("card").toggleAttribute("data-trip", !!trip);
-  $("card").hidden = !hit && !trip;
-  $("msg").hidden = !$("card").hidden;
-  $("drive").classList.toggle("clear", !hit && !trip && !a);
+  if (!hit) roll.p = null;
+  seat(!hit && !trip, !hit && !trip && !a);
   $("drive").classList.toggle("halt", engine.has && !engine.kmh); // 真的停著；沒訊號不算，隧道裡車還在開
   const wait = !engine.has || engine.kmh || !reds() ? 0 : mode === "demo" ? countdown((demoGreen - now) / 1000) : lights.shown(now);
   const go = wait ? 0 : beckon(now);
@@ -1060,7 +1064,7 @@ function render() {
   }
   text("m1", a);
   text("m2", b);
-  dial.number(String(Math.round(engine.kmh))); // 沒訊號時引擎已經清掉，顯示 0
+  dial.number(digits());
   dial.limit(zone);
   dial.ahead(hit && !hit.p.spot ? hit.d : -1, $("limit").textContent);
   view.ahead(hit && !hit.p.spot && !hit.inside ? hit.p : null, hit?.d, $("limit").textContent);
@@ -1170,16 +1174,97 @@ const light = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + (parseInt(hex.slice
 function turn(t) {
   // 按「開始」時指針掃一圈，跟車子發動一樣；一有真的車速就停。
   const goal = engine.has ? engine.kmh : t < sweepUntil ? MAX : 0;
-  shown += (goal - shown) * (1 - 0.86 ** (Math.min(t - last, 100) / 16.7));
+  const s = Math.min(t - last, 100) / 1000;
   last = t;
-  const moving = Math.abs(goal - shown) > 0.05 || t < sweepUntil;
-  if (!moving) shown = goal;
+  // 定位一秒才來一次，中間用彈簧補：加速時數字一格一格連續跑，不會一次跳好幾公里。
+  const x = (2 / GLIDE) * s;
+  const pull = ((2 / GLIDE) * (shown - goal) + rush) * s;
+  const ease = 1 / (1 + x + 0.48 * x * x + 0.235 * x ** 3);
+  rush = (rush - (2 / GLIDE) * pull) * ease;
+  shown = goal + (shown - goal + pull) * ease;
+  const moving = Math.abs(goal - shown) > 0.05 || Math.abs(rush) > 0.5 || t < sweepUntil;
+  if (!moving || steady.matches) [shown, rush] = [goal, 0];
   dial.point(shown);
+  dial.number(digits());
+  if (hud) text("hud-kmh", digits());
+  const rolling = afar(t, s);
   if (view.kmh !== shown) {
     view.kmh = shown;
     view.wake();
   }
-  frame = moving ? requestAnimationFrame(turn) : 0;
+  frame = moving || rolling ? requestAnimationFrame(turn) : 0;
+}
+
+/** 畫面上的車速。沒訊號時引擎已經清掉，顯示 0；剛有訊號時直接顯示對的，等指針追上了，數字才跟著指針跑。 */
+let caught = false;
+function digits() {
+  if (!engine.has) caught = false;
+  else if (Math.round(shown) === Math.round(engine.kmh)) caught = true;
+  return String(caught ? Math.max(0, Math.round(shown)) : Math.round(engine.kmh));
+}
+
+// 畫面上的距離：兩次定位之間，照接近的速度繼續倒數。只影響畫面，提醒和語音還是看定位。
+const roll = { p: null, d: 0, to: 0, v: 0, at: 0, fix: 0, all: 1 };
+function aim(hit, all) {
+  const at = performance.now();
+  const v = engine.kmh / 3.6;
+  roll.all = all;
+  roll.inside = hit.inside;
+  if (roll.p !== hit.p) Object.assign(roll, { p: hit.p, d: hit.d, to: hit.d, v, at, fix: engine.t, seen: Infinity });
+  else if (roll.fix !== engine.t) {
+    const s = (at - roll.at) / 1000;
+    if (s > 0.1) roll.v = Math.min(Math.max(0, (roll.to - hit.d) / s), v * 1.2); // 彎路上，直線接近得比車速慢
+    Object.assign(roll, { to: hit.d, at, fix: engine.t });
+  }
+}
+
+/** 把距離寫上去。回傳還要不要繼續倒數。 */
+function afar(t = performance.now(), s = 0) {
+  if (!roll.p) return false;
+  const goal = Math.max(0, roll.to - roll.v * Math.min(Math.max(0, t - roll.at) / 1000, 1.5)); // 定位停了就不再猜
+  roll.d = s ? Math.max(0, goal + (roll.d - roll.v * s - goal) * Math.exp(-s / 0.3)) : roll.d;
+  if (steady.matches || Math.abs(roll.d - goal) > 60) roll.d = goal;
+  $("bar").firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - roll.d / roll.all).toFixed(4)})`;
+  if (roll.inside) return false;
+  if (roll.d < roll.seen || roll.d > roll.seen + 15) roll.seen = roll.d; // 誤差十幾公尺內不往回跳
+  const [num, unit] = metres(roll.seen);
+  text("dist", num);
+  text("unit", unit);
+  if (hud && !$("hud-limit").hidden) text("hud-text", num + unit);
+  return engine.kmh > 0 && !steady.matches;
+}
+
+/** 卡片出現、換下一支、滑走。gone：沒有要提醒的；clear：下面什麼都不用寫。 */
+let parting = 0; // 正在滑走
+let parted = false; // 滑完了，等著收起來
+let seated = null; // 卡片上是哪一支
+let seatedAt = 0;
+function seat(gone, clear) {
+  const [card, drive] = [$("card"), $("drive")];
+  const now = performance.now();
+  if (!gone && parting) {
+    clearTimeout(parting);
+    parting = 0;
+  } else if (gone && !card.hidden && !parting && !parted && clear && !steady.matches) {
+    parting = setTimeout(() => {
+      parting = 0;
+      parted = true;
+      render();
+    }, 280);
+  } else if (!gone && !card.hidden && seated && showing && !same(seated, showing) && now - seatedAt > 2500 && !steady.matches) {
+    card.animate?.([{ transform: "translateY(28px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  }
+  if (!gone && seated !== showing) [seated, seatedAt] = [showing, now];
+  const slide = style.key === "map" && !steady.matches && card.hidden !== (gone && !parting); // 地圖的車速表是被卡片頂上去的
+  const top = slide && $("dial").getBoundingClientRect().top;
+  parted = false;
+  drive.toggleAttribute("data-part", !!parting);
+  card.hidden = gone && !parting;
+  $("msg").hidden = !card.hidden;
+  drive.classList.toggle("clear", clear);
+  if (!slide) return;
+  const by = top - $("dial").getBoundingClientRect().top;
+  if (Math.abs(by) > 4) $("dial").animate?.([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.4, 0, .2, 1)" });
 }
 
 /** 越接近測速點，警示動畫越快：從 1 倍到 1.6 倍，每秒最多閃不到 2 次。 */
@@ -1443,7 +1528,7 @@ function project(on) {
 
 function reflect(hit, trip, state, road) {
   $("hud").dataset.state = state;
-  text("hud-kmh", String(Math.round(engine.kmh)));
+  text("hud-kmh", digits());
   const show = trip || (hit && state !== "calm");
   $("hud-row").hidden = !show && !road;
   if (!show) {

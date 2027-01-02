@@ -1113,7 +1113,9 @@ function render() {
     toast(`平均 ${Math.round(engine.ended.kmh)}`);
     engine.ended = null;
   }
-  if (tooFast(now) && !clips.length && state !== "over") clips.push("fast");
+  const step = climb(now, state === "over");
+  if (step && !clips.length && !talking() && (!store.get("voice", 1) || ready())) clips.push(`s${step}`);
+  const climbed = clips.includes(`s${step}`) && passedStep(step, now);
   if (go === 2 && !quiet()) clips.push("green");
   const say = road?.say;
   if (say && !clips.length && !(hit?.on && !hit.inside && hit.d < 300) && !quiet() && state !== "over" && !talking() && (!store.get("voice", 1) || ready())) {
@@ -1129,6 +1131,7 @@ function render() {
     const latest = told.at(-1);
     speak(...clips)?.then?.((done) => {
       if (!done && say) freeway.said.delete(say.id);
+      if (!done && climbed) climbed();
       if (!done && latest?.at === now) told = told.filter((t) => t !== latest); // 沒播出去，下一次再講
     });
   }
@@ -1352,19 +1355,38 @@ function average(trip, now) {
   return ["avg"];
 }
 
-/** 自己設的車速上限，跟測速點無關。連續 2 秒超過才算，每 30 秒講一次。 */
+/** 車速提示，跟測速點無關：從設定的車速開始，每快 10 公里講一次。回傳現在該講哪一段，不用講是 0。 */
+const TOP = 150;
+const firstSpeed = () => store.get("fast", quiet() ? 0 : 110);
+let stepped = 0; // 講到哪一段了
 let fastFrom = 0;
-let fastAt = 0;
-function tooFast(now) {
-  const top = store.get("fast", 0);
-  const on = top > 0 && engine.has && engine.kmh > top;
-  if (!on) fastFrom = 0;
-  else fastFrom ||= now;
-  const fast = on && now - fastFrom >= 2000;
-  root.toggleAttribute("data-fast", fast);
-  if (!fast || now - fastAt < 30000) return false;
+let fastAt = -Infinity; // 上次講是什麼時候；用來閃數字
+let steps = new Map(); // 每一段上次什麼時候講的
+function climb(now, over) {
+  const from = firstSpeed();
+  root.toggleAttribute("data-fast", now - fastAt < 3000);
+  if (!from) return (stepped = 0);
+  if (!engine.has) return (fastFrom = 0);
+  const kmh = Math.round(engine.kmh); // 跟畫面上的數字一樣
+  const step = kmh < from ? 0 : Math.min(TOP, from + Math.floor((kmh - from) / 10) * 10);
+  while (stepped && kmh < stepped - 5) stepped = stepped - 10 < from ? 0 : stepped - 10; // 慢下來 5 公里以上，再衝上去才會再講
+  if (step <= stepped) return (fastFrom = 0);
+  fastFrom ||= now;
+  if (over || now - (steps.get(step) ?? -Infinity) < 30000) stepped = step; // 正在講「已超速」，或剛剛才講過，就不再講
+  return step > stepped && now - fastFrom >= 1200 ? step : 0; // 要兩筆定位都這麼快才算
+}
+
+/** 這一段講了。回傳的函式用來反悔：沒播出去就當作沒講過。 */
+function passedStep(step, now) {
+  const before = stepped;
+  stepped = step;
   fastAt = now;
-  return true;
+  fastFrom = 0;
+  steps.set(step, now);
+  return () => {
+    if (stepped === step) stepped = before;
+    steps.delete(step);
+  };
 }
 
 /** 嗶聲：測速點最後 200 公尺才開始；超速的話，一進提醒距離就開始。停著不嗶。 */
@@ -1463,7 +1485,9 @@ function enter(next, tapped = true) {
   keepAwake();
   unlock();
   told = [];
-  overAt = avgAt = fastAt = 0;
+  overAt = avgAt = stepped = fastFrom = 0;
+  fastAt = -Infinity;
+  steps = new Map();
   engine.zone = engine.ended = engine.gate = lately = hushed = null;
   clearInterval(driving);
   if (mode === "demo") {
@@ -1574,7 +1598,9 @@ function mark() {
   $("weak").setAttribute("aria-checked", maybe());
   $("rough").setAttribute("aria-checked", rough());
   $("quiet").setAttribute("aria-checked", quiet());
-  text("fast", store.get("fast", 0) ? String(store.get("fast", 0)) : "關");
+  const from = firstSpeed();
+  text("fast", from ? String(from) : "關");
+  text("fast-when", from ? [from, from + 10, from + 20].filter((v) => v <= TOP).join("、") + (from + 20 < TOP ? "…" : "") : "");
   book();
   for (const id of ["mobile", ...Object.keys(KINDS)]) {
     $(id).setAttribute("aria-checked", wants(id));
@@ -1873,10 +1899,13 @@ $("hear").onclick = () => {
 
 for (const b of document.querySelectorAll(".step button")) {
   b.onclick = () => {
-    const now = store.get("fast", 0);
-    const next = now ? now + Number(b.value) : b.value > 0 ? 100 : 0; // 從「關」按加號，先到 100
-    store.set("fast", next < 40 ? 0 : Math.min(150, next));
-    fastFrom = fastAt = 0;
+    const now = firstSpeed();
+    const next = now ? now + Number(b.value) : b.value > 0 ? 110 : 0; // 從「關」按加號，先到 110
+    store.set("fast", next < 40 ? 0 : Math.min(TOP, next));
+    stepped = fastFrom = 0;
+    steps.clear();
+    unlock();
+    if (firstSpeed()) speak(`s${firstSpeed()}`); // 念出來，停車就能先聽
     mark();
     render();
   };

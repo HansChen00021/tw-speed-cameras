@@ -679,7 +679,7 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 .dot.weak { background: #1f66d6; }
 a { color: inherit; }
 #toast button { margin: -6px -8px -6px 14px; padding: 6px 8px; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-/* 自己設的車速上限：數字閃 */
+/* 車速提示：講的時候數字閃幾下 */
 [data-fast] #dial .num { animation: ask 1s ease-in-out infinite; }
 /* 區間平均：右邊放還剩多遠 */
 #card[data-trip] #unit { font-size: calc(24 * var(--u)); }
@@ -816,7 +816,7 @@ a { color: inherit; }
       <div class="line"><h3 id="noise-name">聲音照相</h3><button id="noise" class="switch" role="switch" aria-labelledby="noise-name"></button></div>
       <div class="line"><h3 id="other-name">停車格、欠稅、垃圾</h3><button id="other" class="switch" role="switch" aria-labelledby="other-name"></button></div>
       <div class="line"><h3 id="quiet-name">超速才出聲</h3><button id="quiet" class="switch" role="switch" aria-labelledby="quiet-name"></button></div>
-      <div class="line"><h3 id="fast-name">車速上限</h3><div class="step" role="group" aria-labelledby="fast-name"><button value="-10" aria-label="降低">−</button><b id="fast" aria-live="polite"></b><button value="10" aria-label="提高">+</button></div></div>
+      <div class="line"><h3 id="fast-name">車速提示<small id="fast-when"></small></h3><div class="step" role="group" aria-labelledby="fast-name"><button value="-10" aria-label="降低">−</button><b id="fast" aria-live="polite"></b><button value="10" aria-label="提高">+</button></div></div>
       </div>
     </section>
     <section data-name="日夜"><h3>日夜</h3>

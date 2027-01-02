@@ -1,8 +1,9 @@
 // 語音播報。句子事先合成好，跟網頁一起存在手機裡：不用連網，也不會把位置傳出去。
 
 const LIMITS = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120];
+const SPEEDS = [40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150]; // 車速提示
 const AHEAD = [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
-export const CLIPS = ["start", "green", "fixed", "section", "mobile", "tech", "light", "noise", "air", "weigh", "park", "litter", "bike", "rail", "hov", "truck", "tax", "maybe", "over", "lost", "passed", "passzone", "avg", "zoneend", "fast", "slow", "quick", "ahead", "k1", "k2", "k3", "k4", "crash", "debris", "stuck", "works", "fog", "jam", "shoulder", "ban", "other", ...AHEAD.map((n) => `d${n}`), ...LIMITS.map((n) => `l${n}`)];
+export const CLIPS = ["start", "green", "fixed", "section", "mobile", "tech", "light", "noise", "air", "weigh", "park", "litter", "bike", "rail", "hov", "truck", "tax", "maybe", "over", "lost", "passed", "passzone", "avg", "zoneend", "slow", "quick", "ahead", "k1", "k2", "k3", "k4", "crash", "debris", "stuck", "works", "fog", "jam", "shoulder", "ban", "other", ...AHEAD.map((n) => `d${n}`), ...LIMITS.map((n) => `l${n}`), ...SPEEDS.map((n) => `s${n}`)];
 
 const GAP = 0.05; // 每段之間停幾秒
 const buffers = new Map();

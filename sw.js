@@ -1,8 +1,9 @@
 // 把網頁存在手機裡，沒網路也能打開。測速點由 app.js 自己存，檢查過才換。
-const VERSION = "shell-df24f17181";
-const VOICE = ["start", "green", "fixed", "section", "mobile", "tech", "light", "noise", "air", "weigh", "park", "litter", "bike", "rail", "hov", "truck", "tax", "maybe", "over", "lost", "passed", "passzone", "avg", "zoneend", "fast", "slow", "quick", "ahead", "k1", "k2", "k3", "k4", "crash", "debris", "stuck", "works", "fog", "jam", "shoulder", "ban", "other",
+const VERSION = "shell-0fae06bff3";
+const VOICE = ["start", "green", "fixed", "section", "mobile", "tech", "light", "noise", "air", "weigh", "park", "litter", "bike", "rail", "hov", "truck", "tax", "maybe", "over", "lost", "passed", "passzone", "avg", "zoneend", "slow", "quick", "ahead", "k1", "k2", "k3", "k4", "crash", "debris", "stuck", "works", "fog", "jam", "shoulder", "ban", "other",
   ...[0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((n) => `d${n}`),
-  ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120].map((n) => `l${n}`)];
+  ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120].map((n) => `l${n}`),
+  ...[40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150].map((n) => `s${n}`)];
 const FILES = ["./", "early.js", "app.js", "engine.js", "lights.js", "freeway.js", "styles.js", "voice.js", "drive.js", "road.js", "manifest.webmanifest", "map.html", "map.js", "marks.js", "atlas.js", "lib/leaflet.js", "lib/leaflet.css", "icons/180.png", "icons/192.png",
   ...["sky", "trees", "tile", "day", "night", "glow", "sweep", "town"].map((f) => `tesla/${f}.webp`),
   ...["overpass-black", "overpass-bold", "saira", "saira-wide", "segment", "montserrat", "oxanium", "anton", "noto-serif", "barlow-condensed"].map((f) => `fonts/${f}.woff2`), ...VOICE.map((v) => `voice/${v}.mp3`)];

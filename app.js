@@ -1096,7 +1096,7 @@ function render() {
   atlas.update({ demo: mode === "demo", has: engine.has, lat: engine.lat, lon: engine.lon, head: engine.head, kmh: engine.kmh, points: engine.points, state: weak && state === "near" ? "weak" : state, night, target: hit, wants: (p) => engine.wants(p, now), maybe: maybe(), rough: rough(), hidden: !mode || (opened && !$("sheet").classList.contains("glide")) });
   // 狀態列和畫面外的底色：行車時跟著風格，開始畫面和設定用自己的。
   const front = opened ? $("sheet") : hud ? $("hud") : mode ? $("drive") : $("start");
-  const bg = getComputedStyle(front).getPropertyValue("--bg").trim();
+  const bg = getComputedStyle(front).getPropertyValue("--bg").trim().replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
   const theme = document.querySelector("meta[name=theme-color]");
   if (theme.content !== bg) {
     theme.content = root.style.background = bg;
@@ -1108,6 +1108,7 @@ function render() {
       }
     }
     $("strip").hidden = light(bg) < 0.3;
+    $("strip").style.setProperty("--shade", bg.slice(1).match(/../g)?.map((c) => Math.round(parseInt(c, 16) * 0.12)).join(" ") ?? "0 0 0"); // 用同色系的深色
   }
   const clips = list.length ? announce(list, state, now) : trip ? average(trip, now) : [];
   const past = pass(list, now);

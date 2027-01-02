@@ -166,7 +166,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-tail] #drive[data-style=sign] { padding-bottom: calc(var(--below) + 6px); }
 [data-tail] { --lift: 10px; }
 /* 從主畫面打開時，iPhone 的時間和電量固定是白字，淺色底要墊黑（由 app.js 決定）。 */
-#strip { position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: #000; z-index: 3; }
+/* 舊的主畫面圖示，iPhone 的時間和電量固定是白字；淺色畫面上面要暗一點才看得到，往下淡掉，不留一條黑邊 */
+#strip { --c: var(--shade, 0 0 0); position: fixed; inset: 0 0 auto; height: calc(env(safe-area-inset-top) * 1.5); z-index: 3; pointer-events: none;
+  background: linear-gradient(rgb(var(--c) / .84) 30%, rgb(var(--c) / .78) 41%, rgb(var(--c) / .58) 54%, rgb(var(--c) / .32) 68%, rgb(var(--c) / .12) 82%, rgb(var(--c) / .03) 93%, transparent); }
 
 /* 行車畫面 */
 #drive { background: var(--bg); color: var(--ink); display: grid; gap: var(--m); grid-template: "head" 40px "dial" minmax(0, 1fr) "panel" auto / minmax(0, 1fr); }

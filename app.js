@@ -1207,8 +1207,10 @@ function layout() {
   // 舊的主畫面圖示：iPhone 少算時間列的高度，網頁停在螢幕底部上方，就不用再避開底部橫條。
   const inset = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
   const short = standalone && inset("--top") ? Math.max(screen.width, screen.height) - innerHeight : 0;
+  const band = innerHeight > innerWidth && short > 0 && short <= 100;
+  root.toggleAttribute("data-loose", band && performance.now() > 2500); // 過了兩秒還沒補滿，換個方式再試
   if (tail) root.style.setProperty("--below", `${tail}px`);
-  else if (innerHeight > innerWidth && short > 0 && short <= 100) root.style.setProperty("--below", `${Math.max(0, inset("--bottom") - short)}px`);
+  else if (band) root.style.setProperty("--below", `${Math.max(0, inset("--bottom") - short)}px`);
   else root.style.removeProperty("--below");
   const css = getComputedStyle($("drive"));
   const w = innerWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
@@ -1958,7 +1960,8 @@ addEventListener("resize", () => {
   trim();
 });
 new ResizeObserver(layout).observe(document.body);
-addEventListener("scroll", () => tail && scrollY > 0 && scrollTo(0, 0)); // 多畫的那一段不給捲
+addEventListener("scroll", () => (tail || root.hasAttribute("data-loose")) && scrollY > 0 && scrollTo(0, 0)); // 多畫的那一段不給捲
+if (standalone) setTimeout(layout, 2600);
 
 $("install").hidden = standalone;
 if (!("geolocation" in navigator)) warn("不支援定位，請用 Safari 打開。");

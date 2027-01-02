@@ -33,12 +33,12 @@
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed.woff2) format("woff2"); }
 @font-face { font-family: Segment; font-weight: 400; src: url(fonts/segment.woff2) format("woff2"); }
 
-/* 開始畫面和設定用的顏色，不跟著風格變 */
+/* 開始畫面和設定用的顏色，不跟著風格變。黃、紅、藍只留給提醒（接近、超速、不確定），按鈕和開關一律黑白灰 */
 :root { --bg: #f1f1ef; --ink: #17181a; --soft: #55585c; --card: #fff; --u: 1px; --m: 12px; }
 [data-night] { --bg: #131416; --ink: #f0f0ed; --soft: #a5a8ab; --card: #222427; }
 /* 設定頁固定用特斯拉車機的樣子，不跟著風格變 */
-#sheet { --bg: #ffffff; --ink: #171a20; --soft: #5c5e62; --ctl: #edeef1; --rule: #e2e3e7; --blue: #3e6ae1; --page: #ffffff; }
-[data-night] #sheet { --bg: #17181b; --ink: #f2f3f5; --soft: #a2a5ab; --ctl: #2a2c31; --rule: #2e3035; --page: #17181b; }
+#sheet { --bg: #ffffff; --ink: #171a20; --soft: #5c5e62; --ctl: #edeef1; --rule: #e2e3e7; --up: #fff; --knob: #fff; --needle: var(--ink); --page: #ffffff; }
+[data-night] #sheet { --bg: #17181b; --ink: #f2f3f5; --soft: #a2a5ab; --ctl: #2a2c31; --rule: #2e3035; --page: #17181b; --up: #4a4d54; --knob: #17181b; }
 
 /* 每種風格的白天和夜間 */
 [data-style] { --fig: 900 1em Overpass; }
@@ -195,49 +195,72 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 @keyframes ask { 50% { opacity: .35; } }
 @keyframes radar-turn { to { transform: rotate(1turn); } }
 #drive.wide #head { justify-content: flex-end; }
-/* 停紅燈時的剩餘秒數：所有風格都一樣 */
-:is(#red, #road) { position: absolute; z-index: 5; left: 50%; top: calc(max(var(--m), env(safe-area-inset-top)) + 48px); display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 20px 0 14px; border-radius: 20px; background: #17171b; color: #fff; transform: translateX(-50%); pointer-events: none; }
+/* 停紅燈的倒數、前方路況：所有風格都一樣 */
+:is(#red, #road) { position: absolute; z-index: 5; left: 50%; top: calc(max(var(--m), env(safe-area-inset-top)) + 48px); display: flex; align-items: center; height: 64px; border-radius: 20px; background: #1b1c20; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 4px 12px rgb(0 0 0 / .24); color: #fff; transform: translateX(-50%); pointer-events: none; animation: drop .32s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes drop { from { opacity: 0; translate: 0 -14px; scale: .94; } }
 /* 橫拿，或正在提醒時：縮小放在最上面那一排的空位，不擋車速 */
-#drive:is(.wide, :not(.clear)) :is(#red, #road) { top: max(var(--m), env(safe-area-inset-top)); gap: 9px; height: 40px; padding: 0 14px 0 10px; border-radius: 14px; }
+#drive:is(.wide, :not(.clear)) :is(#red, #road) { top: max(var(--m), env(safe-area-inset-top)); height: 40px; border-radius: 12px; }
 #drive:not(.wide):not(.clear) :is(#red, #road) { left: 60%; }
 #drive.wide.clear :is(#red, #road) { left: calc(max(var(--m), env(safe-area-inset-left)) + 74px); transform: none; }
 #drive.wide:not(.clear) :is(#red, #road) { left: calc(50% + 74px); transform: none; }
 :is(#red, #road)[hidden] { display: none; }
-#road { gap: 10px; height: 52px; padding: 0 18px 0 13px; white-space: nowrap; }
-#road svg { display: none; flex: none; height: 32px; }
-#road:is([data-kind=crash], [data-kind=debris], [data-kind=stuck], [data-kind=ban], [data-kind=other]) .w, #road[data-kind=works] .c, #road[data-kind=jam] .j, #road[data-kind=fog] .f, #road[data-kind=shoulder] .s, #road[data-kind=tech] .t, #road[data-kind=light] .l { display: block; }
-#road b { font: 700 25px/1 system-ui, sans-serif; }
-#road span { font: 600 22px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; opacity: .8; }
+/* 路況：左邊色塊分三級，紅是事故、橘是要注意、灰是知道就好；右邊是多遠 */
+#road { --d: #d97400; gap: 12px; height: 52px; padding-right: 20px; overflow: hidden; white-space: nowrap; }
+#road i { display: grid; place-items: center; align-self: stretch; aspect-ratio: 1; background: var(--d); }
+#road svg { display: none; height: 70%; }
+#road[data-kind=crash] .w, #road[data-kind=stuck] .h, #road[data-kind=debris] .r, #road[data-kind=ban] .n, #road[data-kind=other] .o, #road[data-kind=works] .c, #road[data-kind=jam] .j, #road[data-kind=fog] .f, #road[data-kind=shoulder] .s, #road[data-kind=tech] .t, #road[data-kind=light] .l { display: block; }
+#road[data-kind=crash] { --d: #c8102e; }
+#road:is([data-kind=tech], [data-kind=shoulder], [data-kind=light]) { --d: #50535b; }
+#road b { font: 700 24px/1 system-ui, sans-serif; }
+#road span { color: #b4b4bf; font: 600 18px/1 system-ui, sans-serif; }
+#road em { margin-right: -.06em; color: #fff; font: 700 30px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 #road span:empty { display: none; }
-#drive:is(.wide, :not(.clear)) #road svg { height: 24px; }
+@media (max-width: 340px) { #road { gap: 8px; padding-right: 12px; } #road b { font-size: 22px; } #road em { font-size: 26px; } }
+#drive:is(.wide, :not(.clear)) #road { gap: 8px; padding-right: 12px; }
 #drive:is(.wide, :not(.clear)) #road b { font-size: 19px; }
-#drive:is(.wide, :not(.clear)) #road span { font-size: 17px; }
-#drive #card #road { left: 50%; top: 0; gap: 7px; height: 32px; padding: 0 13px 0 9px; border-radius: 16px; transform: translate(-50%, calc(-100% - 6px)); }
-#drive.wide[data-style=map] #card #road { top: 100%; transform: translate(-50%, 6px); }
-#drive #card #road svg { height: 20px; }
+#drive:is(.wide, :not(.clear)) #road span { font-size: 14px; }
+#drive:is(.wide, :not(.clear)) #road em { font-size: 22px; }
+#drive #card #road { left: 50%; top: 0; gap: 8px; height: 32px; padding-right: 12px; border-radius: 10px; transform: translate(-50%, calc(-100% - 4px)); }
+#drive.wide[data-style=map] #card #road { top: 100%; transform: translate(-50%, 8px); }
 #drive #card #road b { font-size: 17px; }
-#drive #card #road span { font-size: 15px; }
-#red svg { height: 44px; }
-#red circle { fill: #5b5b63; }
-#red:not([data-go]) .stop { fill: #ff3b30; }
-#red[data-go] .go { fill: #30d158; }
+#drive #card #road span { font-size: 13px; }
+#drive #card #road em { font-size: 20px; }
+/* 紅綠燈：橫的三顆燈頭，旁邊是 LED 倒數 */
+#red { gap: 12px; padding: 0 20px 0 8px; border-radius: 24px; }
+#red .head { width: 122px; height: 48px; }
+#red .lit { opacity: 0; }
+#red:not([data-go]) .stop, #red[data-go] .go { opacity: 1; }
+#red .led { height: 40px; }
+#red .led .off { fill: #2c1513; }
+#red .led .on { fill: #ff5a43; }
+#red b { display: none; white-space: nowrap; font: 700 34px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; }
+#red[data-go] b { display: block; color: #4dea83; }
+#red[data-go] .led { display: none; }
 #red[data-go] { animation: nudge .5s ease-in-out 3; }
-@keyframes nudge { 50% { scale: 1.12; } }
-@media (prefers-reduced-motion: reduce) { #red[data-go] { animation: none; } }
-#red b { min-width: 2ch; white-space: nowrap; font: 700 44px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; }
-#drive:is(.wide, :not(.clear)) #red svg { height: 30px; }
-#drive:is(.wide, :not(.clear)) #red b { font-size: 29px; }
+@keyframes nudge { 50% { scale: 1.1; } }
+#drive:is(.wide, :not(.clear)) #red { gap: 4px; padding: 0 8px 0 4px; border-radius: 20px; }
+/* 位置小，只留亮著的那一顆 */
+#drive:is(.wide, :not(.clear)) #red .head { width: 32px; height: 32px; border-radius: 50%; }
+#drive:is(.wide, :not(.clear)) #red[data-go] .row { transform: translateX(-80px); }
+#drive:is(.wide, :not(.clear)) #red .led { height: 20px; }
+#drive:is(.wide, :not(.clear)) #red b { font-size: 20px; }
+@media (prefers-reduced-motion: reduce) { :is(#red, #road), #red[data-go] { animation: none; } }
 /* 過年：紅漆金框的小匾額，四角內凹、兩邊金釘。紅燈倒數用黑漆，燈號才看得清楚 */
 [data-style=year] :is(#red, #road) { --k: 10px; --lac: radial-gradient(120% 130% at 50% 0, #d3202c, #9c0d1b 70%); isolation: isolate; border-radius: 0; background: none; color: #ffe9ae; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
 [data-style=year] #red { --lac: radial-gradient(120% 130% at 50% 0, #43201c, #1d0c0d 70%); }
 [data-style=year] :is(#red, #road)::before, [data-style=year] :is(#red, #road)::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#fff0b5, #eeb544 45%, #b97b1c);
   --q: transparent var(--k), #000 calc(var(--k) + .6px); -webkit-mask: radial-gradient(circle at 0 0, var(--q)) 0 0 / 51% 51% no-repeat, radial-gradient(circle at 100% 0, var(--q)) 100% 0 / 51% 51% no-repeat, radial-gradient(circle at 0 100%, var(--q)) 0 100% / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, var(--q)) 100% 100% / 51% 51% no-repeat; mask: radial-gradient(circle at 0 0, var(--q)) 0 0 / 51% 51% no-repeat, radial-gradient(circle at 100% 0, var(--q)) 100% 0 / 51% 51% no-repeat, radial-gradient(circle at 0 100%, var(--q)) 0 100% / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, var(--q)) 100% 100% / 51% 51% no-repeat; }
 [data-style=year] :is(#red, #road)::after { inset: 2.5px; background: radial-gradient(circle at 7px 50%, #ffdf8a 0 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 7px) 50%, #ffdf8a 0 2px, transparent 2.6px), var(--lac); }
+[data-style=year] :is(#red, #road) { box-shadow: none; overflow: visible; }
+[data-style=year] #road i { background: none; box-shadow: none; aspect-ratio: .78; }
+[data-style=year] #road svg { height: 60%; }
 [data-style=year] #road { padding: 0 24px 0 20px; }
+[data-style=year] #red { padding: 0 24px 0 18px; }
 #drive[data-style=year]:is(.wide, :not(.clear)) :is(#red, #road) { --k: 8px; padding: 0 20px 0 17px; }
 #drive[data-style=year] #card #road { --k: 7px; padding: 0 17px 0 15px; border-radius: 0; }
 [data-style=year] #road :is(b, span), [data-style=year] #red b { font-family: Plaque, "Songti TC", serif; font-weight: 900; }
-[data-style=year] #road span { opacity: 1; color: #ffd27a; }
+[data-style=year] #road :is(span, em) { color: #ffd27a; }
+[data-style=year] #road em { font-family: Plaque, "Songti TC", serif; font-weight: 900; }
 [data-style=year] #road .t :is([fill="#fff"]) { fill: #ffe9ae; }
 [data-style=year] #road .t [stroke] { stroke: #ffe9ae; }
 [data-style=year] #road .t circle { fill: #9c0d1b; }
@@ -332,29 +355,32 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #fx .base { inset: 0; background: radial-gradient(circle at var(--cx) var(--cy), var(--g1), var(--g2) 45vmin, var(--g3) 105vmin); }
 /* 以錶盤為中心的圓，大小都是螢幕短邊，再用 transform 放大 */
 #fx .o { left: calc(var(--cx) - 50vmin); top: calc(var(--cy) - 50vmin); width: 100vmin; height: 100vmin; border-radius: 50%; }
-#fx .glow { background: radial-gradient(closest-side, var(--gl), transparent); animation: breathe 1.7s ease-in-out infinite; }
-#fx .ring { border: 1.2vmin solid var(--g0); opacity: 0; animation: ripple 2.4s cubic-bezier(.2, .6, .4, 1) infinite; }
-#fx .ring + .ring { animation-delay: 1.2s; }
+#fx .glow { background: radial-gradient(closest-side, var(--gl), transparent); opacity: .8; }
+/* 提醒時只有螢幕邊緣和速限牌一直動，才看得出重點；過年要熱鬧，光暈、漣漪、錶盤都一起動 */
+#fx .ring { opacity: 0; }
+[data-style=year] #fx .glow { animation: breathe 1.7s ease-in-out infinite; }
+[data-style=year] #fx .ring { border: 1.2vmin solid var(--g0); animation: ripple 2.4s cubic-bezier(.2, .6, .4, 1) infinite; }
+[data-style=year] #fx .ring + .ring { animation-delay: 1.2s; }
 #fx .burst { background: radial-gradient(closest-side, transparent 55%, var(--g0) 82%, transparent); animation: burst-near .8s cubic-bezier(.1, .7, .3, 1) both; }
 #fx .edge { inset: 0; background: linear-gradient(90deg, var(--g0), transparent 16% 84%, var(--g0)); opacity: .3; animation: edge 1.7s ease-in-out infinite; }
 #fx::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--bg), transparent 16% 80%, var(--bg)); }
 [data-state=over] #fx .burst { animation-name: burst-over; }
 [data-state=over] #fx :is(.glow, .edge) { animation-duration: 1.1s; }
-[data-state=over] #fx .ring { animation-duration: 1.5s; }
-[data-state=over] #fx .ring + .ring { animation-delay: .75s; }
+[data-state=over] [data-style=year] #fx .ring { animation-duration: 1.5s; }
+[data-state=over] [data-style=year] #fx .ring + .ring { animation-delay: .75s; }
 @keyframes breathe { 0%, 100% { transform: scale(1); opacity: .5; } 50% { transform: scale(1.3); opacity: 1; } }
 @keyframes ripple { 0% { transform: scale(.7); opacity: 0; } 15% { opacity: .75; } 100% { transform: scale(2.3); opacity: 0; } }
 @keyframes burst-near { from { transform: scale(.2); opacity: 1; } to { transform: scale(4.5); opacity: 0; } }
 @keyframes burst-over { from { transform: scale(.2); opacity: 1; } to { transform: scale(4.5); opacity: 0; } }
 @keyframes edge { 0%, 100% { opacity: .1; } 50% { opacity: .6; } }
 
-/* 每種風格自己的圖案。競技：放射光芒慢慢轉 */
-[data-style=race] #fx .pat { background: repeating-conic-gradient(var(--gp) 0 7.5deg, transparent 8.5deg 21.5deg, var(--gp) 22.5deg); -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); animation: rays 14s linear infinite; }
-/* 數位：掃描線往下掃 */
-[data-style=lcd] #fx .pat { left: 0; right: 0; top: -30%; width: auto; height: 160%; border-radius: 0; background: linear-gradient(transparent 40%, var(--gp) 50%, transparent 51%), repeating-linear-gradient(var(--gp) 0 2px, transparent 2px 8px); animation: scan 2.4s linear infinite; }
-/* 路牌：施工警示的斜紋往前跑 */
-[data-style=sign] #fx .pat { left: -170px; top: 0; width: calc(100% + 340px); height: 100%; border-radius: 0; background: repeating-linear-gradient(-45deg, var(--gp) 0 30px, transparent 30px 60px); animation: stripes 1.6s linear infinite; }
-/* 簡潔：只有光暈和漣漪 */
+/* 每種風格自己的圖案。競技：放射光芒 */
+[data-style=race] #fx .pat { background: repeating-conic-gradient(var(--gp) 0 7.5deg, transparent 8.5deg 21.5deg, var(--gp) 22.5deg); -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); transform: scale(4.4); }
+/* 數位：掃描線 */
+[data-style=lcd] #fx .pat { left: 0; right: 0; top: -30%; width: auto; height: 160%; border-radius: 0; background: linear-gradient(transparent 40%, var(--gp) 50%, transparent 51%), repeating-linear-gradient(var(--gp) 0 2px, transparent 2px 8px); }
+/* 路牌：施工警示的斜紋 */
+[data-style=sign] #fx .pat { left: -170px; top: 0; width: calc(100% + 340px); height: 100%; border-radius: 0; background: repeating-linear-gradient(-45deg, var(--gp) 0 30px, transparent 30px 60px); }
+/* 簡潔：只有光暈 */
 [data-style=simple] #fx .pat { display: none; }
 /* 特斯拉：像盲點警示，左右兩側往內推的光 */
 [data-style=tesla] #fx .pat { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; background: radial-gradient(ellipse 42% 46% at 0 55%, var(--g0), transparent), radial-gradient(ellipse 42% 46% at 100% 55%, var(--g0), transparent); animation: edge 1.7s ease-in-out infinite; }
@@ -364,16 +390,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 [data-state=over] #drive[data-style=tesla] { --face: rgb(50 0 10 / .34); --road: rgb(50 0 10 / .42); }
 [data-night][data-state=near] #drive[data-style=tesla] { --face: rgb(20 12 0 / .4); --road: rgb(20 12 0 / .42); }
 [data-state=near][data-weak] #drive[data-style=tesla] { --face: rgb(0 20 60 / .34); --road: rgb(0 20 60 / .38); }
-/* F1：速度線往後飛 */
-[data-style=f1] #fx .pat { left: 0; top: 0; width: calc(100% + 480px); height: 100%; border-radius: 0; background: repeating-linear-gradient(105deg, transparent 0 40px, var(--gp) 40px 46px, transparent 46px 120px, var(--gp) 120px 150px, transparent 150px 232px); animation: rush .9s linear infinite; }
+/* F1：速度線 */
+[data-style=f1] #fx .pat { left: 0; top: 0; width: calc(100% + 480px); height: 100%; border-radius: 0; background: repeating-linear-gradient(105deg, transparent 0 40px, var(--gp) 40px 46px, transparent 46px 120px, var(--gp) 120px 150px, transparent 150px 232px); }
 /* 過年：五彩煙火一圈圈散開 */
 [data-style=year] #fx .pat { background: repeating-conic-gradient(#fff 0 1.5deg, transparent 2deg 12deg, #ff4fa3 12deg 13.5deg, transparent 14deg 24deg, #2ed3b7 24deg 25.5deg, transparent 26deg 36deg); -webkit-mask: repeating-radial-gradient(closest-side, transparent 0 9%, #000 11% 15%, transparent 17%); mask: repeating-radial-gradient(closest-side, transparent 0 9%, #000 11% 15%, transparent 17%); animation: firework 2s cubic-bezier(.1, .6, .3, 1) infinite; }
-/* 科幻：雷達掃描 */
-[data-style=scifi] #fx .pat { background: conic-gradient(transparent 55%, var(--g0)); opacity: .55; animation: radar 2.6s linear infinite; }
-@keyframes rays { from { transform: scale(4.4); } to { transform: scale(4.4) rotate(1turn); } }
-@keyframes scan { from { transform: translateY(-34%); } to { transform: translateY(34%); } }
-@keyframes stripes { to { transform: translateX(84.85px); } }
-@keyframes rush { from { transform: none; } to { transform: translateX(-240.18px); } }
+/* 科幻：只有光暈 */
+[data-style=scifi] #fx .pat { display: none; }
 @keyframes firework { from { transform: scale(.5); opacity: .8; } 50% { opacity: .35; } to { transform: scale(2.6); opacity: 0; } }
 @keyframes radar { from { transform: scale(2.6); } to { transform: scale(2.6) rotate(1turn); } }
 
@@ -537,7 +559,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 @keyframes sink { to { transform: translateY(56px); opacity: 0; } }
 [data-state=near] #sign { animation: pop-near .6s cubic-bezier(.2, .9, .3, 1.3); }
 [data-state=over] #sign { animation: beat .9s ease-in-out infinite; }
-[data-state=over] #dial { animation: throb .9s ease-in-out infinite; }
+[data-state=over] [data-style=year] #dial { animation: throb .9s ease-in-out infinite; }
 [data-state=near] #dist { animation: grow .5s cubic-bezier(.2, .8, .2, 1); transform-origin: 0 50%; }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 @keyframes pop-near { 0% { transform: scale(.6); } 55% { transform: scale(1.08); } }
@@ -584,7 +606,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 #bar { position: relative; }
 #bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: 0 50%; }
 #card[data-trip] #bar i { transition: transform 1s linear; } /* 倒數的那種由 app.js 每一格自己畫 */
-:is([data-state=near], [data-state=over]) #bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--g0), transparent); opacity: .85; animation: shine 1.3s linear infinite; }
+:is([data-state=near], [data-state=over]) [data-style=year] #bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--g0), transparent); opacity: .85; animation: shine 1.3s linear infinite; }
 @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 #m1 { font-size: calc(44 * var(--u)); line-height: 1.3; word-break: keep-all; }
 #m2 { font-size: calc(20 * var(--u)); line-height: 1.5; color: var(--soft); margin-top: calc(6 * var(--u)); }
@@ -601,16 +623,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--needle); outlin
 /* 開始畫面和設定 */
 #start { display: grid; grid-template-columns: minmax(0, 1fr); overflow-y: auto; background: var(--bg); color: var(--ink); }
 #start > div { width: 100%; max-width: 460px; margin: auto; padding: 12px 8px; }
-h1 { font-size: 32px; line-height: 1.25; }
+h1 { margin-bottom: 8px; font-size: 32px; line-height: 1.25; }
 h2 { font-size: 24px; }
-h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
+h3 { font-size: 18px; color: var(--soft); margin: 24px 0 8px; }
 .soft { color: var(--soft); }
 .small { font-size: 16px; line-height: 1.55; font-weight: 500; }
-.big { display: block; width: 100%; min-height: 68px; margin-top: 20px; border-radius: 14px; font-size: 26px; background: #c8102e; color: #fff; }
+.big { display: block; width: 100%; min-height: 68px; margin-top: 20px; border-radius: 14px; font-size: 24px; background: var(--ink); color: var(--bg); }
 #sheet.glide { transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
-.plain { display: block; width: 100%; min-height: 54px; margin-top: 12px; border-radius: 14px; font-size: 19px; background: var(--card); }
-#start .small { margin-top: 20px; }
-#warn { margin-top: 20px; padding: 14px 16px; border-radius: 14px; background: #ffc60b; color: #1b171d; }
+.plain { display: block; width: 100%; min-height: 52px; margin-top: 12px; border-radius: 14px; font-size: 18px; background: var(--card); }
+#ready, #start h3 { font-weight: 500; }
+#start .small { margin-top: 4px; }
+#start .plain + .small { margin-top: 24px; }
+#start .big ~ .small { font-size: 15px; }
+#start #warn { margin-top: 20px; padding: 14px 16px; border-radius: 14px; background: #ffc60b; color: #1b171d; }
 #sheet {
   z-index: 2; background: var(--bg); color: var(--ink); font-weight: 500; padding-bottom: 0;
   touch-action: pan-y; box-shadow: 0 0 40px rgb(0 0 0 / .3); will-change: transform;
@@ -626,36 +651,36 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 #sheet h3 { font-size: 18px; font-weight: 500; color: var(--ink); margin: 0 0 12px; }
 #close { width: 52px; height: 52px; border-radius: 26px; background: var(--ctl); display: grid; place-items: center; }
 #body { grid-area: body; position: relative; overflow-y: auto; touch-action: pan-y; padding: 0 8px max(24px, env(safe-area-inset-bottom)); }
-#body section { padding: 18px 0; }
+#body section { padding: 20px 0; }
 #body section:first-child { padding-top: 8px; }
 #body section + section { border-top: 1px solid var(--rule); }
-#sheet .line { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: 14px; }
+#sheet .line { display: flex; justify-content: space-between; align-items: center; min-height: 52px; margin-bottom: 8px; }
 #sheet .line h3 { margin: 0; }
 #sheet section > .line:last-child { margin-bottom: 0; }
 /* 第一頁只放常用的，其他的點進去 */
 #back { width: 44px; height: 52px; margin: 0 4px 0 -14px; display: grid; place-items: center; }
 #back .icon { width: 28px; height: 28px; }
 #title { margin-right: auto; }
-.doors button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; text-align: left; font-size: 18px; }
+.doors button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; text-align: left; font-size: 18px; }
 .doors button + button { border-top: 1px solid var(--rule); }
 .doors b { font-weight: 500; margin-right: auto; }
-.doors span { color: var(--soft); font-size: 16px; }
+.doors span { color: var(--soft); font-size: 15px; }
 .doors .icon { width: 22px; height: 22px; color: var(--soft); }
 #body section.doors { padding: 8px 0; }
-.pick.slim button { min-width: 50px; min-height: 44px; padding: 0 8px; font-size: 17px; }
+.pick.slim button { min-width: 52px; min-height: 44px; padding: 0 8px; }
 #hear { margin: 0 12px 0 auto; }
-@media (max-width: 360px) { .pick.slim button { min-width: 44px; padding: 0 4px; font-size: 16px; } }
+@media (max-width: 360px) { .pick.slim button { min-width: 44px; padding: 0 4px; font-size: 15px; } }
 .pick .icon { display: block; width: 36px; height: 27px; margin: 0 auto 4px; stroke-width: 2; pointer-events: none; }
-.pick[data-key=car] button { min-height: 72px; font-size: 17px; }
+.pick[data-key=car] button { min-height: 72px; }
 #sheet h3 small, #sheet .line small { display: block; font-size: 15px; font-weight: 500; color: var(--soft); }
 #mine:not(:empty) { margin-top: 16px; }
 .switch { width: 76px; height: 44px; padding: 4px; border-radius: 22px; background: var(--ctl); box-shadow: inset 0 0 0 2px var(--rule); transition: background-color .15s; }
 .switch::before { content: ""; display: block; width: 36px; height: 36px; border-radius: 18px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35); transition: transform .15s; }
-.switch[aria-checked=true] { background: var(--blue); box-shadow: none; }
-.switch[aria-checked=true]::before { transform: translateX(32px); }
+.switch[aria-checked=true] { background: var(--ink); box-shadow: none; }
+.switch[aria-checked=true]::before { transform: translateX(32px); background: var(--knob); }
 .pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--ctl); }
-.pick button { min-height: 48px; border-radius: 10px; font-size: 18px; }
-.pick [aria-pressed=true] { background: var(--blue); color: #fff; }
+.pick button { min-height: 48px; border-radius: 10px; font-size: 18px; color: var(--soft); }
+.pick [aria-pressed=true] { background: var(--up); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / .16), 0 0 0 1px rgb(0 0 0 / .05); }
 #sheet .plain { margin-top: 0; font-size: 18px; background: var(--ctl); }
 #sheet .plain + .plain { margin-top: 12px; }
 .trio { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
@@ -663,9 +688,10 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 #sheet .trio + #forget { margin-top: 12px; }
 #sheet a.plain { display: grid; place-items: center; color: inherit; text-decoration: none; }
 #sheet .looks { display: flex; gap: 12px; margin: 0 -8px; padding: 8px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
-#sheet .looks button { flex: 0 0 94px; font-weight: 500; font-size: 16px; box-shadow: 0 0 0 1px var(--rule); }
+#sheet .small { font-size: 15px; line-height: 1.6; line-break: strict; }
+#sheet .looks button { flex: 0 0 96px; font-weight: 500; font-size: 15px; box-shadow: 0 0 0 1px var(--rule); }
 #sheet .looks svg { height: 76px; }
-#sheet .looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px var(--blue); }
+#sheet .looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--ink); }
 #side { display: none; }
 /* 橫式：左邊分類、右邊內容，跟特斯拉的控制選單一樣 */
 @media (min-width: 640px) {
@@ -685,13 +711,13 @@ h3 { font-size: 17px; color: var(--soft); margin: 20px 0 8px; }
 #start .looks button { flex: 0 0 136px; }
 #start .looks svg { height: 112px; }
 @media (max-height: 440px) { #start .looks svg { height: 64px; } #start h3 { margin-top: 8px; } } /* 橫式也看得到「開始」 */
-.looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px #c8102e; }
-:root { --page: #f1f1ef; }
-[data-night] { --page: #131416; }
+.looks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--mark); }
+:root { --page: #f1f1ef; --mark: #17181a; }
+[data-night] { --page: #131416; --mark: #f0f0ed; }
 #sheet .small p + p { margin-top: 12px; }
 #data, #awake { margin-bottom: 12px; }
 #awake:empty { display: none; }
-.legend { list-style: none; padding: 0; margin: 12px 0; }
+.legend { list-style: none; padding: 0; margin: -4px 0; }
 .legend li { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .dot { flex: none; width: 20px; height: 20px; margin: 0 4px; border-radius: 10px; }
 .dot.near { background: #ffc60b; }
@@ -717,19 +743,19 @@ a { color: inherit; }
 #sheet .looks + .line { margin: 16px 0 0; }
 #plate::placeholder { color: var(--soft); opacity: .7; }
 .step { display: flex; align-items: center; }
-.step button { width: 48px; height: 44px; border-radius: 12px; background: var(--ctl); font-size: 26px; line-height: 1; }
-.step b { min-width: 64px; text-align: center; font-size: 20px; }
+.step button { width: 48px; height: 44px; border-radius: 12px; background: var(--ctl); font-size: 24px; line-height: 1; }
+.step b { min-width: 64px; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
 #book:empty { display: none; }
 #book:not(:empty) { margin-bottom: 16px; }
 #sheet p + #book:empty + .trio { margin-top: 12px; }
 #fragile { margin-top: 12px; }
-.tiny, #book select { flex: none; min-height: 44px; margin-left: 8px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--ctl); color: inherit; font: 600 17px system-ui, sans-serif; -webkit-appearance: none; appearance: none; }
+.tiny, #book select { flex: none; min-height: 44px; margin-left: 8px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--ctl); color: inherit; font: 500 18px system-ui, sans-serif; -webkit-appearance: none; appearance: none; }
 #book h3 { min-width: 0; margin-right: auto !important; }
 #toast {
   position: fixed; z-index: 3; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  width: max-content; max-width: calc(100% - 48px); padding: 12px 20px; border-radius: 14px; background: #1b171d; color: #fff;
+  width: max-content; max-width: calc(100% - 48px); padding: 12px 20px; border-radius: 14px; background: #17181a; color: #fff;
 }
-[data-night] #toast { background: #f7f3f8; color: #1b171d; }
+[data-night] #toast { background: #f0f0ed; color: #17181a; }
 </style>
 </head>
 <body>
@@ -745,7 +771,7 @@ a { color: inherit; }
     <button id="go" class="big">開始</button>
     <button id="try" class="plain">示範</button>
     <p class="small soft">請允許定位。位置不會上傳。</p>
-    <p id="install" class="small soft">「分享」›「加入主畫面」，沒網路也能用。</p>
+    <p id="install" class="small soft">按「分享」再按「加入主畫面」，沒網路也能用。</p>
     <p class="small soft">速限以現場標誌為準。</p>
   </div>
 </main>
@@ -790,16 +816,20 @@ a { color: inherit; }
     </div>
     <div id="msg"><p id="m1"></p><p id="m2"></p></div>
   </section>
-  <div id="red" role="img" aria-label="紅綠燈" hidden><svg viewBox="0 0 20 44" aria-hidden="true"><rect width="20" height="44" rx="7" fill="#3a3a40"/><circle class="stop" cx="10" cy="9" r="6"/><circle cx="10" cy="22" r="6"/><circle class="go" cx="10" cy="35" r="6"/></svg><b id="red-n"></b></div>
-  <div id="road" role="img" aria-label="前方路況" hidden>
-    <svg class="w" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500L22 20.500H2Z" fill="#ffcc00" stroke="#ffcc00" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.500v5M12 17.800v.1" stroke="#17171b" stroke-width="2.400" stroke-linecap="round"/></svg>
-    <svg class="c" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.300 3h3.400l4.800 15.500h-13z" fill="#ff8a1f"/><path d="M8.800 8h6.400l1.200 4H7.600z" fill="#fff"/><path d="M3 20h18" stroke="#ff8a1f" stroke-width="2.600" stroke-linecap="round"/></svg>
-    <svg class="j" viewBox="0 0 24 24" aria-hidden="true"><g fill="#ff453a"><path d="M8 2h8l1.500 4v5h-11V6z"/><path d="M8 13h8l1.500 4v5h-11v-5z"/></g><path d="M8.300 5.600h7.400M8.300 16.600h7.400" stroke="#17171b" stroke-width="1.600"/></svg>
-    <svg class="f" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13M7 11h14M3 16h14M8 21h11" stroke="#c9d3df" stroke-width="2.400" stroke-linecap="round"/></svg>
-    <svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18" stroke="#fff" stroke-width="2.400"/><path d="M11 3v3.500M11 10.200v3.600M11 17.500V21" stroke="#fff" stroke-width="2.400"/><path d="M18 20V6m-3.500 3.500L18 5.500l3.500 4" fill="none" stroke="#30d158" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <svg class="t" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 8.500L17 4.300l2.200 7.900L4.700 16.400z" fill="#fff"/><path d="M19.300 5.400l2.300-.7 1.100 3.900-2.300.7z" fill="#fff"/><path d="M10.500 15.500v4.700H4" fill="none" stroke="#fff" stroke-width="2.300" stroke-linejoin="round"/><circle cx="6.800" cy="11.600" r="1.700" fill="#17171b"/></svg>
-    <svg class="l" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="1" width="11" height="22" rx="4" fill="#4b4b54"/><circle cx="12" cy="5.800" r="2.900" fill="#ff453a"/><circle cx="12" cy="12" r="2.900" fill="#8a8a93"/><circle cx="12" cy="18.200" r="2.900" fill="#8a8a93"/></svg>
-    <b id="road-a"></b><span id="road-b"></span></div>
+  <div id="red" role="img" aria-label="紅綠燈" hidden><svg class="head" viewBox="0 0 132 52" preserveAspectRatio="xMinYMid slice" aria-hidden="true"><defs><radialGradient id="lens-stop" cy=".42"><stop stop-color="#ffb0a0"/><stop offset=".55" stop-color="#ff3322"/><stop offset="1" stop-color="#c8160a"/></radialGradient><radialGradient id="halo-stop"><stop offset=".5" stop-color="#ff3322" stop-opacity=".75"/><stop offset="1" stop-color="#ff3322" stop-opacity="0"/></radialGradient><radialGradient id="lens-go" cy=".42"><stop stop-color="#c9ffdb"/><stop offset=".55" stop-color="#22d968"/><stop offset="1" stop-color="#0c9c44"/></radialGradient><radialGradient id="halo-go"><stop offset=".5" stop-color="#22d968" stop-opacity=".75"/><stop offset="1" stop-color="#22d968" stop-opacity="0"/></radialGradient><pattern id="leds" width="3.600" height="3.600" patternUnits="userSpaceOnUse"><circle cx="1.800" cy="1.800" r="1.050" fill="#fff" opacity=".28"/></pattern><linearGradient id="case" x2="0" y2="1"><stop stop-color="#45454e"/><stop offset=".18" stop-color="#26262c"/><stop offset="1" stop-color="#17171b"/></linearGradient></defs><g class="row"><rect x=".750" y=".750" width="130.500" height="50.500" rx="17" fill="url(#case)" stroke="#55555f" stroke-width="1.500"/><circle cx="26" cy="26" r="17" fill="#08080a"/><circle cx="26" cy="26" r="14.5" fill="#3c1512"/><circle cx="26" cy="26" r="14.5" fill="url(#leds)" opacity=".5"/><g class="lit stop"><circle cx="26" cy="26" r="24" fill="url(#halo-stop)"/><circle cx="26" cy="26" r="14.5" fill="url(#lens-stop)"/><circle cx="26" cy="26" r="14.5" fill="url(#leds)"/></g><path d="M8 25a18 18 0 0 1 36 0a19.500 15 0 0 0-36 0z" fill="#000" opacity=".8"/><circle cx="66" cy="26" r="17" fill="#08080a"/><circle cx="66" cy="26" r="14.5" fill="#3a2f12"/><circle cx="66" cy="26" r="14.5" fill="url(#leds)" opacity=".5"/><path d="M48 25a18 18 0 0 1 36 0a19.500 15 0 0 0-36 0z" fill="#000" opacity=".8"/><circle cx="106" cy="26" r="17" fill="#08080a"/><circle cx="106" cy="26" r="14.5" fill="#11331f"/><circle cx="106" cy="26" r="14.5" fill="url(#leds)" opacity=".5"/><g class="lit go"><circle cx="106" cy="26" r="24" fill="url(#halo-go)"/><circle cx="106" cy="26" r="14.5" fill="url(#lens-go)"/><circle cx="106" cy="26" r="14.5" fill="url(#leds)"/></g><path d="M88 25a18 18 0 0 1 36 0a19.500 15 0 0 0-36 0z" fill="#000" opacity=".8"/></g></svg><svg class="led" id="red-led" viewBox="0 0 66 42" aria-hidden="true"></svg><b id="red-n"></b></div>
+  <div id="road" role="img" aria-label="前方路況" hidden><i>
+    <svg class="w" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.500 18v-3.600c0-.9.5-1.600 1.300-1.900l1.400-.5 1.600-3.100c.4-.8 1.100-1.200 2-1.200h3.700c.8 0 1.500.4 1.900 1l1.300 2.100 1.300 1.700c.4.500.6 1 .6 1.600V18z" fill="#fff"/><path d="M6.300 11.700l1-2c.2-.3.500-.5.800-.5h1.300v2.500zM10.900 9.200h.8c.3 0 .6.200.8.500l1.200 2h-2.800z" fill="var(--d)"/><circle cx="5.700" cy="18.200" r="2.500" fill="#fff" stroke="var(--d)" stroke-width="1.300"/><circle cx="12.600" cy="18.200" r="2.500" fill="#fff" stroke="var(--d)" stroke-width="1.300"/><path d="M18.700 2l.8 3 2.600-1.600-1 2.900 2.700.6-2.500 1.500 1.600 2.500-2.900-.9-.6 3-1.500-2.700-2.300 1.700.6-2.900-2.700-.8 2.700-1.300-1.100-2.700 2.700 1z" fill="#ffe14d"/></svg>
+    <svg class="h" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.500 18v-3.600c0-.9.5-1.600 1.300-1.900l1.400-.5 1.600-3.100c.4-.8 1.100-1.200 2-1.200h3.700c.8 0 1.500.4 1.900 1l1.300 2.100 1.300 1.700c.4.500.6 1 .6 1.600V18z" fill="#fff"/><path d="M6.300 11.700l1-2c.2-.3.500-.5.800-.5h1.300v2.500zM10.900 9.200h.8c.3 0 .6.200.8.500l1.200 2h-2.800z" fill="var(--d)"/><circle cx="5.700" cy="18.200" r="2.500" fill="#fff" stroke="var(--d)" stroke-width="1.300"/><circle cx="12.600" cy="18.200" r="2.500" fill="#fff" stroke="var(--d)" stroke-width="1.300"/><path d="M19.800 12.500l3.300 6.300h-6.600z" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/></svg>
+    <svg class="r" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l1.500-6 4.500-2.500 4 3 .5 5.500zM13.800 20l.4-4.500 3.300-2.300 3.700 2.800.3 4zM9.500 8.500l2.800-4 4.200 1 1 4-3.600 2.300z" fill="#fff"/></svg>
+    <svg class="n" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="#fff"/><rect x="5.500" y="10" width="13" height="4" rx="1" fill="var(--d)"/></svg>
+    <svg class="o" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.500M12 19.800v.1" stroke="#231a00" stroke-width="4" stroke-linecap="round"/></svg>
+    <svg class="c" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.300 2.500h3.400l1.100 3.500H9.200zM8.400 8.500h7.200l1.300 4H7.100zM6.300 15h11.400l1 3.200H5.300z" fill="#fff"/><path d="M3 20.800h18" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>
+    <svg class="j" viewBox="0 0 24 24" aria-hidden="true"><g id="rear"><path d="M7.800 9.800l1-3.100c.2-.7.8-1.200 1.600-1.200h3.200c.8 0 1.400.5 1.600 1.200l1 3.100c.5.300.8.800.8 1.400v3.300H7v-3.300c0-.6.300-1.100.8-1.400z" transform="translate(0 -4)" fill="#fff"/><path d="M8.300 8.300h2M13.700 8.300h2" stroke="var(--c)" stroke-width="1.500"/></g><path d="M3.300 18.200l1.100-3.300c.2-.7.900-1.200 1.600-1.200h2.500c.7 0 1.400.5 1.600 1.200l1.100 3.300v4.300H2.800v-2.800c0-.6.100-1.100.5-1.500zM13.300 18.200l1.100-3.300c.2-.7.900-1.200 1.600-1.200h2.500c.7 0 1.400.5 1.600 1.200l1.100 3.300v4.300h-8.400v-2.800c0-.6.100-1.100.5-1.500z" fill="#fff"/><path d="M4.200 20.200h1.700M8.500 20.200h1.700M14.200 20.200h1.700M18.500 20.200h1.700" stroke="var(--c)" stroke-width="1.500"/></svg>
+    <svg class="f" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M8 11h13M3 16h13M9 21h10" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>
+    <svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.500v19" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/><path d="M10 3v3.500M10 10.200v3.600M10 17.500V21" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/><path d="M17.500 21V5m-4 4.500l4-4.700 4 4.700" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg class="t" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.300L17 3.900l2.400 8.300L4.400 16.600z" fill="#fff"/><path d="M19.300 5l2.700-.8 1.200 4.200-2.700.8z" fill="#fff"/><path d="M10.500 15.500v5H3.500" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.800" cy="11.600" r="1.800" fill="var(--d)"/></svg>
+    <svg class="l" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y=".800" width="12" height="22.400" rx="4.500" fill="#131317" stroke="#85858f" stroke-width="1.100"/><circle cx="12" cy="5.700" r="3" fill="#ff4534"/><circle cx="12" cy="12" r="2.800" fill="#57502f"/><circle cx="12" cy="18.300" r="2.800" fill="#2c5039"/></svg>
+    </i><b id="road-a"></b><span id="road-b"></span></div>
 </main>
 
 <button id="hud" aria-label="離開抬頭顯示" hidden><span id="hud-kmh"></span><span id="hud-row"><b id="hud-limit"></b><span id="hud-text"></span></span></button>
@@ -858,24 +888,28 @@ a { color: inherit; }
       <section><h3>我的點</h3><p class="small soft">按右上角圖釘存點</p><div id="book"></div><div class="trio"><button id="backup" class="plain">備份</button><button id="restore" class="plain">還原</button></div><input id="saved" type="file" accept=".json,application/json" hidden><p id="fragile" class="small soft">7 天沒打開可能被清掉，請先備份</p></section>
     </div>
     <div data-leaf="help" data-name="說明" hidden>
-      <section class="small soft">
-    <ul class="legend">
+      <section><h3>顏色</h3><ul class="legend small soft">
       <li><i class="dot near"></i>接近</li>
       <li><i class="dot over"></i>超速</li>
       <li><i class="dot weak"></i>不確定有沒有</li>
+      </ul></section>
+      <section><h3>圖示</h3><ul class="legend small soft">
       <li><svg class="icon" aria-hidden="true" viewBox="22 0 30 28"><path class="fill" stroke="none" opacity=".25" d="M26 20h4v5h-4zM32 15h4v10h-4zM38 10h4v15h-4zM44 5h4v20h-4z"/><path d="M28 6L48 26"/></svg>沒有 GPS</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="ok" d="M10.500 16l2.600 2.600 5-5"/></svg>資料最新</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path d="M8 22h13a5.500 5.500 0 0 0 .8-10.900A8 8 0 0 0 6.400 12.600 4.800 4.800 0 0 0 8 22Z"/><path class="bad" d="M14 11.800v4.400M14 19v.01"/></svg>資料太舊，按「更新」</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="ok" d="M18 10.500a5 5 0 0 1 0 7M21 7.500a9.500 9.500 0 0 1 0 13"/></svg>語音已開</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M4 11v6h4l6 5V6L8 11Z"/><path class="bad" d="M18.500 11l6 6M24.500 11l-6 6"/></svg>沒聲音，點一下畫面</li>
       <li><svg class="icon" aria-hidden="true" viewBox="0 0 28 28"><path class="fill" d="M7 13h14v10H7Z"/><path d="M9.500 13V9.500a4.500 4.500 0 0 1 9 0V13"/></svg>螢幕會自己關，點一下畫面</li>
-    </ul>
+      </ul></section>
+      <section class="small soft"><h3>提醒</h3>
     <p>測速、科技執法、闖紅燈照你選的距離提醒，高乘載 500 公尺，其他 200 公尺。</p>
     <p>提醒距離「自動」：開越快，越早講、講越多次。</p>
     <p>未確認：舊名單和民眾回報，可能已拆。大概位置：只知道哪條路，開進去提醒 15 秒。</p>
     <p>點提醒卡片，這一支不出聲。提醒時按圖釘，以後不再提醒。</p>
     <p>聽不到聲音，先關 iPhone 靜音模式。</p>
     <p>車速和區間平均來自 GPS，僅供參考。速限以現場標誌為準，停車再操作。</p>
+      </section>
+      <section class="small soft"><h3>來源</h3>
     <p>資料：政府開放資料（政府資料開放授權條款第 1 版）、國道即時路況（交通部 TDX 運輸資料流通服務平臺）、機關公告、新聞和取得授權的民間資料，<a href="https://github.com/HansChen00021/tw-speed-cameras/blob/main/LICENSE.md" target="_blank" rel="noopener">來源清單</a>。道路和部分測速點 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL）。語音：微軟曉臻。</p>
     <p>特斯拉風格的車和風景：<a href="tesla/LICENSE.txt" target="_blank">ddiaz-design（CC BY-NC-SA 4.0）、Poly Haven</a></p>
     <p>字型：<a href="fonts/OFL-Overpass.txt" target="_blank">Overpass</a>、<a href="fonts/OFL-Saira.txt" target="_blank">Saira</a>、<a href="fonts/OFL-Montserrat.txt" target="_blank">Montserrat</a>、<a href="fonts/OFL-Oxanium.txt" target="_blank">Oxanium</a>、<a href="fonts/OFL-Anton.txt" target="_blank">Anton</a>、<a href="fonts/OFL-NotoSerif.txt" target="_blank">Noto Serif</a>、<a href="fonts/OFL-BarlowCondensed.txt" target="_blank">Barlow Condensed</a>（SIL OFL 1.1）</p>

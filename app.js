@@ -453,6 +453,22 @@ function traffic(now) {
   return { d: x.d, kind: x.kind, a: x.note || WORDS[x.kind], b: x.inside ? (x.left > 300 ? `剩 ${far(x.left)}` : "") : far(x.d), say: freeway.say(all, now) };
 }
 
+// LED 倒數的點陣，每個數字 5×7
+const DOTS = ["0e11131519110e", "040c040404040e", "0e11010204081f", "0e11010601110e", "02060a121f0202", "1f101e0101110e", "0608101e11110e", "1f010204080808", "0e11110e11110e", "0e11110f01020c"];
+
+/** 紅燈剩幾秒：畫成 LED 點陣；綠燈寫字。 */
+function countdownTo(s) {
+  if ($("red-n").textContent === s) return;
+  text("red-n", s);
+  const n = /^\d+$/.test(s) ? s : "";
+  $("red-led").setAttribute("viewBox", `0 0 ${n.length * 36 - 6 || 1} 42`);
+  $("red-led").innerHTML = [...n].map((c, i) => Array.from({ length: 35 }, (_, k) => {
+    const row = parseInt(DOTS[c].substr((k / 5 | 0) * 2, 2), 16);
+    const on = row >> (4 - k % 5) & 1;
+    return `<circle class="${on ? "on" : "off"}" cx="${i * 36 + 3 + k % 5 * 6}" cy="${3 + (k / 5 | 0) * 6}" r="${on ? 3 : 1.8}"/>`;
+  }).join("")).join("");
+}
+
 /** 綠燈了還沒動：2 剛要提醒，1 圖示還留著，0 不用。 */
 function beckon(now) {
   if (!engine.has || engine.kmh || !reds()) return 0;
@@ -1051,7 +1067,7 @@ function render() {
   const go = wait ? 0 : beckon(now);
   $("red").hidden = !wait && !go;
   $("red").toggleAttribute("data-go", go > 0);
-  if (wait || go) text("red-n", go ? "綠燈" : String(wait));
+  if (wait || go) countdownTo(go ? "綠燈" : String(wait));
   survey(now, wait, go);
   const road = wait || go ? null : outlook(now);
   $("road").hidden = !road;
@@ -1060,7 +1076,7 @@ function render() {
     if ($("road").parentElement !== home) home.append($("road"));
     $("road").dataset.kind = road.kind;
     text("road-a", road.a);
-    text("road-b", road.b);
+    if ($("road-b").textContent !== road.b) $("road-b").innerHTML = road.b.replace(/[\d.]+/, "<em>$&</em>"); // 數字大，單位小
   }
   text("m1", a);
   text("m2", b);
@@ -1078,7 +1094,7 @@ function render() {
   icon("lock", !!sleepy, true, sleepy);
   text("top", mode === "demo" ? "示範" : "");
   text("clock", new Date(now).toTimeString().slice(0, 5));
-  text("ready", saved.length ? `${comma(count.sure)} 個測速點 · ${day(dataAt)}` : dataLabel());
+  text("ready", saved.length ? `${comma(count.sure)} 個測速點 · ${day(dataAt)} 更新` : dataLabel());
   text("data-now", loading ? "更新中" : stale && saved.length ? "該更新了" : saved.length ? `${comma(count.sure)} 個` : "");
   text("data", loading ? "更新中" : [saved.length ? `${comma(count.sure)} 個 · ${when(dataAt)}` : dataLabel(), note, saved.length && now - dataAt > OLD ? "太舊了" : ""].filter(Boolean).join("，"));
   text("awake", sleepy && `螢幕會自己關，${sleepy}`);

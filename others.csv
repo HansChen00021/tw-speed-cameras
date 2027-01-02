@@ -246,7 +246,6 @@
 屏東縣,東港鎮,中山路與光復路,東港分局,,120.452688,22.465769,單向,50,科技執法,,闖紅燈、跨越雙白實線、不依行向專用車道行駛,交通部智慧道路設施平臺,https://digiroad.transportdata.tw/api/v1/Digiroad/Facility/TrafficEnforcementCamera,高,政府開放資料,,,,正常
 屏東縣,東港鎮,大鵬灣環灣道路12K處，雙向,,,120.4935,22.4417,雙向,40,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,,,,已確認
 屏東縣,東港鎮,朝隆路(東)(西)側東琉碼頭周邊華僑市場,東港分局,,120.444791,22.468311,單向,20,科技執法,,違規停車、車不停讓行人,交通部智慧道路設施平臺,https://digiroad.transportdata.tw/api/v1/Digiroad/Facility/TrafficEnforcementCamera,高,政府開放資料,,,,正常
-屏東縣,東港鎮,東港大橋（新園鄉河堤一街）,屏東縣政府縣警察局,東港分局,120.460982,22.476134,單向,50,科技執法,,禁行車種、超速,屏東縣政府警察局 屏東縣科技執法路段及項目,https://data.gov.tw/dataset/159972,高,政府開放資料,,,,正常
 屏東縣,東港鎮,東港鎮中正路107號,屏東縣政府警察局,東港分局,120.449906,22.467023,,,科技執法,,違規停車,屏東縣政府警察局 測速照相及各類科技執法地圖,https://map-pingtung.shvdp.com/device-list,高,官方公告,,,,正常
 屏東縣,枋寮鄉,台1線建興、民生路段,枋寮分局,,120.594383,22.386559,雙向,70,科技執法,,闖紅燈、逆向行駛,交通部智慧道路設施平臺,https://digiroad.transportdata.tw/api/v1/Digiroad/Facility/TrafficEnforcementCamera,高,政府開放資料,,,,正常
 屏東縣,枋山鄉,台1線452K北上周邊路段,屏東縣政府警察局,枋寮分局,120.653099,22.262365,單向,70,科技執法,,禁行車種,屏東縣政府警察局 測速照相及各類科技執法地圖＋交通部智慧道路設施平臺,https://map-pingtung.shvdp.com/device-list https://digiroad.transportdata.tw/api/v1/Digiroad/Facility/TrafficEnforcementCamera,高,政府開放資料,,,,正常
@@ -727,7 +726,6 @@
 臺中市,,三民路與民生路，科技執法,,,120.6758,24.1388,,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,,,,已確認
 臺中市,,中正路與市前街，科技執法,,,120.7156,24.2514,,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,,,,已確認
 臺中市,,五權路與育才路，科技執法,,,120.6834,24.1536,,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,,,,已確認
-臺中市,,台1乙線，五權西路與五權路口，闖紅燈+測速,,,120.6657,24.1401,,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,,,,已確認
 臺中市,,台灣大道與福安路，科技執法,,,120.6215,24.18,,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,,,,已確認
 臺中市,,台灣大道與福康路口，科技執法,,,120.6165,24.1826,,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,,,,已確認
 臺中市,,后神路與圳前路口，科技執法,,,120.665,24.2738,,50,科技執法,,,cctvs.doitwell.tw（民間網站）,https://cctvs.doitwell.tw/speedCameras/,高,民眾社群,,,,已確認

@@ -618,13 +618,14 @@ export class Engine {
         if (!list.some((y) => y.p.spot === p.spot && near(y.p, p.spot === "hov" ? 1500 : SAME))) list.push(x); // 一個交流道常有好幾個入口
         continue;
       }
-      const better = found.find((y) => !apart(y.p) && this.rank(y.p) > rank && near(y.p));
+      const under = (q) => !p.spot && this.soft.has(q.spot); // 科技執法只是小牌子，不能把測速蓋掉
+      const better = found.find((y) => !apart(y.p) && this.rank(y.p) > rank && near(y.p) && !under(y.p));
       if (better) {
         better.on ||= x.on;
         continue;
       }
       // 剛提醒過、現在開過去了的也算，不然路口的另一種會突然冒出來。
-      if ([...this.told].some(([q, was]) => !apart(q) && this.rank(q) > rank && near(q) && diff(was.head, this.head) < 90)) continue;
+      if ([...this.told].some(([q, was]) => !apart(q) && this.rank(q) > rank && near(q) && !under(q) && diff(was.head, this.head) < 90)) continue;
       // 一樣要緊的：速限不同的是兩支，很近的才算同一處。
       if (list.some((y) => !apart(y.p) && this.rank(y.p) === rank && !!y.p.section === !!p.section && near(y.p, this.limitOf(y.p) === this.limitOf(p) ? SAME : 50))) continue;
       list.push(x);
@@ -641,7 +642,7 @@ export class Engine {
       this.card = this.hot = null;
       return list[0] ?? null;
     }
-    const fast = !this.dark && on.find((x) => this.limitOf(x.p) > 0 && !this.aside(x.p) && this.kmh > this.limitOf(x.p));
+    const fast = !this.dark && on.find((x) => this.limitOf(x.p) > 0 && !this.aside(x.p) && Math.round(this.kmh) > this.limitOf(x.p)); // 照畫面上的整數比
     if (fast) this.hot = fast.p;
     else if (this.hot && this.kmh < this.limitOf(this.hot) - 3) this.hot = null; // 已經慢下來，回到最近的那支
     let main = on.find((x) => x.p === this.hot);

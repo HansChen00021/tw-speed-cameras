@@ -77,14 +77,16 @@ export class Lights {
     if (!p) return null;
     let from = list[k][0]; // 前一段用同一個時制就沒有換
     for (let j = k; j > 0 && list[j - 1][1] === list[k][1]; j--) from = list[j - 1][0];
-    return { cycle: p[0], green: p[1], sec, from, to: list[k + 1]?.[0] ?? 86400 };
+    const eve = s.times[s.days[(day + 6) % 7]] ?? [];
+    const fresh = from > 0 || eve.at(-1)?.[1] !== list[k][1]; // 剛換時制，要過一下才準；半夜十二點也可能換
+    return { cycle: p[0], green: p[1], sec, from, fresh, to: list[k + 1]?.[0] ?? 86400 };
   }
 
   /** 還要幾秒才綠燈；0 是現在就是綠燈，null 是不知道。 */
   left({ s, i }, ms) {
     const p = this.plan(s, ms);
     const w = p?.green[i];
-    if (!w || (p.from && p.sec - p.from < SETTLE)) return null;
+    if (!w || (p.fresh && p.sec - p.from < SETTLE)) return null;
     let best = Infinity;
     for (const [a, long] of w) {
       const gone = (((p.sec - a) % p.cycle) + p.cycle) % p.cycle;
@@ -98,7 +100,7 @@ export class Lights {
   late({ s, i }, ms) {
     const p = this.plan(s, ms);
     const w = p?.green[i];
-    if (!w || (p.from && p.sec - p.from < SETTLE) || p.to - p.sec < 20) return null;
+    if (!w || (p.fresh && p.sec - p.from < SETTLE) || p.to - p.sec < 20) return null;
     return w.map(([a]) => ((((p.sec - a + p.cycle / 2) % p.cycle) + p.cycle) % p.cycle) - p.cycle / 2).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
   }
 

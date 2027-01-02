@@ -1035,7 +1035,7 @@ function render() {
   if (trip) {
     a = b = "";
     zone = trip.lim;
-    state = trip.over ? "over" : engine.kmh > trip.lim ? "near" : "calm";
+    state = trip.over ? "over" : Math.round(engine.kmh) > trip.lim ? "near" : "calm";
     limited(trip.lim);
     $("sign").dataset.kind = "speed";
     text("lead", trip.need ? `平均，降到 ${trip.need}` : trip.over ? "平均太快" : "區間平均");
@@ -1050,7 +1050,7 @@ function render() {
     weak = hit.p.weak || !!hit.p.hint;
     aside = engine.aside(hit.p); // 拍的是別的車道：提醒，但不變紅
     zone = aside ? 0 : limit;
-    if (hit.on) state = !aside && limit > 0 && !engine.dark && engine.kmh > limit ? "over" : "near";
+    if (hit.on) state = !aside && limit > 0 && !engine.dark && Math.round(engine.kmh) > limit ? "over" : "near";
     limited(limit);
     $("sign").dataset.kind = spot || "speed"; // 科技執法和闖紅燈沒有速限，牌子換成圖案
     const words = called(hit.p);
@@ -1452,7 +1452,9 @@ function announce(list, state, now) {
     if (hushedNear(p) || calmly(p, fast)) continue;
     const limit = engine.limitOf(p);
     // 同一根桿子常有兩筆資料，離得近、內容一樣的當作同一個。
-    const known = told.find((t) => t.kind === group(p) && (p.hint && now - t.at < 60000 || dist(t.lat, t.lon, p.lat, p.lon) < (t.limit !== limit ? TWIN : p.spot === "hov" ? 1500 : 150))); // 一個交流道常有好幾個入口；一條路常有好幾筆大概位置
+    // 開過去又迴轉回來的，要再講
+    const known = told.find((t) => t.kind === group(p) && !(now - t.seen > 8000 && diff(t.head, engine.head) > 120) && (p.hint && now - t.at < 60000 || dist(t.lat, t.lon, p.lat, p.lon) < (t.limit !== limit ? TWIN : p.spot === "hov" ? 1500 : 150))); // 一個交流道常有好幾個入口；一條路常有好幾筆大概位置
+    if (known) Object.assign(known, { seen: now, head: engine.head });
     const auto = !store.get("alert", 0) && !p.spot && !p.hint;
     const step = auto ? STEPS.findLast(([, m]) => d <= m)?.[1] ?? 1000 : 0; // 已經進到哪一段
     if (!known && auto && !fast && d > firstStep()) continue; // 開得慢，近一點再講
@@ -1468,7 +1470,7 @@ function announce(list, state, now) {
     if (!over && (known || talking())) continue;
     if (over) overAt = now;
     if (known) return ["over", `l${limit}`];
-    told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now, said: now, guess: !!engine.dark, step });
+    told.push({ lat: p.lat, lon: p.lon, kind: group(p), limit, at: now, said: now, seen: now, head: engine.head, guess: !!engine.dark, step });
     return [...warning(d, kindOf(p), limit, p.weak || p.hint ? "maybe" : engine.aside(p) ? { slow: "slow", fast: "quick" }[p.lane] : ""), ...(over ? ["over"] : [])];
   }
   return [];

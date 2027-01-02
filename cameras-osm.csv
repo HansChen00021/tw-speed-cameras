@@ -29,7 +29,7 @@
 嘉義縣,朴子市,（只有座標）,,,120.254787,23.4662,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6581002831 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 嘉義縣,民雄鄉,254.1公里處,,,120.427205,23.578671,,110,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/9172022578 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
 嘉義縣,民雄鄉,261.7公里處,,,120.403763,23.514608,,110,固定,,,OpenStreetMap（民眾標記）＋cctvs.doitwell.tw（民間網站）,https://www.openstreetmap.org/node/9172013069 https://cctvs.doitwell.tw/speedCameras/,中,民眾社群,已確認
-嘉義縣,民雄鄉,（只有座標）,,,120.433597,23.556798,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4524904339 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+嘉義縣,民雄鄉,（只有座標）,,,120.433597,23.556798,,60,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/4524904339 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 嘉義縣,民雄鄉,（只有座標）,,,120.398828,23.55854,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/8399442785 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 嘉義縣,水上鄉,水上鄉168線25.5K(大堀尾),,,120.384412,23.439019,雙向,70,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/6580915812 https://github.com/binomial0418/roadradar,中,民眾社群,未確認
 嘉義縣,水上鄉,（只有座標）,,,120.393907,23.426936,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/6506400222 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
@@ -169,7 +169,7 @@
 臺東縣,臺東市,（只有座標）,,,121.136079,22.768055,,60,固定,,,OpenStreetMap（民眾標記）,https://www.openstreetmap.org/node/6797012769,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.151833,22.756933,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/7786570880 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.132912,22.780429,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9641150753 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
-臺東縣,臺東市,（只有座標）,,,121.105992,22.792668,,50,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9647885628 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
+臺東縣,臺東市,（只有座標）,,,121.105992,22.792668,,40,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9647885628 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺東縣,臺東市,（只有座標）,,,121.102367,22.726756,,70,固定,,,OpenStreetMap（民眾標記）＋車禍登記速限推估,https://www.openstreetmap.org/node/9656406653 https://data.gov.tw/dataset/177136,低,民眾社群,未確認
 臺東縣,達仁鄉,臺9線427.43K(達仁消防隊旁),,,120.876079,22.293833,雙向暨科技執法偵測,70,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/9396160174 https://github.com/binomial0418/roadradar,中,民眾社群,未確認
 臺東縣,鹿野鄉,臺9線330.89K（永隆段）,,,121.143043,22.93837,南北雙向,60,固定,,,OpenStreetMap（民眾標記）＋舊版官方清單（GitHub 備份）,https://www.openstreetmap.org/node/6799538549 https://github.com/binomial0418/roadradar,中,民眾社群,未確認

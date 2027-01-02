@@ -134,6 +134,7 @@
 | [桃園市 科技執法設置地點清單（2025-06-30）](https://www.traffic.police.ntpc.gov.tw/dl-39001-e6c5a2d7-e16e-47dc-9b84-98010400b08b.html) | 22 |
 | [臺北市警察局 移動式測速照相執法地點一覽表＋Google 地圖＋臺北市道路速限表](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 18 |
 | [臺北市警察局 移動式測速照相執法地點一覽表＋Google 地圖＋車禍登記速限推估](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/臺北市政府警察局/20261110_臺北市政府警察局移動式測速照相執法地點一覽表-1151110.pdf) | 17 |
+| [雲林縣斗六分局 115 年度移動式測速照相重點取締地點](https://ylhpb.yunlin.gov.tw/Douliu/News_Content.aspx?n=31362&s=577863) | 15 |
 | [臺北市空氣品質維護區 固定式車牌辨識位置表](https://www.nwoodb.com.tw/linkufu5rymm) | 13 |
 | [臺北市空氣污染防制計畫 表2.3-6 環保車牌辨識系統](https://www.lsjh.tp.edu.tw/uploads/1731642600691b6IRdYh4.pdf) | 13 |
 | [高雄市岡山分局 移動式測速照相取締路段＋車禍登記速限推估](https://github.com/kousakiyui/tw-speed-cameras-data/blob/HEAD/mobile_speed_camera_pdfs/高雄市政府警察局/20260401_高雄市政府警察局岡山分局執行「移動式測速照相取締路段一覽表」(115年4月1日).pdf) | 12 |
